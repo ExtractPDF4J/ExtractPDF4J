@@ -76,6 +76,12 @@ Extract tables from scanned/image PDFs in Java using OCR + table structure detec
 
 If ExtractPDF4J saves you time, [give it a star](https://github.com/ExtractPDF4J/ExtractPDF4J) to help other Java developers find it. Found a bug or have an idea? [Open an issue](https://github.com/ExtractPDF4J/ExtractPDF4J/issues/new/choose). Want to contribute? [Fork the repo](https://github.com/ExtractPDF4J/ExtractPDF4J/fork) and follow the [contributing guide](CONTRIBUTING.md).
 
+## Web interface and documentation
+
+- [Official ExtractPDF4J documentation](https://extractpdf4j.github.io/ExtractPDF4J/)
+- [Web interface](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) — view the synthetic PDFs on Pages; run the local backend for live Java extraction.
+- [React app and local demo project](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact) — frontend, backend setup and IntelliJ example.
+
 ## Try it: PDF to CSV in four parsing modes
 
 Watch each mode run on a synthetic PDF and compare the generated CSV with the sample. [STREAM](#stream) · [LATTICE](#lattice) · [OCRSTREAM](#ocrstream) · [HYBRID](#hybrid)
