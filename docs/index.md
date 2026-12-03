@@ -11,10 +11,13 @@ Extract tables from selectable text, ruled grids, and scanned PDFs in Java. Expo
     <div class="extract-actions">
       <a class="md-button md-button--primary" href="#watch-the-four-parsing-demos">Watch the parsing demos</a>
       <a class="md-button" href="getting-started/">Get started</a>
+      <a class="md-button" href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo">Web interface</a>
       <a class="md-button" href="apidocs/index.html">Java API docs</a>
     </div>
   </div>
 </div>
+
+The [React web interface repository](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact) contains the browser UI, local Java backend setup and IntelliJ integration example. GitHub Pages hosts PDF previews; live extraction runs with the backend.
 
 ## Watch the four parsing demos
 

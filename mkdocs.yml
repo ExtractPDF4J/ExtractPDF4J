@@ -52,6 +52,7 @@ nav:
   - Getting Started: getting-started.md
   - Installation: installation.md
   - Quickstart: quickstart.md
+  - Web interface: https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo
   - CLI: cli.md
 
   - How It Works:
