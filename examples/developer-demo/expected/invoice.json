@@ -1,0 +1,16 @@
+{
+  "engine": "ExtractPDF4J CLI 2.3.1",
+  "mode": "LATTICE",
+  "tables": [
+    {
+      "filename": "invoice-1.csv",
+      "data_rows": 11,
+      "columns": 5
+    },
+    {
+      "filename": "invoice-2.csv",
+      "data_rows": 11,
+      "columns": 5
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "engine": "ExtractPDF4J CLI 2.3.1",
+  "mode": "STREAM",
+  "tables": [
+    {
+      "filename": "statement-1.csv",
+      "data_rows": 20,
+      "columns": 7
+    },
+    {
+      "filename": "statement-2.csv",
+      "data_rows": 9,
+      "columns": 7
+    }
+  ]
+}

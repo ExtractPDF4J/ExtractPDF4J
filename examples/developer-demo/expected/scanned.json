@@ -1,0 +1,11 @@
+{
+  "engine": "ExtractPDF4J CLI 2.3.1",
+  "mode": "OCRSTREAM",
+  "tables": [
+    {
+      "filename": "scanned-1.csv",
+      "data_rows": 18,
+      "columns": 5
+    }
+  ]
+}

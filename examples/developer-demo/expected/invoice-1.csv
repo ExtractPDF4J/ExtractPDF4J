@@ -1,0 +1,12 @@
+Line,Description,Qty,Unit price,Total
+1,Cloud compute allocationService period: October 2026 / cost centre C001,2,15.95,31.90
+2,Document indexing serviceService period: October 2026 / cost centre C002,3,19.15,57.45
+3,Managed database storageService period: October 2026 / cost centre C003,4,22.35,89.40
+4,Application monitoringService period: October 2026 / cost centre C004,5,25.55,127.75
+5,Archive retrieval requestsService period: October 2026 / cost centre C005,1,28.75,28.75
+6,Secure transfer gatewayService period: October 2026 / cost centre C006,2,31.95,63.90
+7,Batch processing capacityService period: October 2026 / cost centre C007,3,35.15,105.45
+8,Technical support packageService period: October 2026 / cost centre C008,4,38.35,153.40
+9,Network egress allocationService period: October 2026 / cost centre C009,5,41.55,207.75
+10,Transaction audit storageService period: October 2026 / cost centre C010,1,44.75,44.75
+11,Recovery test environmentService period: October 2026 / cost centre C011,2,47.95,95.90

@@ -1,0 +1,11 @@
+app/engine
+app/*.download
+__pycache__/
+*.pyc
+java-project/output/
+java-project/.idea/workspace.xml
+java-project/.idea/shelf/
+recording/*.mp4
+recording/*.webm
+recording/*.wav
+recording/*.mp3

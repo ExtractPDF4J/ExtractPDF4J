@@ -78,6 +78,8 @@ If ExtractPDF4J saves you time, [give it a star](https://github.com/ExtractPDF4J
 
 ## Try it: PDF to CSV in four parsing modes
 
+For a local browser UI and an IntelliJ-ready Java project, see the [developer demo](examples/developer-demo/README.md), including three synthetic PDFs, CSV downloads and live recording controls.
+
 Watch each mode run on a synthetic PDF and compare the generated CSV with the sample. [STREAM](#stream) · [LATTICE](#lattice) · [OCRSTREAM](#ocrstream) · [HYBRID](#hybrid)
 
 Build the CLI from the repository root with Java 17 and Maven. Install Tesseract with English language data for OCRSTREAM and HYBRID.
