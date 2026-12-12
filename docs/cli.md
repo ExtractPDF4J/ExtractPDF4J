@@ -62,7 +62,7 @@ CSV defaults to commas. Pass a single separator character, quoted when your shel
 --out out.csv
 ```
 
-Text formats write to STDOUT if `--out` is omitted. XLSX requires `--out`.
+Text formats write to STDOUT if `--out` is omitted. XLSX requires `--out`. Invalid options return a non-zero process exit status.
 
 ## Output formats
 

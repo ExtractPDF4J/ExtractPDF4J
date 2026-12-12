@@ -66,8 +66,7 @@ import java.util.Locale;
  * </ul>
  *
  * <p>
- * Exit behavior: this method returns after printing errors/usage; it does not
- * call {@code System.exit}.
+ * The process returns a non-zero exit status when Picocli reports an error.
  * </p>
  *
  * @author Mehuli Mukherjee
@@ -166,9 +165,8 @@ public class Main implements Runnable {
      *
      * <p>
      * Parses flags, constructs a {@link BaseParser} (or subclass), runs extraction,
-     * then writes or prints CSV or JSON results. Errors and invalid flags cause usage to be
-     * printed
-     * and the method to return.
+     * then writes the requested output. Invalid options report usage and return
+     * a non-zero exit status.
      * </p>
      *
      * @param args command-line arguments (see {@link #usage()} for details)
@@ -179,7 +177,10 @@ public class Main implements Runnable {
             usage();
             return;
         }
-        new CommandLine(new Main()).execute(args);
+        int exitCode = new CommandLine(new Main()).execute(args);
+        if (exitCode != 0) {
+            System.exit(exitCode);
+        }
     }
 
     @Override
