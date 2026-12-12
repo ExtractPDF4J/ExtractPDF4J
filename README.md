@@ -477,6 +477,7 @@ Common flags:
 - `--pages 1|all|1,3-5`
 - `--sep ,` (CSV separator)
 - `--out out.csv` (omit to print to STDOUT)
+- `--format csv|jsonl|xlsx` (CSV is the default)
 - `--json` (one JSON document for all detected tables, available starting in 2.3.0)
 - `--dpi 300` (use 300–450 for scans)
 - `--debug` and `--debug-dir debug/`
@@ -663,7 +664,7 @@ java -jar extractpdf4j-cli-<version>.jar <pdf>
      [--pages 1|all|1,3-5]
      [--sep ,]
      [--out out.csv]
-     [--json]
+     [--format csv|jsonl|xlsx | --json]
      [--debug]
      [--dpi 300]
      [--ocr auto|cli|bytedeco]
@@ -685,14 +686,18 @@ Examples:
 ```bash
 java -jar extractpdf4j-cli-<version>.jar scan.pdf --mode LATTICE --pages 1 --dpi 450 --ocr cli --debug --keep-cells --debug-dir debug_out --out p1.csv
 java -jar extractpdf4j-cli-<version>.jar statement.pdf --mode HYBRID --pages all --dpi 400 --out tables.csv
+java -jar extractpdf4j-cli-<version>.jar invoice.pdf --mode STREAM --format jsonl --out tables.jsonl
+java -jar extractpdf4j-cli-<version>.jar invoice.pdf --mode STREAM --format xlsx --out tables.xlsx
 java -jar extractpdf4j-cli-<version>.jar examples/Sample_Utility_Bill.pdf --mode STREAM --json --out tables.json
 ```
 
 Notes:
 
-- When `--out` is omitted, the selected output format is printed to STDOUT.
-- When multiple tables are exported as CSV with `--out`, files are numbered by suffix (e.g., `out-1.csv`, `out-2.csv`).
-- Starting in 2.3.0, `--json` emits one parseable JSON document with a top-level `tables` array; when paired with `--out`, all tables are written to that one file.
+- Text formats write to STDOUT when `--out` is omitted. XLSX requires an output path.
+- CSV uses the first extracted row as-is and numbers the output files when there are multiple tables (e.g., `out-1.csv`, `out-2.csv`).
+- JSONL emits one UTF-8 JSON record per extracted row, including headers, for example `{"table":1,"row":1,"cells":["LineID","Amount"]}`. Table and row numbers start at 1.
+- XLSX writes one workbook with sheets named `Table 1`, `Table 2`, and so on. Cells are text to preserve values such as `0001` and `-20.25`.
+- `--json` still emits one JSON document with a top-level `tables` array. Use it without `--format`.
 - `--ocr` sets a system property read by OCR helpers; values: `auto`, `cli`, or `bytedeco`.
 
 ---
@@ -847,6 +852,7 @@ java -Dorg.slf4j.simpleLogger.defaultLogLevel=debug
 ## Exports
 
 - **CSV**: `Table#toCSV(char sep)` → returns the CSV as a string.
+- **JSON Lines**: `Table#toJsonLines()` → returns one JSON record per row.
 - **Programmatic access**: common accessors include `nrows()`, `ncols()`, and `cell(int row, int col)` (if present in your Table class).
 
 **CSV example**
@@ -908,7 +914,7 @@ Before/after (conceptual):
 
 - Low-resolution or skewed scans can reduce grid detection and OCR accuracy.
 - Handwritten notes/stamps can confuse line detection; crop or pre-process to avoid noisy regions.
-- Nested/complex tables work best with lattice; hierarchical exports (JSON/XLSX) require additional code.
+- Nested or complex tables work best with lattice. Exports represent the extracted rows as flat cells.
 
 ---
 

@@ -3,7 +3,7 @@ package com.extractpdf4j.helpers;
 import java.util.List;
 
 /**
- * Serializes extracted tables as a JSON document.
+ * Serializes extracted tables as JSON or JSON Lines.
  *
  * <p>The document has a {@code tables} array. Each table contains a {@code rows}
  * array whose items are arrays of cell values, preserving the original table
@@ -32,22 +32,48 @@ public final class JsonExporter {
         return json.append("]}").toString();
     }
 
+    /**
+     * Exports one JSON object per row, including any header rows.
+     * Each object has one-based table and row numbers and a cells array of strings.
+     *
+     * @param tables tables to serialize in extraction order
+     * @return newline-delimited records, with a trailing LF after every record
+     */
+    public static String exportLines(List<Table> tables) {
+        StringBuilder lines = new StringBuilder();
+        for (int tableIndex = 0; tableIndex < tables.size(); tableIndex++) {
+            Table table = tables.get(tableIndex);
+            for (int row = 0; row < table.nrows(); row++) {
+                lines.append("{\"table\":").append(tableIndex + 1)
+                     .append(",\"row\":").append(row + 1)
+                     .append(",\"cells\":");
+                appendRow(lines, table, row);
+                lines.append("}\n");
+            }
+        }
+        return lines.toString();
+    }
+
     private static void appendTable(StringBuilder json, Table table) {
         json.append("{\"rows\":[");
         for (int row = 0; row < table.nrows(); row++) {
             if (row > 0) {
                 json.append(',');
             }
-            json.append('[');
-            for (int column = 0; column < table.ncols(); column++) {
-                if (column > 0) {
-                    json.append(',');
-                }
-                appendString(json, table.cell(row, column));
-            }
-            json.append(']');
+            appendRow(json, table, row);
         }
         json.append("]}");
+    }
+
+    private static void appendRow(StringBuilder json, Table table, int row) {
+        json.append('[');
+        for (int column = 0; column < table.ncols(); column++) {
+            if (column > 0) {
+                json.append(',');
+            }
+            appendString(json, table.cell(row, column));
+        }
+        json.append(']');
     }
 
     private static void appendString(StringBuilder json, String value) {

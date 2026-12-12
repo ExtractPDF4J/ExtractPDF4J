@@ -21,6 +21,15 @@ class JsonExporterTest {
     }
 
     @Test
+    void exportsOneRecordPerRowWithEscapedTextAndEmptyCells() {
+        Table table = new Table(List.of(java.util.Arrays.asList("Line\nbreak", "Málaga", null)),
+                List.of(), List.of());
+
+        assertEquals("{\"table\":1,\"row\":1,\"cells\":[\"Line\\nbreak\",\"Málaga\",\"\"]}\n", table.toJsonLines());
+        assertEquals("", JsonExporter.exportLines(List.of()));
+    }
+
+    @Test
     void exportsAnEmptyTableList() {
         assertEquals("{\"tables\":[]}", JsonExporter.export(List.of()));
     }
