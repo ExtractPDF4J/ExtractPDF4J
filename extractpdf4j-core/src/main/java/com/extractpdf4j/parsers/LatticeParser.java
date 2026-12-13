@@ -263,7 +263,7 @@ public class LatticeParser extends BaseParser {
             for (int x : colsX) line(dbg, new Point(x,0), new Point(x, gray.rows()-1), new Scalar(255,0,0,0),1,LINE_AA,0);
             File outDbg = new File(debugDir, "debug_lattice_grid_page"+(zeroIdx+1)+"_table"+tableNumber+".png");
             imwrite(outDbg.getAbsolutePath(), dbg);
-            System.out.println("Wrote debug grid: " + outDbg.getAbsolutePath());
+            System.err.println("Wrote debug grid: " + outDbg.getAbsolutePath());
         }
 
         return new Table(grid, colBounds, rowBounds);

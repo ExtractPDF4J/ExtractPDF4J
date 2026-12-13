@@ -86,6 +86,39 @@ class ExportFormatsTest {
     }
 
     @Test
+    void writesDebugDiagnosticsToStderrWhileHybridExportsJsonLines() throws Exception {
+        Path pdf = temporaryDirectory.resolve("invoice.pdf");
+        try (InputStream fixture = getClass().getResourceAsStream("/fictional-invoice-lines.pdf")) {
+            Files.copy(fixture, pdf);
+        }
+        Path debugDirectory = temporaryDirectory.resolve("debug");
+        PrintStream originalOut = System.out;
+        PrintStream originalErr = System.err;
+        ByteArrayOutputStream stdout = new ByteArrayOutputStream();
+        ByteArrayOutputStream stderr = new ByteArrayOutputStream();
+        try (PrintStream capturedOut = new PrintStream(stdout, false, StandardCharsets.UTF_8);
+                PrintStream capturedErr = new PrintStream(stderr, false, StandardCharsets.UTF_8)) {
+            System.setOut(capturedOut);
+            System.setErr(capturedErr);
+            assertEquals(0, new CommandLine(new Main()).execute(
+                    pdf.toString(), "--format", "jsonl", "--pages", "1", "--dpi", "150",
+                    "--debug", "--debug-dir", debugDirectory.toString()));
+        } finally {
+            System.setOut(originalOut);
+            System.setErr(originalErr);
+        }
+
+        assertEquals("""
+                {"table":1,"row":1,"cells":["LineID","Description","Amount"]}
+                {"table":1,"row":2,"cells":["0001","Field kit","120.50"]}
+                {"table":1,"row":3,"cells":["0002","Installation","84.00"]}
+                """, stdout.toString(StandardCharsets.UTF_8));
+        Path overlay = debugDirectory.resolve("debug_lattice_grid_page1_table1.png");
+        assertTrue(Files.size(overlay) > 0);
+        assertTrue(stderr.toString(StandardCharsets.UTF_8).contains("Wrote debug grid: " + overlay));
+    }
+
+    @Test
     void rejectsInvalidOutputOptionsBeforeOpeningPdf() {
         assertInvalidOutput("--format xlsx requires --out", "missing.pdf", "--format", "xlsx");
         assertInvalidOutput("Use either --json or --format", "missing.pdf", "--format", "csv", "--json");
