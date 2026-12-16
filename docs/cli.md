@@ -62,7 +62,28 @@ CSV defaults to commas. Pass a single separator character, quoted when your shel
 --out out.csv
 ```
 
-If omitted, output is written to STDOUT.
+Text formats write to STDOUT if `--out` is omitted. XLSX requires `--out`. Invalid options return a non-zero process exit status.
+
+## Output formats
+
+- `--format csv` is the default. Each extracted table contains the original rows and cells, with CSV escaping. A multi-table file export numbers the output paths.
+- `--format jsonl` writes one UTF-8 JSON object per row, including each table's header rows. Table and row numbers are one-based, and the row number starts again at 1 for each table. These are extraction ordinals. They do not identify PDF pages.
+- `--format xlsx` writes one workbook with a worksheet per table in extraction order, named `Table 1`, `Table 2`, and so on. Cell values are text. This keeps leading-zero identifiers, exact decimal text, and formula-like labels intact.
+- `--json` writes the existing JSON document and is used without `--format`.
+
+```bash
+java -jar extractpdf4j-cli-<version>.jar invoice.pdf --mode STREAM --format jsonl --out rows.jsonl
+java -jar extractpdf4j-cli-<version>.jar invoice.pdf --mode STREAM --format xlsx --out tables.xlsx
+```
+
+Each line of a JSONL export is an independent object:
+
+```json
+{"table":1,"row":1,"cells":["LineID","Description","Amount"]}
+{"table":1,"row":2,"cells":["0001","Field kit","120.50"]}
+```
+
+Use `Table.toJsonLines()` for a single table in Java. Its records use table number 1. Missing cell text is emitted as an empty string.
 
 ## Try the synthetic bank statement
 

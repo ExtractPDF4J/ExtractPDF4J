@@ -10,7 +10,9 @@ import com.extractpdf4j.parsers.StreamParser;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Parameters;
+import picocli.CommandLine.Spec;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -20,6 +22,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Main
@@ -27,7 +30,7 @@ import java.util.List;
  * <p>
  * CLI entry point for ExtractPDF4J. Parses command-line flags, constructs the
  * appropriate parser (stream / lattice / ocrstream / hybrid), runs extraction,
- * and writes CSV or JSON output either to STDOUT or to file(s).
+ * and writes CSV, JSON, JSON Lines, or XLSX output.
  * </p>
  *
  * <h3>Synopsis</h3>
@@ -38,7 +41,7 @@ import java.util.List;
  *      [--pages 1|all|1,3-5]
  *      [--sep ,]
  *      [--out out.csv]
- *      [--json]
+ *      [--format csv|jsonl|xlsx | --json]
  *      [--debug]
  *      [--dpi 300]
  *      [--ocr auto|cli|bytedeco]
@@ -51,8 +54,8 @@ import java.util.List;
  * <h3>Notes</h3>
  * <ul>
  * <li>When <code>--out</code> is omitted, tables are printed to STDOUT in the
- * selected output format.</li>
- * <li>When multiple tables are found and <code>--out</code> is provided, files
+ * selected text output format. XLSX requires <code>--out</code>.</li>
+ * <li>When multiple tables are exported as CSV and <code>--out</code> is provided, files
  * are
  * numbered by suffix (e.g., <code>out-1.csv</code>,
  * <code>out-2.csv</code>).</li>
@@ -63,14 +66,13 @@ import java.util.List;
  * </ul>
  *
  * <p>
- * Exit behavior: this method returns after printing errors/usage; it does not
- * call {@code System.exit}.
+ * The process returns a non-zero exit status when Picocli reports an error.
  * </p>
  *
  * @author Mehuli Mukherjee
  * @since 2025
  */
-@Command(name = "extractpdf4j", mixinStandardHelpOptions = true, description = "%nExtract tables from PDF files and output as CSV or JSON.%n", footer = {
+@Command(name = "extractpdf4j", mixinStandardHelpOptions = true, description = "%nExtract tables from PDF files and output as CSV, JSON, JSON Lines, or XLSX.%n", footer = {
         "%nExamples:%n",
         "  Extract all tables from a PDF using default (hybrid) mode:",
         "    extractpdf4j document.pdf%n",
@@ -85,6 +87,9 @@ import java.util.List;
         "%nFor more information, visit: https://github.com/extractpdf4j/ExtractPDF4J"
 })
 public class Main implements Runnable {
+
+    @Spec
+    private CommandSpec spec;
 
     @Parameters(index = "0", description = "Path to the input PDF file to extract tables from.")
     private String pdf;
@@ -105,14 +110,18 @@ public class Main implements Runnable {
             "--sep" }, description = "Field separator character for CSV output. Default: '${DEFAULT-VALUE}'", defaultValue = ",")
     private String sep;
 
-    @Option(names = { "-o", "--out" }, description = "Output file path for extracted CSV.%n" +
-            "  If omitted, results are printed to STDOUT.%n" +
-            "  For multiple tables, files are numbered (e.g., out-1.csv, out-2.csv).")
+    @Option(names = { "-o", "--out" }, description = "Output file path. Required for XLSX.%n" +
+            "  Without it, text formats are printed to STDOUT.%n" +
+            "  For multiple CSV tables, files are numbered (e.g., out-1.csv, out-2.csv).")
     private String out;
 
     @Option(names = "--json", description = "Output all detected tables as one JSON document. " +
             "When used with --out, writes a single JSON file.")
     private boolean json;
+
+    @Option(names = "--format", description = "Export format: csv (default), jsonl, or xlsx. "
+            + "Use --json separately for a JSON document.")
+    private String format;
 
     @Option(names = { "-d", "--debug" }, description = "Enable debug mode to output diagnostic information.")
     private boolean debug;
@@ -156,9 +165,8 @@ public class Main implements Runnable {
      *
      * <p>
      * Parses flags, constructs a {@link BaseParser} (or subclass), runs extraction,
-     * then writes or prints CSV or JSON results. Errors and invalid flags cause usage to be
-     * printed
-     * and the method to return.
+     * then writes the requested output. Invalid options report usage and return
+     * a non-zero exit status.
      * </p>
      *
      * @param args command-line arguments (see {@link #usage()} for details)
@@ -169,11 +177,18 @@ public class Main implements Runnable {
             usage();
             return;
         }
-        new CommandLine(new Main()).execute(args);
+        int exitCode = new CommandLine(new Main()).execute(args);
+        if (exitCode != 0) {
+            System.exit(exitCode);
+        }
     }
 
     @Override
     public void run() {
+        ExportFormat outputFormat = resolveFormat();
+        if (outputFormat == ExportFormat.XLSX && (out == null || out.isBlank())) {
+            throw new CommandLine.ParameterException(spec.commandLine(), "--format xlsx requires --out");
+        }
         if (ocrMode != null) {
             System.setProperty("ocr", ocrMode);
         }
@@ -225,6 +240,10 @@ public class Main implements Runnable {
 
         if (json) {
             writeJson(tables, out);
+        } else if (outputFormat == ExportFormat.JSONL) {
+            writeJsonLines(tables, out);
+        } else if (outputFormat == ExportFormat.XLSX) {
+            writeWorkbook(tables, out);
         } else if (out == null) {
             int i = 1;
             for (Table table : tables) {
@@ -234,6 +253,21 @@ public class Main implements Runnable {
             }
         } else {
             writeTables(tables, out, sep.charAt(0));
+        }
+    }
+
+    private ExportFormat resolveFormat() {
+        if (format == null) {
+            return ExportFormat.CSV;
+        }
+        if (json) {
+            throw new CommandLine.ParameterException(spec.commandLine(), "Use either --json or --format");
+        }
+        try {
+            return ExportFormat.valueOf(format.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new CommandLine.ParameterException(spec.commandLine(),
+                    "Unknown --format '" + format + "'. Choose csv, jsonl, or xlsx.");
         }
     }
 
@@ -297,6 +331,38 @@ public class Main implements Runnable {
             throw new CommandLine.ExecutionException(new CommandLine(new Main()), e.getMessage(), e);
         }
         System.out.println("Wrote " + outFile.getAbsolutePath());
+    }
+
+    private static void writeJsonLines(List<Table> tables, String outPath) {
+        String lines = JsonExporter.exportLines(tables);
+        if (outPath == null) {
+            System.out.writeBytes(lines.getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        File outFile = new File(outPath);
+        try {
+            Files.writeString(outFile.toPath(), lines, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new CommandLine.ExecutionException(new CommandLine(new Main()), e.getMessage(), e);
+        }
+        System.out.println("Wrote " + outFile.getAbsolutePath());
+    }
+
+    private static void writeWorkbook(List<Table> tables, String outPath) {
+        File outFile = new File(outPath);
+        try {
+            XlsxExporter.write(tables, outFile.toPath());
+        } catch (IOException | IllegalArgumentException e) {
+            throw new CommandLine.ExecutionException(new CommandLine(new Main()),
+                    "Could not write XLSX: " + e.getMessage(), e);
+        }
+        System.out.println("Wrote " + outFile.getAbsolutePath());
+    }
+
+    private enum ExportFormat {
+        CSV,
+        JSONL,
+        XLSX
     }
 
     enum Mode {

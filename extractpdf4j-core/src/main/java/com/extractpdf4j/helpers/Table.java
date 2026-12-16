@@ -60,6 +60,14 @@ public class Table {
         }
         return csv;
     }
+    /**
+     * Serializes the table as one JSON Lines record per row, with one-based row numbers.
+     * All cell values are strings, and null cells are represented as empty strings.
+     */
+    public String toJsonLines() {
+        return JsonExporter.exportLines(Collections.singletonList(this));
+    }
+
     public List<Double> getColBoundaries(){ return Collections.unmodifiableList(colBoundaries); }
     public List<Double> getRowBoundaries(){ return Collections.unmodifiableList(rowBoundaries); }
 }
