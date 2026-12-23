@@ -138,6 +138,8 @@ public class StreamParser extends BaseParser {
         if (transactions != null) {
             return transactions;
         }
+        Table ledger = extractFiveColumnLedger(rows);
+        if (ledger != null) return ledger;
         List<Double> bounds = inferColumnBounds(rows);
         LOGGER.debug("Inferred column bounds: {}", bounds);
         LOGGER.debug("Detected {} rows on page {}", rows.size(), pageOneIndexed);
@@ -194,6 +196,62 @@ public class StreamParser extends BaseParser {
             rowBounds.add(row.glyphs.get(0).y);
         }
         return grid.size() > 1 ? new Table(grid, bounds, rowBounds) : null;
+    }
+
+    /**
+     * Recognizes a date/description/debit/credit/balance ledger before page-wide
+     * whitespace inference. Header and footer prose must not vote on its columns.
+     * Unsupported or ambiguous layouts retain the existing page-wide fallback.
+     */
+    private static Table extractFiveColumnLedger(List<Row> rows) {
+        Pattern date = Pattern.compile("(?:\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}|\\d{1,2}\\s+[A-Za-z]{3,9}(?:\\s+\\d{4})?)");
+        for (int start = 0; start < rows.size(); start++) {
+            List<Span> header = rows.get(start).spans();
+            if (header.size() != 5) continue;
+            List<String> labels = header.stream()
+                    .map(span -> span.text.toLowerCase(Locale.ROOT).trim()).toList();
+            if (!labels.get(0).equals("date")
+                    || !Set.of("description", "transaction description", "details").contains(labels.get(1))
+                    || !Set.of("withdrawals", "debit", "debits", "money out").contains(labels.get(2))
+                    || !Set.of("deposits", "credit", "credits", "money in").contains(labels.get(3))
+                    || !labels.get(4).equals("balance")) continue;
+
+            List<Row> region = new ArrayList<>();
+            region.add(rows.get(start));
+            for (int i = start + 1; i < rows.size(); i++) {
+                List<Span> spans = rows.get(i).spans();
+                if (spans.isEmpty() || !date.matcher(spans.get(0).text).matches()) break;
+                region.add(rows.get(i));
+            }
+            if (region.size() < 3) continue;
+            // Do not return only a prefix when wrapped descriptions, repeated
+            // headers or another ledger interrupt the dated rows.
+            boolean laterDatedRow = rows.subList(start + region.size(), rows.size()).stream()
+                    .map(Row::spans).anyMatch(spans -> !spans.isEmpty()
+                            && date.matcher(spans.get(0).text).matches());
+            if (laterDatedRow) return null;
+            List<Double> bounds = inferColumnBounds(region);
+            if (bounds.size() != 6) continue;
+            List<List<String>> grid = new ArrayList<>();
+            List<Double> rowBounds = new ArrayList<>();
+            boolean valid = true;
+            for (int i = 0; i < region.size(); i++) {
+                Row row = region.get(i);
+                List<String> cells = assignColumns(row.spans(), bounds);
+                if (i > 0 && (!date.matcher(cells.get(0)).matches()
+                        || cells.get(1).isBlank()
+                        || !isStatementAmountOrBlank(cells.get(2))
+                        || !isStatementAmountOrBlank(cells.get(3))
+                        || !STATEMENT_AMOUNT.matcher(cells.get(4)).matches())) {
+                    valid = false;
+                    break;
+                }
+                grid.add(cells);
+                rowBounds.add(row.glyphs.get(0).y);
+            }
+            if (valid) return new Table(grid, bounds, rowBounds);
+        }
+        return null;
     }
 
     private static boolean isStatementAmountOrBlank(String value) {
