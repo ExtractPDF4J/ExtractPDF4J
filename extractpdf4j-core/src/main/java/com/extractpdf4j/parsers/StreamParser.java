@@ -115,7 +115,9 @@ public class StreamParser extends BaseParser {
             @Override protected void processTextPosition(TextPosition text) {
                 String s = text.getUnicode();
                 if (s == null || s.isEmpty()) return;
-                glyphs.add(new Glyph(s, text.getXDirAdj(), text.getYDirAdj(), text.getWidthDirAdj()));
+                Glyph glyph = new Glyph(s, text.getXDirAdj(), text.getYDirAdj(), text.getWidthDirAdj());
+                glyph.space = text.getWidthOfSpace();
+                glyphs.add(glyph);
             }
         }
         Collector stripper = new Collector();
@@ -138,6 +140,8 @@ public class StreamParser extends BaseParser {
         if (transactions != null) {
             return transactions;
         }
+        Table wrappedLedger = extractWrappedLedger(rows);
+        if (wrappedLedger != null) return wrappedLedger;
         Table ledger = extractFiveColumnLedger(rows);
         if (ledger != null) return ledger;
         List<Double> bounds = inferColumnBounds(rows);
@@ -254,6 +258,72 @@ public class StreamParser extends BaseParser {
         return null;
     }
 
+    /** Header-guided ledger extraction for transaction details with continuation lines. */
+    private static Table extractWrappedLedger(List<Row> rows) {
+        Pattern date = Pattern.compile("(?:\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}|\\d{1,2}\\s*[A-Za-z]{3,9}(?:\\s+\\d{4})?)");
+        for (int start = 0; start < rows.size(); start++) {
+            Row heading = rows.get(start);
+            List<Span> header = heading.spans();
+            List<String> labels = header.stream().map(span -> span.text
+                    .toLowerCase(Locale.ROOT).replaceAll("\\s+", "")).toList();
+            if (labels.size() != 5 || !labels.get(0).equals("date")
+                    || !Set.of("transactiontypeanddetails", "transactiondetails").contains(labels.get(1))
+                    || !labels.get(2).equals("withdrawals") || !labels.get(3).equals("deposits")
+                    || !labels.get(4).equals("balance")) continue;
+
+            // Put separators in header whitespace, not at left-aligned header starts:
+            // right-aligned balances can start to the left of their heading.
+            List<Double> bounds = new ArrayList<>();
+            bounds.add(0.0);
+            for (int col = 0; col < 4; col++) {
+                double left = header.get(col).x;
+                double right = header.get(col + 1).x;
+                double end = heading.glyphs.stream().filter(g -> g.x >= left && g.x < right)
+                        .mapToDouble(g -> g.x + g.w).max().orElse(left);
+                bounds.add((end + right) / 2.0);
+            }
+            bounds.add(1e9);
+            List<List<String>> grid = new ArrayList<>();
+            grid.add(header.stream().map(Span::text).toList());
+            List<Double> rowBounds = new ArrayList<>();
+            rowBounds.add(heading.glyphs.get(0).y);
+            boolean stopped = false;
+            for (int i = start + 1; i < rows.size(); i++) {
+                Row row = rows.get(i);
+                List<String> cells = assignColumns(row.spans(), bounds);
+                String leading = cells.get(0).toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+                if (leading.startsWith("totalsatendofpage") || leading.startsWith("totalatendofpage")) {
+                    stopped = true;
+                    break;
+                }
+                boolean carried = leading.startsWith("balancebroughtforward")
+                        || leading.startsWith("balancecarriedforward");
+                if (carried) {
+                    if (grid.size() != 1 || !cells.get(2).isBlank() || !cells.get(3).isBlank()
+                            || !STATEMENT_AMOUNT.matcher(cells.get(4)).matches()) return null;
+                    cells.set(1, cells.get(0) + (cells.get(1).isBlank() ? "" : " " + cells.get(1)));
+                    cells.set(0, "");
+                } else if (date.matcher(cells.get(0)).matches()) {
+                    if (cells.get(1).isBlank() || !isStatementAmountOrBlank(cells.get(2))
+                            || !isStatementAmountOrBlank(cells.get(3))
+                            || !STATEMENT_AMOUNT.matcher(cells.get(4)).matches()) return null;
+                } else if (cells.get(0).isBlank() && !cells.get(1).isBlank()
+                        && cells.subList(2, 5).stream().allMatch(String::isBlank) && grid.size() > 1) {
+                    List<String> previous = grid.get(grid.size() - 1);
+                    previous.set(1, previous.get(1) + "\n" + cells.get(1));
+                    continue;
+                } else {
+                    // Unknown content could be a split transaction; never return only a prefix.
+                    return null;
+                }
+                grid.add(new ArrayList<>(cells));
+                rowBounds.add(row.glyphs.get(0).y);
+            }
+            if (stopped && grid.size() > 2) return new Table(grid, bounds, rowBounds);
+        }
+        return null;
+    }
+
     private static boolean isStatementAmountOrBlank(String value) {
         return value.isBlank() || value.equals("—") || value.equals("–") || value.equals("-")
                 || STATEMENT_AMOUNT.matcher(value).matches();
@@ -329,7 +399,7 @@ public class StreamParser extends BaseParser {
         return bounds;
     }
 
-    private static class Glyph { final String s; final double x,y,w; Glyph(String s,double x,double y,double w){this.s=s;this.x=x;this.y=y;this.w=w;} }
+    private static class Glyph { final String s; final double x,y,w; double space; Glyph(String s,double x,double y,double w){this.s=s;this.x=x;this.y=y;this.w=w;} }
     private static class Row {
         final List<Glyph> glyphs;
         Row(List<Glyph> glyphs){ this.glyphs=glyphs; }
@@ -344,6 +414,11 @@ public class StreamParser extends BaseParser {
                     out.add(new Span(curX, sb.toString().trim()));
                     sb.setLength(0);
                     curX = g.x;
+                } else if (g.space > 0 && gap > Math.max(0.5, g.space / 2.0)
+                        && sb.length() > 0 && !Character.isWhitespace(sb.charAt(sb.length() - 1))
+                        && !Character.isWhitespace(g.s.charAt(0))) {
+                    // Some PDFs position words separately without encoding a space glyph.
+                    sb.append(' ');
                 }
                 sb.append(g.s);
                 lastRight = g.x + g.w;
