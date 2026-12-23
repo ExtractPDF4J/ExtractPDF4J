@@ -73,12 +73,26 @@ class WrappedLedgerRegressionTest {
         }
     }
 
+    @Test
+    void bundledFictionalPdfMatchesTheGeneratedRegressionLayout() throws Exception {
+        try (var input = getClass().getResourceAsStream("/statements/fictional-wrapped-ledger.pdf");
+             PDDocument fixture = PDDocument.load(input);
+             PDDocument generated = ledger(false)) {
+            assertEquals(2, fixture.getNumberOfPages());
+            var parser = new StreamParser();
+            parser.pages("all");
+            assertEquals(parser.parse(generated).stream().map(Table::asList).toList(),
+                    parser.parse(fixture).stream().map(Table::asList).toList());
+        }
+    }
+
     private static PDDocument ledger(boolean ambiguous) throws Exception {
         PDDocument document = new PDDocument();
         for (int pageNumber = 0; pageNumber < 2; pageNumber++) {
             PDPage page = new PDPage();
             document.addPage(page);
             try (PDPageContentStream c = new PDPageContentStream(document, page)) {
+                text(c, 45, 780, "FICTIONAL TEST DATA - NOT A BANK-ISSUED DOCUMENT");
                 text(c, 45, 760, "Account summary: fictional data only");
                 text(c, 45, 740, "Upcoming automatic payments: demonstration");
                 text(c, 45, 700, "Date");
