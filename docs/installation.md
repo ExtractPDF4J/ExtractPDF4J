@@ -24,7 +24,7 @@ Import the BOM once, then declare modules without specifying versions.
     <dependency>
       <groupId>io.github.extractpdf4j</groupId>
       <artifactId>extractpdf4j-bom</artifactId>
-      <version>2.3.1</version>
+      <version>2.3.2</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -68,7 +68,7 @@ If you prefer not to use the BOM, you can declare modules directly.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.1</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -78,7 +78,7 @@ If you prefer not to use the BOM, you can declare modules directly.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-service</artifactId>
-  <version>2.3.1</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -90,7 +90,7 @@ After installing the CLI, try the [synthetic bank statement walkthrough](cli.md#
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-cli</artifactId>
-  <version>2.3.1</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -101,7 +101,7 @@ After installing the CLI, try the [synthetic bank statement walkthrough](cli.md#
 Using the BOM:
 
 ```groovy
-implementation platform("io.github.extractpdf4j:extractpdf4j-bom:2.3.1")
+implementation platform("io.github.extractpdf4j:extractpdf4j-bom:2.3.2")
 
 implementation "io.github.extractpdf4j:extractpdf4j-service"
 ```
@@ -109,9 +109,9 @@ implementation "io.github.extractpdf4j:extractpdf4j-service"
 Without BOM:
 
 ```groovy
-implementation "io.github.extractpdf4j:extractpdf4j-core:2.3.1"
-implementation "io.github.extractpdf4j:extractpdf4j-service:2.3.1"
-implementation "io.github.extractpdf4j:extractpdf4j-cli:2.3.1"
+implementation "io.github.extractpdf4j:extractpdf4j-core:2.3.2"
+implementation "io.github.extractpdf4j:extractpdf4j-service:2.3.2"
+implementation "io.github.extractpdf4j:extractpdf4j-cli:2.3.2"
 ```
 
 ---

@@ -6,6 +6,22 @@ The project follows **Semantic Versioning** and this changelog format is inspire
 
 ---
 
+## [2.3.2] - 2026-12-23
+
+### Added
+
+- Export tables as JSON Lines or Excel workbooks using CLI `--format jsonl|xlsx`, alongside CSV.
+- Add `Table.toJsonLines()` for row-oriented JSON export.
+
+### Fixed
+
+- Detect contiguous five-column statement ledgers before page-wide whitespace inference so titles, account details, summaries and footers do not become transaction rows.
+- Preserve all five columns and all 20 data rows in the fictional NZD statement regression fixture; fall back to the existing parser for invalid or interrupted layouts.
+
+### Documentation
+
+- Update Maven/Gradle coordinates, CLI filenames and runnable examples to 2.3.2.
+
 ## [2.3.1]
 
 ### Added
