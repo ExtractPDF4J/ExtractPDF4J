@@ -207,7 +207,7 @@ The copy/paste quick start is at the top of this README under the project descri
 
 ## Install (Maven + Gradle)
 
-The Maven and Gradle examples below use ExtractPDF4J 2.3.1. See the [v2.3.1 release notes](https://github.com/ExtractPDF4J/ExtractPDF4J/releases/tag/v2.3.1) for the statement CSV fix.
+The Maven and Gradle examples below use ExtractPDF4J 2.3.2. See the [v2.3.2 release notes](https://github.com/ExtractPDF4J/ExtractPDF4J/releases/tag/v2.3.2) for statement table detection improvements and JSONL/Excel exports.
 
 ### **Maven**
 
@@ -219,7 +219,7 @@ The Maven and Gradle examples below use ExtractPDF4J 2.3.1. See the [v2.3.1 rele
     <dependency>
       <groupId>io.github.extractpdf4j</groupId>
       <artifactId>extractpdf4j-bom</artifactId>
-      <version>2.3.1</version>
+      <version>2.3.2</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -242,7 +242,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.1</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -250,7 +250,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-cli</artifactId>
-  <version>2.3.1</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -258,22 +258,22 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-service</artifactId>
-  <version>2.3.1</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
 ### **Gradle**
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.1")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-cli:2.3.1")
+implementation("io.github.extractpdf4j:extractpdf4j-cli:2.3.2")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-service:2.3.1")
+implementation("io.github.extractpdf4j:extractpdf4j-service:2.3.2")
 ```
 
 ---
@@ -492,7 +492,7 @@ See also the changelog entry for this documentation pass: [CHANGELOG](CHANGELOG.
 ## Project Status
 
 - Build tool: **Maven**
-- Coordinates (current): `io.github.extractpdf4j:extractpdf4j-core:2.3.1`
+- Coordinates (current): `io.github.extractpdf4j:extractpdf4j-core:2.3.2`
 - Java: **17+** (recommended 17+ runtime)
 
 ---
@@ -518,14 +518,14 @@ See also the changelog entry for this documentation pass: [CHANGELOG](CHANGELOG.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.1</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.1")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
 ```
 
 ### Native Notes
