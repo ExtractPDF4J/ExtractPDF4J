@@ -23,6 +23,10 @@ public final class IntelligentOcrParser extends BaseParser {
     private int psm=Integer.getInteger("tess.psm",3);
     private int maxPages=200;
     private int maxDocumentTokens=100_000;
+    private boolean visualArtifacts=true;
+    private boolean autoBoundary=false,autoOrientation=false,mrzRetry=false;
+    private long maxDocumentPixels=1_000_000_000L;
+    private java.time.Duration timeBudget=java.time.Duration.ofMinutes(10);
     private OcrEngine engine;
     private List<OcrEngine> retries=List.of();
     private OcrOptions options=OcrOptions.quality();
@@ -30,6 +34,7 @@ public final class IntelligentOcrParser extends BaseParser {
     private OcrLayoutEngine layoutEngine=new GeometricLayoutEngine();
     private List<OcrTableValidator> validators=List.of();
     private OcrDocumentAnalyzer analyzer=new OcrDocumentAnalyzer();
+    private OcrFieldSchema fieldSchema=OcrFieldSchema.none();
     private OcrDocument lastDocument=new OcrDocument(List.of());
 
     public IntelligentOcrParser() { super(); pages="all"; }
@@ -55,6 +60,14 @@ public final class IntelligentOcrParser extends BaseParser {
         if(value<1)throw new IllegalArgumentException("Invalid document token budget");
         maxDocumentTokens=value;return this;
     }
+    public IntelligentOcrParser dedicatedMrzRetry(boolean enabled){mrzRetry=enabled;return this;}
+    public IntelligentOcrParser adaptivePreparation(boolean boundary,boolean orientation){autoBoundary=boundary;autoOrientation=orientation;return this;}
+    public IntelligentOcrParser maxDocumentPixels(long value){if(value<1)throw new IllegalArgumentException("Invalid document pixel budget");maxDocumentPixels=value;return this;}
+    public IntelligentOcrParser timeBudget(java.time.Duration value){
+        if(value==null||value.isNegative()||value.isZero()||value.compareTo(java.time.Duration.ofDays(1))>0)throw new IllegalArgumentException("Invalid time budget");
+        timeBudget=value;return this;
+    }
+    public IntelligentOcrParser visualArtifacts(boolean enabled) {visualArtifacts=enabled;return this;}
     public IntelligentOcrParser ocrEngine(OcrEngine value) {engine=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser retryEngines(List<OcrEngine> value) {retries=List.copyOf(value);return this;}
     public IntelligentOcrParser ocrOptions(OcrOptions value) {options=Objects.requireNonNull(value);return this;}
@@ -62,6 +75,7 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser layoutEngine(OcrLayoutEngine value) {layoutEngine=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser tableValidators(List<OcrTableValidator> value) {validators=List.copyOf(value);return this;}
     public IntelligentOcrParser fieldAliases(Map<String,String> value) {analyzer=new OcrDocumentAnalyzer(value);return this;}
+    public IntelligentOcrParser fieldSchema(OcrFieldSchema value){fieldSchema=Objects.requireNonNull(value);return this;}
     public OcrDocument document() {return lastDocument;}
     public List<OcrEvidence> ocrEvidence() {return lastDocument.pages().stream().map(OcrDocument.Page::evidence).toList();}
 
@@ -89,39 +103,72 @@ public final class IntelligentOcrParser extends BaseParser {
 
     public OcrDocument parseDocument(PDDocument pdf) throws IOException {
         lastDocument=new OcrDocument(List.of());
-        Objects.requireNonNull(pdf);
-        List<Integer> selected=selectedPages(pdf.getNumberOfPages());
-        var pipeline=pipeline();
-        var renderer=new PDFRenderer(pdf);
         List<OcrDocument.Page> result=new ArrayList<>();
-        int tokenCount=0;
+        parsePages(pdf,result::add);
+        lastDocument=new OcrDocument(result,fieldSchema.validate(result));return lastDocument;
+    }
+    /** Streams pages to the caller without retaining the whole document in parser memory.
+     * If processing fails, already delivered pages remain partial results and the exception is propagated. */
+    public void parsePages(PDDocument pdf,java.util.function.Consumer<OcrDocument.Page> consumer) throws IOException {
+        Objects.requireNonNull(pdf);Objects.requireNonNull(consumer);
+        List<Integer> selected=selectedPages(pdf.getNumberOfPages());
+        var renderer=new PDFRenderer(pdf);
+        int tokenCount=0;long pixels=0;
+        long started=System.nanoTime();
         for(int page:selected) {
+            checkDeadline(started);
             var crop=pdf.getPage(page-1).getCropBox();
-            checkPixels(Math.ceil(crop.getWidth()*renderDpi/72.0),Math.ceil(crop.getHeight()*renderDpi/72.0));
+            double width=Math.ceil(crop.getWidth()*renderDpi/72.0),height=Math.ceil(crop.getHeight()*renderDpi/72.0);
+            checkPixels(width,height);
+            long estimate=(long)(width*height);
+            if(estimate>maxDocumentPixels-pixels)throw new IOException("OCR document pixel budget exceeded");
+            pixels+=estimate;
             BufferedImage image=renderer.renderImageWithDPI(page-1,renderDpi,ImageType.GRAY);
             try {
-                var evidence=pipeline.recognize(image,page,renderDpi,language,psm).evidence();
-                if(evidence.fields().size()>maxDocumentTokens-tokenCount)throw new IOException("OCR document token budget exceeded");
-                tokenCount+=evidence.fields().size();
-                result.add(analyzer.analyze(evidence));
-            }
-            finally {image.flush();}
+                var result=recognizePage(image,page,renderDpi,started);
+                if(result.evidence().fields().size()>maxDocumentTokens-tokenCount)throw new IOException("OCR document token budget exceeded");
+                tokenCount+=result.evidence().fields().size();
+                consumer.accept(result);
+            } finally {image.flush();}
         }
-        lastDocument=new OcrDocument(result);return lastDocument;
     }
-
     public OcrDocument parseDocument(BufferedImage image,double sourceDpi) throws IOException {
         lastDocument=new OcrDocument(List.of());
         Objects.requireNonNull(image);
         checkPixels(image.getWidth(),image.getHeight());
+        if((long)image.getWidth()*image.getHeight()>maxDocumentPixels)throw new IOException("OCR document pixel budget exceeded");
         if(selectedPages(1).isEmpty())return lastDocument;
-        var evidence=pipeline().recognize(image,1,sourceDpi,language,psm).evidence();
-        if(evidence.fields().size()>maxDocumentTokens)throw new IOException("OCR document token budget exceeded");
-        lastDocument=new OcrDocument(List.of(analyzer.analyze(evidence)));
+        var result=recognizePage(image,1,sourceDpi,System.nanoTime());
+        if(result.evidence().fields().size()>maxDocumentTokens)throw new IOException("OCR document token budget exceeded");
+        lastDocument=new OcrDocument(List.of(result),fieldSchema.validate(List.of(result)));
         return lastDocument;
     }
-    private OcrPipeline pipeline() {
-        return new OcrPipeline(engine==null?OcrEngines.configured():engine,retries,options,layoutEngine,imageOptions,validators,false);
+    private OcrDocument.Page recognizePage(BufferedImage image,int pageNumber,double dpi,long started)throws IOException {
+        checkDeadline(started);
+        var decision=OcrAdaptivePreparation.propose(image,imageOptions,autoBoundary,autoOrientation);
+        checkDeadline(started);
+        var provider=engine==null?OcrEngines.forContent(options.content()):engine;
+        var pipeline=new OcrPipeline(provider,retries,options,layoutEngine,decision.options(),validators,false);
+        var evidence=pipeline.recognize(image,pageNumber,dpi,language,psm).evidence();
+        checkDeadline(started);
+        var page=analyzer.analyze(evidence).withPreparation(decision.transformations());
+        if(visualArtifacts)page=page.withArtifacts(OcrVisualArtifacts.detect(image,dpi,page.evidence()));
+        if(mrzRetry) {
+            checkDeadline(started);
+            try {
+                var candidate=OcrMrzRetry.tryRead(image,dpi,page,provider,options.maxPixels());
+                if(candidate.isPresent())page=page.withMrzRetry(candidate.get());
+            } catch(IOException e) {
+                if(Thread.currentThread().isInterrupted())throw e;
+                var notes=new ArrayList<>(page.preparation());notes.add("Dedicated MRZ retry failed; primary evidence retained");
+                page=page.withPreparation(notes);
+            }
+        }
+        checkDeadline(started);return page;
+    }
+    private void checkDeadline(long started)throws IOException {
+        if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("OCR cancelled");
+        if(System.nanoTime()-started>timeBudget.toNanos())throw new IOException("OCR document time budget exceeded");
     }
     private void checkPixels(double width,double height)throws IOException {
         if(!Double.isFinite(width*height)||width<=0||height<=0||width*height>options.maxPixels())

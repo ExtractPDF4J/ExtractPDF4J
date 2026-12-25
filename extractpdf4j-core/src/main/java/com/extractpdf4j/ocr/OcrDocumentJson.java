@@ -15,7 +15,7 @@ public final class OcrDocumentJson {
             var p=document.pages().get(i);
             out.append("{\"page\":").append(p.number()).append(",\"documentType\":").append(quote(p.classification().type().name()))
                     .append(",\"requiresReview\":").append(p.requiresReview()).append(",\"classificationSignals\":[");
-            strings(out,p.classification().signals());out.append("],\"text\":").append(quote(p.text())).append(",\"fields\":[");
+            strings(out,p.classification().signals());out.append("],\"preparation\":[");strings(out,p.preparation());out.append("],\"text\":").append(quote(p.text())).append(",\"fields\":[");
             for(int j=0;j<p.fields().size();j++) {
                 if(j>0)out.append(',');
                 var f=p.fields().get(j);var b=f.sourceBox();
@@ -31,11 +31,56 @@ public final class OcrDocumentJson {
                 out.append("{\"code\":").append(quote(v.code())).append(",\"status\":").append(quote(v.status().name()))
                     .append(",\"message\":").append(quote(v.message())).append(",\"tokenIndices\":").append(v.tokenIndices()).append('}');
             }
-            out.append("]}");
+            out.append("],\"artifacts\":[");
+            for(int j=0;j<p.artifacts().size();j++) {
+                if(j>0)out.append(',');var a=p.artifacts().get(j);
+                out.append("{\"kind\":").append(quote(a.kind().name())).append(",\"subtype\":").append(quote(a.subtype()))
+                        .append(",\"value\":").append(quote(a.value())).append(",\"sourceBox\":");box(out,a.sourceBox());
+                out.append(",\"landmarks\":[");
+                for(int q=0;q<a.landmarks().size();q++){if(q>0)out.append(',');var point=a.landmarks().get(q);out.append('[').append(point.x()).append(',').append(point.y()).append(']');}
+                out.append("],\"labelTokenIndices\":").append(a.labelTokenIndices()).append(",\"requiresReview\":").append(a.requiresReview()).append('}');
+            }
+            out.append("],\"records\":[");
+            var records=p.records();
+            for(int j=0;j<records.size();j++) {
+                if(j>0)out.append(',');var record=records.get(j);
+                out.append("{\"kind\":").append(quote(record.kind().name())).append(",\"tableIndex\":").append(record.tableIndex())
+                    .append(",\"rowIndex\":").append(record.rowIndex()).append(",\"requiresReview\":").append(record.requiresReview()).append(",\"values\":{");
+                int k=0;for(var e:record.values().entrySet()){if(k++>0)out.append(',');out.append(quote(e.getKey())).append(":{\"text\":").append(quote(e.getValue().text())).append(",\"sourceBox\":");box(out,e.getValue().sourceBox());out.append(",\"tokenIndices\":").append(e.getValue().tokenIndices()).append('}');}
+                out.append("},\"validations\":[");for(int k2=0;k2<record.validations().size();k2++){if(k2>0)out.append(',');validation(out,record.validations().get(k2));}
+                out.append("]}");
+            }
+            out.append(']');
+            if(p.mrzRetry()!=null) {
+                var retry=p.mrzRetry();out.append(",\"mrzRetry\":{\"checksumVerified\":").append(retry.checksumVerified()).append(",\"sourceRegion\":");box(out,retry.sourceRegion());
+                out.append(",\"fields\":[");
+                for(int j=0;j<retry.fields().size();j++){if(j>0)out.append(',');var f=retry.fields().get(j);out.append("{\"key\":").append(quote(f.key())).append(",\"value\":").append(quote(f.value())).append(",\"sourceBox\":");box(out,f.sourceBox());out.append(",\"tokenIndices\":").append(f.tokenIndices()).append(",\"requiresReview\":true}");}
+                out.append("],\"validations\":[");for(int j=0;j<retry.validations().size();j++){if(j>0)out.append(',');validation(out,retry.validations().get(j));}
+                out.append("],\"evidence\":").append(OcrEvidenceJson.export(List.of(retry.evidence()))).append('}');
+            }
+            out.append('}');
         }
+        out.append("],\"tableSequences\":[");
+        var sequences=document.tableSequences();
+        for(int j=0;j<sequences.size();j++) {
+            if(j>0)out.append(',');var seq=sequences.get(j);
+            out.append("{\"requiresReview\":true,\"sourceTables\":[");
+            for(int k=0;k<seq.sourceTables().size();k++){if(k>0)out.append(',');var ref=seq.sourceTables().get(k);out.append("{\"page\":").append(ref.page()).append(",\"tableIndex\":").append(ref.tableIndex()).append('}');}
+            out.append("],\"rows\":[");for(int k=0;k<seq.rows().size();k++){if(k>0)out.append(',');var row=seq.rows().get(k);out.append("{\"page\":").append(row.page()).append(",\"tableIndex\":").append(row.tableIndex()).append(",\"rowIndex\":").append(row.rowIndex()).append(",\"cells\":[");strings(out,row.cells());out.append("]}");}out.append("]}");
+        }
+        out.append("],\"crossPageIssues\":[");
+        var issues=document.crossPageIssues();
+        for(int j=0;j<issues.size();j++){if(j>0)out.append(',');var issue=issues.get(j);out.append("{\"code\":").append(quote(issue.code())).append(",\"message\":").append(quote(issue.message())).append(",\"sources\":[");
+            for(int k=0;k<issue.sources().size();k++){if(k>0)out.append(',');var source=issue.sources().get(k);out.append("{\"page\":").append(source.page()).append(",\"key\":").append(quote(source.key())).append(",\"tokenIndices\":").append(source.tokenIndices()).append('}');}out.append("]}");}
+        out.append("],\"schemaIssues\":[");
+        var schema=document.schemaIssues();
+        for(int j=0;j<schema.size();j++){if(j>0)out.append(',');var issue=schema.get(j);out.append("{\"code\":").append(quote(issue.code())).append(",\"message\":").append(quote(issue.message())).append(",\"sources\":[");
+            for(int k=0;k<issue.sources().size();k++){if(k>0)out.append(',');var source=issue.sources().get(k);out.append("{\"page\":").append(source.page()).append(",\"key\":").append(quote(source.key())).append(",\"tokenIndices\":").append(source.tokenIndices()).append('}');}out.append("]}");}
         out.append("],\"evidence\":").append(OcrEvidenceJson.export(document.pages().stream().map(OcrDocument.Page::evidence).toList()));
         return out.append('}').toString();
     }
+    private static void box(StringBuilder out,OcrEngine.Box b) {out.append('[').append(b.x()).append(',').append(b.y()).append(',').append(b.width()).append(',').append(b.height()).append(']');}
+    private static void validation(StringBuilder out,OcrDocument.Validation v) {out.append("{\"code\":").append(quote(v.code())).append(",\"status\":").append(quote(v.status().name())).append(",\"message\":").append(quote(v.message())).append(",\"tokenIndices\":").append(v.tokenIndices()).append('}');}
     private static void strings(StringBuilder out,List<String> values) {
         for(int i=0;i<values.size();i++){if(i>0)out.append(',');out.append(quote(values.get(i)));}
     }

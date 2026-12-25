@@ -16,6 +16,12 @@
     <description>Core parsing library for ExtractPDF4J.</description>
 
     <dependencies>
+        <!-- Local, pure-Java decoding; no network calls or native barcode runtime. -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>

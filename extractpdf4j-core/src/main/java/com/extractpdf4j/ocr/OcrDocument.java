@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.Objects;
 
 /** Complete OCR output. Text, repeated fields, and source evidence are never replaced by inferred values. */
-public record OcrDocument(List<Page> pages) {
-    public OcrDocument { pages = List.copyOf(pages); }
+public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
+    public OcrDocument(List<Page> pages){this(pages,List.of());}
+    public OcrDocument { pages = List.copyOf(pages);schemaIssues=List.copyOf(schemaIssues); }
     public enum Type {
         UNKNOWN, MIXED, PASSPORT, IDENTITY_DOCUMENT, MEDICAL_RECEIPT, MEDICAL_RECORD,
         LAB_REPORT, PRESCRIPTION, INSURANCE_CLAIM, INVOICE, RECEIPT, BANK_STATEMENT,
@@ -26,10 +27,18 @@ public record OcrDocument(List<Page> pages) {
         public Validation { tokenIndices = List.copyOf(tokenIndices); }
     }
     public record Page(int number, Classification classification, String text, List<Field> fields,
-                       List<Validation> validations, OcrEvidence evidence) {
-        public Page { fields = List.copyOf(fields); validations = List.copyOf(validations); }
+                       List<Validation> validations, OcrEvidence evidence,
+                       List<OcrVisualArtifacts.Artifact> artifacts,List<String> preparation,OcrMrzRetry.Candidate mrzRetry) {
+        public Page(int number,Classification classification,String text,List<Field> fields,List<Validation> validations,OcrEvidence evidence) {
+            this(number,classification,text,fields,validations,evidence,List.of(),List.of(),null);
+        }
+        public Page { fields = List.copyOf(fields); validations = List.copyOf(validations); artifacts=List.copyOf(artifacts); preparation=List.copyOf(preparation); }
+        public Page withArtifacts(List<OcrVisualArtifacts.Artifact> value) {return new Page(number,classification,text,fields,validations,evidence,value,preparation,mrzRetry);}
+        public Page withPreparation(List<String> value) {return new Page(number,classification,text,fields,validations,evidence,artifacts,value,mrzRetry);}
+        public Page withMrzRetry(OcrMrzRetry.Candidate value){return new Page(number,classification,text,fields,validations,evidence,artifacts,preparation,value);}
+        public List<OcrSemanticRecords.Record> records() {return OcrSemanticRecords.extract(this);}
         public boolean requiresReview() {
-            return evidence.requiresReview() || fields.stream().anyMatch(Field::requiresReview)
+            return mrzRetry!=null || evidence.requiresReview() || artifacts.stream().anyMatch(OcrVisualArtifacts.Artifact::requiresReview) || records().stream().anyMatch(OcrSemanticRecords.Record::requiresReview) || fields.stream().anyMatch(Field::requiresReview)
                     || validations.stream().anyMatch(v -> v.status() != ValidationStatus.PASSED);
         }
     }
@@ -41,5 +50,29 @@ public record OcrDocument(List<Page> pages) {
     public List<Table> tables() {
         return pages.stream().flatMap(p -> p.evidence().layout().tables().stream()).map(OcrLayout.Grid::asTable).toList();
     }
-    public boolean requiresReview() { return pages.stream().anyMatch(Page::requiresReview); }
+    public List<OcrTableSequences.Sequence> tableSequences() {return OcrTableSequences.link(pages);}
+    public record FieldRef(int page,String key,List<Integer> tokenIndices) {
+        public FieldRef {tokenIndices=List.copyOf(tokenIndices);}
+    }
+    public record DocumentIssue(String code,String message,List<FieldRef> sources) {
+        public DocumentIssue {sources=List.copyOf(sources);}
+    }
+    /** Cross-page differences are flagged, never silently resolved (a PDF may contain several documents). */
+    public List<DocumentIssue> crossPageIssues() {
+        var result=new java.util.ArrayList<DocumentIssue>();
+        for(String key:List.of("passport_number","identity_number","patient_name","claim_number","policy_number","invoice_number","account_number")) {
+            for(Type type:Type.values()) {
+                if(type==Type.UNKNOWN||type==Type.MIXED||type==Type.FORM)continue;
+                var values=new java.util.HashSet<String>();
+                var refs=new java.util.ArrayList<FieldRef>();
+                for(Page page:pages)if(page.classification().type()==type)for(Field field:page.fields())if(field.key().equals(key)) {
+                    values.add(field.value().strip());refs.add(new FieldRef(page.number(),key,field.tokenIndices()));
+                }
+                if(values.size()>1&&refs.stream().map(FieldRef::page).distinct().count()>1)
+                    result.add(new DocumentIssue("CROSS_PAGE_VALUE_DIFFERENCE","Observed "+key+" differs across pages; review whether this is a multi-document packet",refs));
+            }
+        }
+        return List.copyOf(result);
+    }
+    public boolean requiresReview() { return pages.stream().anyMatch(Page::requiresReview)||!tableSequences().isEmpty()||!crossPageIssues().isEmpty()||!schemaIssues.isEmpty(); }
 }

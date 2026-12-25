@@ -41,6 +41,7 @@ public final class OcrPipeline {
         if (this.retries.size()>4) throw new IllegalArgumentException("At most four retry engines per region");
     }
     public Output recognize(BufferedImage source, int page, double dpi, String language, int psm) throws IOException {
+        if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("OCR cancelled");
         new Request(source,page,dpi,language,psm,options.content()); // validate before allocating preprocessing images
         if (!primary.supportedContent().contains(options.content()))
             throw new IOException("Engine " + primary.id() + " does not support " + options.content());
@@ -67,6 +68,7 @@ public final class OcrPipeline {
         List<OcrEvidence.Field> fields=new ArrayList<>();
         int retried=0;
         for (int tokenIndex=0;tokenIndex<result.words().size();tokenIndex++) {
+            if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("OCR cancelled");
             Word word=result.words().get(tokenIndex);boolean semanticIssue=validationTokens.contains(tokenIndex);
             Box box=word.box();
             if (box.x()<0 || box.y()<0 || box.x()+box.width()>image.getWidth()+1 || box.y()+box.height()>image.getHeight()+1)

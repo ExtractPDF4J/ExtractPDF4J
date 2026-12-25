@@ -17,6 +17,14 @@ public final class OcrEngines {
         }
         return Map.copyOf(engines);
     }
+    /** Route by declared content capability when no provider was explicitly configured. */
+    public static OcrEngine forContent(OcrEngine.Content content) {
+        String configured=System.getProperty("extractpdf4j.ocr.engine");
+        if(configured!=null&&!configured.isBlank())return configured();
+        var engines=discover();
+        String id=content==OcrEngine.Content.PRINTED?"tesseract":"paddleocr";
+        return engines.get(id);
+    }
     public static OcrEngine configured() {
         String id = System.getProperty("extractpdf4j.ocr.engine", "tesseract");
         OcrEngine engine = discover().get(id);

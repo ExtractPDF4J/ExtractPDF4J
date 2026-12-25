@@ -15,8 +15,7 @@ public final class OcrDocumentAnalyzer {
     private final Map<String,String> aliases;
     private final Pattern knownLabel;
     private final Pattern explicitLabel;
-    private static final Pattern GENERIC = Pattern.compile("^([\\p{L}][\\p{L}\\p{N} ._()/&'-]{0,59}?)\\s*:\\s*(.*)$");
-    private static final Pattern MRZ = Pattern.compile("[A-Z0-9<]{44}");
+    private static final Pattern GENERIC = Pattern.compile("^([\\p{L}][\\p{L}\\p{M}\\p{N} ._()/&'-]{0,59}?)\\s*:\\s*(.*)$");
     private static final Pattern MONEY = Pattern.compile("(?:(?:NZD|AUD|USD|GBP|EUR|INR)\\s*)?[$£€₹]?\\s*([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{2})?)");
     private record Line(List<Integer> ids, Box box, String text) {}
     private record Label(String text, String key, String value) {}
@@ -35,6 +34,7 @@ public final class OcrDocumentAnalyzer {
         add(map,"place_of_issue","place of issue");
         add(map,"date_of_issue","date of issue","issue date");
         add(map,"date_of_expiry","date of expiry","expiry date","expiration date");
+        add(map,"identity_number","identity number","identity card number","id number");
         add(map,"licence_number","licence number","license number","driver licence number");
         add(map,"patient_name","patient name","name of patient","patient");
         add(map,"provider","doctor","practitioner","healthcare provider","provider name","physician");
@@ -58,7 +58,23 @@ public final class OcrDocumentAnalyzer {
         add(map,"amount_paid","total paid","amount paid","amount received","payment total");
         add(map,"amount_due","amount due","balance due","outstanding balance","total due");
         add(map,"address","address","residential address");
-        add(map,"date","date");
+        add(map,"date","date","fecha","तारीख","তারিখ");
+        add(map,"patient_name","nombre del paciente","nom du patient","patientenname","रोगी का नाम","मरीज का नाम","রোগীর নাম");
+        add(map,"provider","médico","médecin","arzt","चिकित्सक","ডাক্তার");
+        add(map,"date_of_birth","fecha de nacimiento","date de naissance","geburtsdatum","जन्म तिथि","জন্ম তারিখ");
+        add(map,"surname","apellido","nom de famille","nachname","उपनाम","পদবি");
+        add(map,"given_names","nombre","prénom","vorname","दिया गया नाम");
+        add(map,"passport_number","número de pasaporte","numéro de passeport","पासपोर्ट संख्या","পাসপোর্ট নম্বর");
+        add(map,"nationality","nacionalidad","nationalité","राष्ट्रीयता","জাতীয়তা");
+        add(map,"total","importe total","montant total","कुल राशि","মোট");
+        add(map,"amount_paid","importe pagado","montant payé","भुगतान राशि");
+        add(map,"discount","discount","rebate");add(map,"shipping","shipping","delivery charge","freight");
+        add(map,"route","route","administration route");add(map,"duration","duration","treatment duration");
+        add(map,"strength","drug strength");add(map,"instructions","patient instructions");
+        add(map,"insurance_provider","insurer","insurance company");add(map,"claim_amount","claimed amount","claim amount");
+        add(map,"provider_number","provider number","provider id","practitioner registration");
+        add(map,"medical_record_number","medical record number","mrn","patient id");
+        add(map,"specimen","specimen","sample type");add(map,"collection_date","collection date","specimen date");
         additionalAliases.forEach((label,key)-> {
             if (label==null || label.isBlank() || key==null || key.isBlank()) throw new IllegalArgumentException("Blank field alias");
             map.put(label.strip().toLowerCase(Locale.ROOT),key);
@@ -66,7 +82,7 @@ public final class OcrDocumentAnalyzer {
         aliases=Map.copyOf(map);
         String alternatives=map.keySet().stream().sorted(Comparator.comparingInt(String::length).reversed())
                 .map(Pattern::quote).collect(Collectors.joining("|"));
-        explicitLabel=Pattern.compile("(?<![\\p{L}\\p{N}])("+alternatives+")\\s*:",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
+        explicitLabel=Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}])("+alternatives+")\\s*:",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
         knownLabel=Pattern.compile("^("+alternatives+")(?=\\s|:|$)\\s*:?\\s*(.*)$", Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
     }
     private static void add(Map<String,String> m,String key,String... labels) {
@@ -170,14 +186,14 @@ public final class OcrDocumentAnalyzer {
             String l=known.group(1);
             String key=aliases.get(l.toLowerCase(Locale.ROOT)), value=known.group(2).strip();
             // Headings such as "Tax invoice" are not implicit amounts.
-            if(!value.isBlank() && Set.of("tax","subtotal","total","amount_paid","amount_due").contains(key)
+            if(!value.isBlank() && Set.of("tax","subtotal","total","amount_paid","amount_due","discount","shipping").contains(key)
                     && !MONEY.matcher(value).matches())return null;
             return new Label(l,key,value);
         }
         return null;
     }
     private static String slug(String label) {
-        return label.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+","_").replaceAll("^_+|_+$","");
+        return label.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+","_").replaceAll("^_+|_+$","");
     }
     private static Field field(Label label,String value,List<Integer> ids,String association,List<OcrEvidence.Field> source,boolean review) {
         var tokens=ids.stream().distinct().toList();
@@ -226,9 +242,9 @@ public final class OcrDocumentAnalyzer {
     private static Classification classify(String text,List<Field> fields,List<Validation> validations) {
         String t=text.toLowerCase(Locale.ROOT);
         Set<String> keys=fields.stream().map(Field::key).collect(Collectors.toSet());
-        if(validations.stream().anyMatch(v->v.code().startsWith("MRZ_")) || (t.contains("passport")&&keys.contains("nationality")))
+        if(validations.stream().anyMatch(v->v.code().equals("MRZ_TD3")) || (t.contains("passport")&&(keys.contains("nationality")||keys.contains("passport_number"))))
             return new Classification(Type.PASSPORT,List.of("Passport label or MRZ observed"));
-        if(keys.contains("licence_number"))return new Classification(Type.IDENTITY_DOCUMENT,List.of("Licence number label"));
+        if(validations.stream().anyMatch(v->Set.of("MRZ_TD1","MRZ_TD2").contains(v.code())) || keys.contains("identity_number") || keys.contains("licence_number"))return new Classification(Type.IDENTITY_DOCUMENT,List.of("Licence number label"));
         if(keys.contains("claim_number")||keys.contains("policy_number")&&t.contains("claim"))return new Classification(Type.INSURANCE_CLAIM,List.of("Claim/policy labels"));
         if(t.contains("reference range")&&(t.contains("result")||t.contains("laboratory")))return new Classification(Type.LAB_REPORT,List.of("Reference range and result/laboratory labels"));
         if(keys.contains("patient_name")&&(t.contains("receipt")||keys.contains("amount_paid")||keys.contains("invoice_number")))return new Classification(Type.MEDICAL_RECEIPT,List.of("Patient and payment labels"));
@@ -244,49 +260,54 @@ public final class OcrDocumentAnalyzer {
     }
     private static void validateMrz(List<Word> words,List<OcrEvidence.Field> source,List<Field> fields,List<Validation> validations) {
         var rows=GeometricLayoutEngine.lines(IntStream.range(0,words.size()).boxed().toList(),words);
-        for(int i=0;i+1<rows.size();i++) {
-            var first=rows.get(i);var second=rows.get(i+1);
-            String a=joined(first,words),b=joined(second,words);
-            if(!a.startsWith("P<")||!MRZ.matcher(a).matches())continue;
-            var ids=new ArrayList<>(first);ids.addAll(second);
-            if(!MRZ.matcher(b).matches()) {
-                validations.add(new Validation("MRZ_TD3",ValidationStatus.UNVERIFIED,"MRZ line length or characters do not match TD3; no correction attempted",ids));continue;
+        for(int i=0;i<rows.size();i++) {
+            String first=joined(rows.get(i),words);
+            // Restrict proposals to long MRZ-like lines with filler markers, not any all-capital text.
+            if(first.length()<25||first.length()>48||(first.length()!=30&&first.chars().filter(c->c=='<').count()<2)
+                    ||!first.matches("[PIAC][A-Z0-9<].*"))continue;
+            int n=first.length()==30?3:2;
+            int end=Math.min(rows.size(),i+n);
+            var lineIds=rows.subList(i,end);
+            var raw=lineIds.stream().map(ids->joined(ids,words)).toList();
+            var ids=lineIds.stream().flatMap(List::stream).distinct().toList();
+            var decoded=MrzDecoder.decode(raw);
+            if(decoded.isEmpty()) {
+                validations.add(new Validation("MRZ_CANDIDATE",ValidationStatus.UNVERIFIED,
+                        "Possible MRZ has unexpected length or characters; raw OCR retained",ids));
+                continue;
             }
-            boolean valid=check(b.substring(0,9),b.charAt(9))&&check(b.substring(13,19),b.charAt(19))
-                    &&check(b.substring(21,27),b.charAt(27))&&check(b.substring(28,42),b.charAt(42))
-                    &&check(b.substring(0,10)+b.substring(13,20)+b.substring(21,43),b.charAt(43));
-            validations.add(new Validation("MRZ_TD3",valid?ValidationStatus.PASSED:ValidationStatus.FAILED,
-                    valid?"TD3 check digits agree with observed characters (not proof of authenticity)":"TD3 check digit disagreement: review source",ids));
-            String number=b.substring(0,9).replaceFirst("<+$","");
-            fields.add(field(new Label("MRZ document number","mrz_document_number",""),number,second,"mrz",source,!valid));
-            mrzField(fields,source,first,"mrz_issuing_country","MRZ issuing country",a.substring(2,5),!valid);
-            String[] names=a.substring(5).split("<<",2);
-            mrzField(fields,source,first,"mrz_surname","MRZ surname",names[0].replace('<',' ').strip(),!valid);
-            if(names.length==2)mrzField(fields,source,first,"mrz_given_names","MRZ given names",names[1].replace('<',' ').strip(),!valid);
-            mrzField(fields,source,second,"mrz_nationality","MRZ nationality",b.substring(10,13),!valid);
-            mrzField(fields,source,second,"mrz_date_of_birth","MRZ date of birth (YYMMDD)",b.substring(13,19),!valid);
-            mrzField(fields,source,second,"mrz_sex","MRZ sex",b.substring(20,21),!valid);
-            mrzField(fields,source,second,"mrz_date_of_expiry","MRZ expiry (YYMMDD)",b.substring(21,27),!valid);
-
-            for(Field f:List.copyOf(fields))if(f.key().equals("passport_number")) {
-                var compareIds=new ArrayList<>(f.tokenIndices());compareIds.addAll(second);
-                validations.add(new Validation("MRZ_VISUAL_NUMBER",!valid?ValidationStatus.UNVERIFIED:f.value().equals(number)?ValidationStatus.PASSED:ValidationStatus.FAILED,
-                        "Visual and MRZ document number comparison; both originals retained",compareIds));
+            var result=decoded.get();boolean valid=result.checksumsValid();
+            validations.add(new Validation("MRZ_"+result.format(),valid?ValidationStatus.PASSED:ValidationStatus.FAILED,
+                    valid?"Observed MRZ check digits agree (not proof of authenticity)":"MRZ failed checks: "+String.join(", ",result.failedChecks()),ids));
+            var before=List.copyOf(fields);
+            for(var value:result.values()) {
+                Field f=field(new Label(value.key(),value.key(),""),value.rawValue(),lineIds.get(value.line()),"mrz",source,!valid);
+                fields.add(f);
+                if(value.key().equals("mrz_document_number"))for(Field visual:before) {
+                    if(!Set.of("passport_number","licence_number","identity_number").contains(visual.key()))continue;
+                    var compare=new ArrayList<>(visual.tokenIndices());compare.addAll(f.tokenIndices());
+                    validations.add(new Validation("MRZ_VISUAL_NUMBER",!valid?ValidationStatus.UNVERIFIED:
+                            visual.value().strip().equals(value.rawValue())?ValidationStatus.PASSED:ValidationStatus.FAILED,
+                            "Observed visual/MRZ document number comparison",compare));
+                }
+                if(Set.of("mrz_surname","mrz_given_names").contains(value.key()))for(Field visual:before) {
+                    if(!visual.key().equals(value.key().substring(4)))continue;
+                    var compare=new ArrayList<>(visual.tokenIndices());compare.addAll(f.tokenIndices());
+                    // Compare conservative normalized Latin strings; transliteration/truncation requires review.
+                    boolean equal=mrzName(visual.value()).equals(mrzName(value.rawValue()));
+                    validations.add(new Validation("MRZ_VISUAL_NAME",valid&&equal?ValidationStatus.PASSED:ValidationStatus.UNVERIFIED,
+                            "Observed name comparison; transliteration, abbreviation or OCR discrepancy requires review",compare));
+                }
             }
+            i+=n-1;
         }
     }
-    private static void mrzField(List<Field> fields,List<OcrEvidence.Field> source,List<Integer> ids,
-                                 String key,String label,String value,boolean review) {
-        if(!value.isBlank()) fields.add(field(new Label(label,key,""),value,ids,"mrz",source,review));
+    private static String mrzName(String value) {
+        return java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}","").toUpperCase(Locale.ROOT).replaceAll("[^A-Z]","");
     }
     private static String joined(List<Integer> ids,List<Word> words) {
         return ids.stream().map(i->words.get(i).text()).collect(Collectors.joining()).replaceAll("\\s+","");
-    }
-    private static boolean check(String s,char expected) {
-        if(expected<'0'||expected>'9')return false;
-        int sum=0;int[] weights={7,3,1};
-        for(int i=0;i<s.length();i++){char c=s.charAt(i);int value=c=='<'?0:c>='0'&&c<='9'?c-'0':c-'A'+10;sum+=value*weights[i%3];}
-        return sum%10==expected-'0';
     }
     private static final Set<String> DATE_KEYS=Set.of("date","date_of_birth","date_of_issue","date_of_expiry","invoice_date","consultation_date");
     private static void validateDates(List<Field> fields,List<Validation> validations) {
@@ -331,7 +352,12 @@ public final class OcrDocumentAnalyzer {
     private static void reconcile(List<Field> fields,List<Validation> validations) {
         Map<String,List<Field>> grouped=fields.stream().collect(Collectors.groupingBy(Field::key));
         if(!List.of("subtotal","tax","total").stream().allMatch(k->grouped.getOrDefault(k,List.of()).size()==1))return;
-        var parts=List.of(grouped.get("subtotal").get(0),grouped.get("tax").get(0),grouped.get("total").get(0));
+        var parts=new ArrayList<>(List.of(grouped.get("subtotal").get(0),grouped.get("tax").get(0),grouped.get("total").get(0)));
+        for(String key:List.of("discount","shipping")) {
+            var f=grouped.getOrDefault(key,List.of());
+            if(f.size()>1)return;
+            if(f.size()==1)parts.add(f.get(0));
+        }
         List<java.math.BigDecimal> amounts=new ArrayList<>();
         // Only reconcile explicitly marked, same-currency or unmarked decimal amounts.
         Set<String> currency=new HashSet<>();
@@ -341,9 +367,11 @@ public final class OcrDocumentAnalyzer {
             amounts.add(new java.math.BigDecimal(m.group(1).replace(",","")));
         }
         if(currency.size()!=1)return;
-        boolean equal=amounts.get(0).add(amounts.get(1)).compareTo(amounts.get(2))==0;
-        validations.add(new Validation("SUBTOTAL_PLUS_TAX",equal?ValidationStatus.PASSED:ValidationStatus.FAILED,
-                equal?"Observed subtotal plus tax equals observed total":"Observed subtotal plus tax differs from total; discounts or other charges may apply",
+        var expected=amounts.get(0).add(amounts.get(1));
+        for(int i=3;i<parts.size();i++)expected=parts.get(i).key().equals("discount")?expected.subtract(amounts.get(i)):expected.add(amounts.get(i));
+        boolean equal=expected.compareTo(amounts.get(2))==0;
+        validations.add(new Validation(parts.size()==3?"SUBTOTAL_PLUS_TAX":"ADJUSTED_INVOICE_TOTAL",equal?ValidationStatus.PASSED:ValidationStatus.FAILED,
+                equal?"Observed subtotal plus tax and explicit adjustments equal observed total":"Observed subtotal, tax and explicit adjustments differ from total; review source",
                 parts.stream().flatMap(f->f.tokenIndices().stream()).distinct().toList()));
     }
 }
