@@ -5,6 +5,9 @@ engine or licence is bundled. Current checked-in scans are small synthetic print
 smoke fixtures, not a representative benchmark and not handwriting. Their generated
 answers are deliberately **unreviewed**, not labelled as manually verified.
 
+See [real-model integration validation](VALIDATION.md) for the limited handwriting
+smoke check, CPU failures found, fixes and reproduction steps.
+
 ## Prepare independent ground truth
 
 1. Inspect each scan visually, without looking at either engine's output. Correct

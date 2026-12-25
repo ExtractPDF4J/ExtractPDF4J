@@ -13,7 +13,9 @@ a = p.parse_args()
 with contextlib.redirect_stdout(sys.stderr):
     from paddleocr import PaddleOCR
     engine = PaddleOCR(ocr_version="PP-OCRv5", lang="en" if a.language == "eng" else a.language,
-                       device="cpu", use_doc_orientation_classify=False,
+                       device="cpu", cpu_threads=1, enable_mkldnn=False,
+                       text_det_limit_side_len=960, text_det_limit_type="max",
+                       use_doc_orientation_classify=False,
                        use_doc_unwarping=False, use_textline_orientation=False,
                        text_rec_score_thresh=0.0)
     results = list(engine.predict(a.image))

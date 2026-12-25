@@ -23,7 +23,8 @@ a = p.parse_args()
 manifest = load_manifest(a.manifest, a.allow_unverified)
 version = subprocess.check_output([a.python, "-c", "import importlib.metadata; print(importlib.metadata.version('paddleocr'))"], text=True).strip()
 result = {"engine": "paddleocr", "version": version + " / PP-OCRv5",
-          "settings": {"language": a.language, "device": "cpu", "adapter_sha256": sha256(a.adapter),
+          "settings": {"language": a.language, "device": "cpu", "cpu_threads": 1, "enable_mkldnn": False,
+                       "text_det_limit_side_len": 960, "text_det_limit_type": "max", "adapter_sha256": sha256(a.adapter),
                        "preprocessing": "none", "model_weight_hashes": "record separately"},
           "hardware": {"platform": platform.platform(), "machine": platform.machine(), "logical_cpus": os.cpu_count(), "omp_thread_limit": os.environ.get("OMP_THREAD_LIMIT")},
           "documents": {}}

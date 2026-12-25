@@ -18,7 +18,12 @@ List<OcrEvidence> evidence = parser.ocrEvidence();
 Import `com.extractpdf4j.ocr.*`, the parser and `Table`. Configure the local PaddleOCR
 adapter path with `-Dextractpdf4j.paddle.adapter=/absolute/path/paddleocr_tsv.py`
 and, if needed, its Python executable with `-Dextractpdf4j.paddle.python=...`.
-Install/pin PaddleOCR and its CPU/GPU runtime in that separate environment. First
+Install the optional CPU environment separately with
+`python -m pip install -r tools/ocr_adapters/requirements-paddle.txt`. The adapter
+uses one CPU thread and disables MKL-DNN: the tested Paddle 3.3.1/PaddleOCR 3.8.0
+combination otherwise raised a oneDNN/PIR runtime error during real inference. The
+detector also caps its working image at a 960-pixel longest side; this trades some
+small-text recall for bounded CPU work and does not make the model fit a 1 GB VM. First
 use may download model weights; prepare these in advance for offline operation.
 The adapter uses PP-OCRv5 and disables internal geometric transforms so returned
 boxes stay aligned with the supplied image. Its model scores are not calibrated.
@@ -26,8 +31,10 @@ Paddle currently returns line-level boxes, not individual word boxes. These are
 useful for recognition/review but can merge adjacent table cells; precise table
 reconstruction needs an engine/layout adapter with finer geometry.
 
-PaddleOCR's model family supports handwriting, but **this integration has not yet
-been benchmarked on real handwriting**. Connected cursive, unusual scripts, photos,
+PaddleOCR's model family supports handwriting. A limited real-model handwriting
+smoke check and Java CLI integration are recorded in
+[the validation notes](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/VALIDATION.md).
+**This is not a representative handwriting benchmark.** Connected cursive, unusual scripts, photos,
 and mixed annotations remain difficult. Do not treat a capability declaration as
 an accuracy guarantee. Tesseract does not declare handwriting support; requesting
 HANDWRITTEN/MIXED with that provider fails rather than silently using printed OCR.

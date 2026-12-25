@@ -1,0 +1,5 @@
+# Optional CPU environment verified with Python 3.12 on Linux x86_64.
+# Model weights are separate downloads; this file adds nothing to Java core.
+paddlepaddle==3.3.1
+paddleocr==3.8.0
+paddlex[ocr-core]==3.8.0
