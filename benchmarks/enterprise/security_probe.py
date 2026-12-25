@@ -46,7 +46,12 @@ def main():
     check("encrypted PDF",multipart(url,buf.getvalue(),"encrypted.pdf",key=key),{422})
     # An inert JavaScript string and an attachment on a fictional sample; no actual attack content.
     writer=PdfWriter();writer.append(PdfReader(io.BytesIO(pdf)))
-    writer.add_js("/* inert security fixture */");writer.add_attachment("fixture.txt",b"fictional attachment")
+    # Build a version-independent inert action fixture (pypdf 7 removed add_js).
+    from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+    writer._root_object[NameObject("/OpenAction")]=DictionaryObject({
+        NameObject("/S"):NameObject("/JavaScript"),
+        NameObject("/JS"):TextStringObject("/* inert security fixture */")})
+    writer.add_attachment("fixture.txt",b"fictional attachment")
     buf=io.BytesIO();writer.write(buf)
     output=check("rasterized searchable PDF",multipart(url,buf.getvalue(),"active.pdf",key=key,format="pdf"),{200})
     reconstructed=PdfReader(io.BytesIO(output));root=reconstructed.trailer["/Root"]
