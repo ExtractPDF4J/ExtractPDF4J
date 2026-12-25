@@ -1,6 +1,7 @@
 package com.extractpdf4j.annotations;
 
 import com.extractpdf4j.parsers.BaseParser;
+import com.extractpdf4j.parsers.IntelligentOcrParser;
 import com.extractpdf4j.parsers.HybridParser;
 import com.extractpdf4j.parsers.LatticeParser;
 import com.extractpdf4j.parsers.OcrStreamParser;
@@ -56,6 +57,7 @@ public final class ExtractPdfAnnotations {
             case STREAM -> (filepath == null) ? new StreamParser() : new StreamParser(filepath);
             case LATTICE -> (filepath == null) ? new LatticeParser() : new LatticeParser(filepath);
             case OCRSTREAM -> (filepath == null) ? new OcrStreamParser() : new OcrStreamParser(filepath);
+            case OCR -> (filepath == null) ? new IntelligentOcrParser() : new IntelligentOcrParser(filepath);
             case HYBRID -> (filepath == null) ? new HybridParser() : new HybridParser(filepath);
         };
     }
@@ -80,6 +82,11 @@ public final class ExtractPdfAnnotations {
             lattice.debug(config.debug());
             lattice.keepCells(config.keepCells());
             lattice.debugDir(debugDir);
+            return;
+        }
+
+        if (parser instanceof IntelligentOcrParser intelligent) {
+            intelligent.dpi(config.dpi());
             return;
         }
 

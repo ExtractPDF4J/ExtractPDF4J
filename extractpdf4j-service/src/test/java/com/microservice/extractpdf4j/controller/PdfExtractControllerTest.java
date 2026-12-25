@@ -4,7 +4,7 @@ package com.microservice.extractpdf4j.controller;
 import com.microservice.extractpdf4j.service.PdfExtractService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -69,5 +69,31 @@ class PdfExtractControllerTest {
         // Perform the request with the empty file and expect a 400 Bad Request status
         mockMvc.perform(multipart("/api/extract").file(emptyFile))
                 .andExpect(status().isBadRequest());
+    }
+    @Test
+    void documentOptionsAreValidatedBeforeProcessing() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        mockMvc.perform(multipart("/api/extract/document").file(file).param("dpi","999"))
+                .andExpect(status().isBadRequest());
+    }
+    @Test
+    void semanticCsvSupportsDocumentOptionsAndNoStore() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        when(pdfExtractService.extractDocument(any(MockMultipartFile.class),any(com.microservice.extractpdf4j.service.DocumentOcrRequest.class))).thenReturn("page,key,value");
+        mockMvc.perform(multipart("/api/extract/document").file(file).param("format","csv").param("language","auto").param("dpi","150"))
+                .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"))
+                .andExpect(content().string("page,key,value"));
+    }
+
+    @Test
+    void binaryExportHasCorrectMediaTypeAndNoStore() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        when(pdfExtractService.exportDocument(any(MockMultipartFile.class),any(com.microservice.extractpdf4j.service.DocumentOcrRequest.class))).thenReturn(new byte[]{80,75});
+        mockMvc.perform(multipart("/api/extract/document").file(file).param("format","xlsx").param("dewarp","true"))
+                .andExpect(status().isOk()).andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Disposition","attachment; filename=\"document.xlsx\""))
+                .andExpect(content().bytes(new byte[]{80,75}));
     }
 }

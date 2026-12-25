@@ -7,5 +7,6 @@ public enum ParserMode {
     STREAM,
     LATTICE,
     OCRSTREAM,
-    HYBRID
+    HYBRID,
+    OCR
 }

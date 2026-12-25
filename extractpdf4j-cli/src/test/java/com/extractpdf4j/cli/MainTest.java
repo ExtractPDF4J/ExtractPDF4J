@@ -1,6 +1,8 @@
 package com.extractpdf4j.cli;
 
 import com.extractpdf4j.helpers.Table;
+import picocli.CommandLine;
+import java.io.PrintWriter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,49 @@ class MainTest {
         assertTrue(stdout.contains("Usage:") || stderr.contains("Usage:"));
         assertTrue(stdout.contains("--mode") || stderr.contains("--mode"));
         assertTrue(stdout.contains("--json") || stderr.contains("--json"));
+    }
+
+    @Test
+    void rejectsHandwritingWithPrintedOnlyProviderBeforeOpeningPdf() {
+        CommandLine cli = new CommandLine(new Main());
+        cli.setErr(new PrintWriter(err, true));
+        assertTrue(cli.execute("missing.pdf", "--mode", "OCRSTREAM", "--ocr-engine", "tesseract",
+                "--ocr-content", "HANDWRITTEN") != 0);
+        assertTrue(err.toString().contains("does not support HANDWRITTEN"));
+    }
+
+    @Test
+    void acceptsUnifiedModeAndRejectsIncompatibleHandwritingProvider() {
+        CommandLine cli=new CommandLine(new Main());
+        cli.setErr(new PrintWriter(err,true));
+        assertTrue(cli.execute("missing.pdf","--mode","OCR","--ocr-engine","tesseract","--ocr-content","MIXED")!=0);
+        assertTrue(err.toString().contains("does not support MIXED"));
+    }
+
+    @Test
+    void rejectsMissingProviderWithoutSilentFallback() {
+        CommandLine cli = new CommandLine(new Main());
+        cli.setErr(new PrintWriter(err, true));
+        assertTrue(cli.execute("missing.pdf", "--mode", "OCRSTREAM", "--ocr-engine", "not-installed") != 0);
+        assertTrue(err.toString().contains("OCR provider is not installed"));
+    }
+
+    @Test
+    void rejectsOcrOptionsForTextOnlyMode() {
+        CommandLine cli = new CommandLine(new Main());
+        cli.setErr(new PrintWriter(err, true));
+        assertTrue(cli.execute("missing.pdf", "--mode", "STREAM", "--ocr-quality") != 0);
+        assertTrue(err.toString().contains("require OCR, OCRSTREAM or HYBRID"));
+    }
+
+    @Test
+    void rejectsInvalidRotationAndMalformedDocumentCorners() {
+        CommandLine cli=new CommandLine(new Main());cli.setErr(new PrintWriter(err,true));
+        assertTrue(cli.execute("missing.pdf","--mode","OCRSTREAM","--rotate","45")!=0);
+        assertTrue(err.toString().contains("--rotate must be"));
+        err.reset();cli=new CommandLine(new Main());cli.setErr(new PrintWriter(err,true));
+        assertTrue(cli.execute("missing.pdf","--mode","OCRSTREAM","--document-corners","1,2")!=0);
+        assertTrue(err.toString().contains("eight finite"));
     }
 
     @Test

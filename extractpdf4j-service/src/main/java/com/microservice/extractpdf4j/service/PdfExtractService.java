@@ -6,6 +6,8 @@ import com.extractpdf4j.annotations.ExtractPdfConfig;
 import com.extractpdf4j.annotations.ParserMode;
 import com.extractpdf4j.helpers.Table;
 import com.extractpdf4j.parsers.BaseParser;
+import com.extractpdf4j.ocr.*;
+import java.io.*;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +15,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -26,6 +27,16 @@ import java.util.concurrent.CompletableFuture;
 
 @Service
 public class PdfExtractService {
+
+    private final java.util.concurrent.Semaphore documentSlots;
+    private static final long PAGE_PIXELS=12_000_000L, DOCUMENT_PIXELS=72_000_000L;
+    private static final int MAX_PAGES=20, MAX_OUTPUT_BYTES=16*1024*1024;
+    public PdfExtractService(){this(2);}
+    @org.springframework.beans.factory.annotation.Autowired
+    public PdfExtractService(@org.springframework.beans.factory.annotation.Value("${extractpdf4j.service.max-concurrent-uploads:2}") int slots){
+        if(slots<1||slots>8)throw new IllegalArgumentException("Invalid service concurrency");
+        documentSlots=new java.util.concurrent.Semaphore(slots);
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PdfExtractService.class);
 
@@ -46,21 +57,133 @@ public class PdfExtractService {
      */
     @Async
     public CompletableFuture<String> extractTablesAsCsv(MultipartFile file) {
-        LOGGER.info("Starting ASYNC PDF parsing for file: {}", file.getOriginalFilename());
+        LOGGER.info("Starting ASYNC PDF parsing");
         
         try {
             String result = processFile(file);
             // Wrap the successful result in a completed CompletableFuture
             return CompletableFuture.completedFuture(result);
         } catch (IOException e) {
-            LOGGER.error("An I/O error occurred during ASYNC PDF processing.", e);
+            LOGGER.warn("An I/O error occurred during ASYNC PDF processing.");
             // Wrap the exception in a failed CompletableFuture
             return CompletableFuture.failedFuture(e);
         } catch (Exception e) {
-            LOGGER.error("An unexpected error occurred during ASYNC PDF processing.", e);
+            LOGGER.warn("An unexpected error occurred during ASYNC PDF processing.");
             // Catch any other unexpected errors
             return CompletableFuture.failedFuture(e);
         }
+    }
+
+    /** Full document OCR; no document content, filename or extracted values are logged here. */
+    public String extractDocumentAsJson(MultipartFile file, String language) throws IOException {
+        return extractDocument(file,DocumentOcrRequest.defaults(language));
+    }
+    public String extractDocument(MultipartFile file,DocumentOcrRequest request)throws IOException{
+        if(!request.format().equals("json")&&!request.format().equals("csv"))throw new IllegalArgumentException("Binary format requires exportDocument");
+        return new String(processDocument(file,request),java.nio.charset.StandardCharsets.UTF_8);
+    }
+    public byte[] exportDocument(MultipartFile file,DocumentOcrRequest request)throws IOException{
+        if(!request.format().equals("xlsx")&&!request.format().equals("pdf"))throw new IllegalArgumentException("Invalid binary format");
+        return processDocument(file,request);
+    }
+    private byte[] processDocument(MultipartFile file,DocumentOcrRequest request)throws IOException {
+        if(file==null||file.isEmpty()||file.getSize()>20*1024*1024L)throw new IOException("Invalid document size");
+        if(!documentSlots.tryAcquire())throw new java.util.concurrent.RejectedExecutionException("OCR capacity reached");
+        try(var input=new java.io.BufferedInputStream(file.getInputStream())){
+            input.mark(16);byte[] magic=input.readNBytes(8);input.reset();
+            var parser=new com.extractpdf4j.parsers.IntelligentOcrParser().language(request.language()).dpi(request.dpi()).pages(request.pages())
+                    .maxPages(MAX_PAGES).maxDocumentPixels(DOCUMENT_PIXELS).maxDocumentTokens(40_000).timeBudget(java.time.Duration.ofMinutes(2))
+                    .adaptivePreparation(request.adaptive(),request.autoOrientation()).dedicatedMrzRetry(request.mrzRetry())
+                    .pageRecovery(request.pageRecovery()).visualArtifacts(request.visualArtifacts()).fieldSchema(request.schema()).curvedPageDewarp(request.dewarp());
+            var content=OcrEngine.Content.valueOf(request.content());
+            parser.ocrOptions(new OcrOptions(true,false,true,75,4,7,PAGE_PIXELS,content));
+            if(content==OcrEngine.Content.PRINTED)parser.ocrEngine(new TesseractOcrEngine());
+            if(content!=OcrEngine.Content.PRINTED)parser.ocrEngine(new PaddleOcrEngine(true));
+            if(request.neuralRecovery())parser.neuralRecovery(new PaddleOcrEngine(true)).neuralRegionRecovery(true);
+            com.extractpdf4j.ocr.OcrDocument result;
+            if(magic.length>=5&&new String(magic,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")){
+                try(var document=PDDocument.load(input,org.apache.pdfbox.io.MemoryUsageSetting.setupMixed(16*1024*1024,256*1024*1024))){
+                    validatePdf(document);
+                    result=parser.parseDocument(document);
+                    if(request.format().equals("pdf"))return rasterPdfBytes(document,result,request.dpi());
+                }
+            }else if(isSupportedImage(magic)){
+                // Probe dimensions before decoding raster data. Never trust the uploaded filename or MIME header.
+                try(var stream=new javax.imageio.stream.MemoryCacheImageInputStream(input)){
+                    var readers=javax.imageio.ImageIO.getImageReaders(stream);
+                    if(!readers.hasNext())throw new IOException("Unsupported image");
+                    var reader=readers.next();
+                    try{
+                        reader.setInput(stream,true,true);
+                        if((long)reader.getWidth(0)*reader.getHeight(0)>PAGE_PIXELS)throw new IOException("Image pixel budget exceeded");
+                        var image=reader.read(0);try{
+                            result=parser.parseDocument(image,request.dpi());
+                            if(request.format().equals("pdf")){
+                                try(var pdf=new PDDocument()){
+                                    float width=image.getWidth()*72f/request.dpi(),height=image.getHeight()*72f/request.dpi();
+                                    var page=new org.apache.pdfbox.pdmodel.PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(width,height));pdf.addPage(page);
+                                    try(var streamOut=new org.apache.pdfbox.pdmodel.PDPageContentStream(pdf,page)){
+                                        streamOut.drawImage(org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(pdf,image),0,0,width,height);
+                                    }
+                                    return pdfBytes(pdf,result);
+                                }
+                            }
+                        }finally{image.flush();}
+                    }finally{reader.dispose();}
+                }
+            }else throw new IOException("Unsupported document; PDF, PNG or JPEG required");
+            if(request.format().equals("xlsx")){
+                var out=new LimitedOutput();OcrDocumentXlsx.write(result,out);return out.bytes();
+            }
+            String value=request.format().equals("csv")?OcrDocumentExports.spreadsheetSafeTable(result).toCSV(','):OcrDocumentJson.export(result);
+            byte[] bytes=value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if(bytes.length>MAX_OUTPUT_BYTES)throw new IOException("Output exceeds size budget");
+            return bytes;
+        }finally{documentSlots.release();}
+    }
+    private static void validatePdf(PDDocument doc)throws IOException{
+        if(doc.isEncrypted()||doc.getNumberOfPages()<1||doc.getNumberOfPages()>MAX_PAGES)throw new IOException("Unsupported PDF encryption or page count");
+    }
+    /** Rebuild a PDF using only pixels and the verified OCR text layer. Never copy untrusted actions,
+     * attachments, form scripts, annotations, metadata or original document objects to a download.
+     * Selected pages are returned in requested order (not the original unselected pages).
+     */
+    private byte[] rasterPdfBytes(PDDocument source,OcrDocument recognized,int dpi)throws IOException{
+        try(var clean=new PDDocument(org.apache.pdfbox.io.MemoryUsageSetting.setupMixed(8*1024*1024,128*1024*1024))){
+            var renderer=new org.apache.pdfbox.rendering.PDFRenderer(source);
+            renderer.setSubsamplingAllowed(true);
+            var pages=new java.util.ArrayList<OcrDocument.Page>();
+            for(var observed:recognized.pages()){
+                var image=renderer.renderImageWithDPI(observed.number()-1,dpi,org.apache.pdfbox.rendering.ImageType.RGB);
+                try{
+                    float width=image.getWidth()*72f/dpi,height=image.getHeight()*72f/dpi;
+                    var page=new org.apache.pdfbox.pdmodel.PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(width,height));
+                    clean.addPage(page);
+                    try(var out=new org.apache.pdfbox.pdmodel.PDPageContentStream(clean,page)){
+                        out.drawImage(org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(clean,image),0,0,width,height);
+                    }
+                    pages.add(new OcrDocument.Page(clean.getNumberOfPages(),observed.classification(),observed.text(),observed.fields(),observed.validations(),observed.evidence(),observed.artifacts(),observed.preparation(),observed.mrzRetry(),observed.recoveryAttempts()));
+                }finally{image.flush();}
+            }
+            return pdfBytes(clean,new OcrDocument(pages));
+        }
+    }
+    private byte[] pdfBytes(PDDocument pdf,OcrDocument recognized)throws IOException{
+        String font=System.getProperty("extractpdf4j.service.unicodeFont");
+        SearchablePdfExporter.overlay(pdf,recognized,font==null?null:java.nio.file.Path.of(font));
+        var out=new LimitedOutput();pdf.save(out);return out.bytes();
+    }
+    /** Never materialize arbitrarily large binary exports. */
+    private static final class LimitedOutput extends OutputStream {
+        private final ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+        private void reserve(int n)throws IOException{if(n<0||n>MAX_OUTPUT_BYTES-buffer.size())throw new IOException("Output exceeds size budget");}
+        @Override public void write(int b)throws IOException{reserve(1);buffer.write(b);}
+        @Override public void write(byte[] b,int off,int len)throws IOException{reserve(len);buffer.write(b,off,len);}
+        byte[] bytes(){return buffer.toByteArray();}
+    }
+    static boolean isSupportedImage(byte[] m){
+        return m.length>=3&&(m[0]&255)==255&&(m[1]&255)==216&&(m[2]&255)==255
+                ||m.length>=8&&(m[0]&255)==137&&m[1]==80&&m[2]==78&&m[3]==71&&m[4]==13&&m[5]==10&&m[6]==26&&m[7]==10;
     }
 
     /**
@@ -71,27 +194,25 @@ public class PdfExtractService {
      * @throws IOException if the file is empty or a PDFBox error occurs.
      */
     private String processFile(MultipartFile file) throws IOException {
-        if (file == null || file.isEmpty()) {
-            throw new IOException("The provided file is null or empty.");
-        }
-
-        // Use a try-with-resources statement to ensure the PDDocument is closed automatically
-        try (PDDocument document = PDDocument.load(file.getInputStream())) {
-
-            BaseParser parser = ExtractPdfAnnotations.parserFrom(DefaultParserConfig.class);
-
-            // 2. Call the parse method that accepts a PDDocument
-            List<Table> tables = parser.parse(document);
-
-            LOGGER.info("Found {} tables in the document.", tables.size());
-
-            // 3. Format the results into a single CSV string
-            if (tables.isEmpty()) {
-                return "No tables were found in the document.";
+        if(file==null||file.isEmpty()||file.getSize()>20*1024*1024L)throw new IOException("Invalid document size");
+        if(!documentSlots.tryAcquire())throw new java.util.concurrent.RejectedExecutionException("OCR capacity reached");
+        try(var input=new BufferedInputStream(file.getInputStream())){
+            input.mark(8);
+            if(!new String(input.readNBytes(5),java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-"))throw new IOException("Unsupported document");
+            input.reset();
+            try(var document=PDDocument.load(input,org.apache.pdfbox.io.MemoryUsageSetting.setupMixed(16*1024*1024,256*1024*1024))){
+                validatePdf(document);
+                long pixels=0;
+                for(var page:document.getPages()){
+                    var crop=page.getCropBox();double area=Math.ceil(crop.getWidth()*150/72.0)*Math.ceil(crop.getHeight()*150/72.0);
+                    if(!Double.isFinite(area)||area<=0||area>PAGE_PIXELS||area>DOCUMENT_PIXELS-pixels)throw new IOException("PDF pixel budget exceeded");
+                    pixels+=(long)area;
+                }
+                var parser=new com.extractpdf4j.parsers.HybridParser().dpi(150).ocrEngine(new TesseractOcrEngine()).ocrOptions(new OcrOptions(false,false,false,75,0,7,PAGE_PIXELS,OcrEngine.Content.PRINTED));
+                var tables=parser.parse(document);
+                return tables.isEmpty()?"No tables were found in the document.":formatTablesToCsv(tables);
             }
-
-            return formatTablesToCsv(tables);
-        }
+        }finally{documentSlots.release();}
     }
 
     /**
@@ -105,10 +226,17 @@ public class PdfExtractService {
         
         for (int i = 0; i < tables.size(); i++) {
             csvOutput.append("--- Table ").append(i + 1).append(" ---\n");
-            csvOutput.append(tables.get(i).toCSV(','));
+            var safe=tables.get(i).asList().stream().map(row->row.stream().map(PdfExtractService::safeSpreadsheetCell).toList()).toList();
+            csvOutput.append(new Table(safe,List.of(),List.of()).toCSV(','));
             csvOutput.append("\n\n");
         }
         
+        if(csvOutput.length()>MAX_OUTPUT_BYTES)throw new IllegalArgumentException("CSV output too large");
         return csvOutput.toString().trim();
+    }
+    private static String safeSpreadsheetCell(String v){
+        if(v==null)return "";
+        var trimmed=v.stripLeading();
+        return !trimmed.isEmpty()&&"=+-@".indexOf(trimmed.charAt(0))>=0?"'"+v:v;
     }
 }

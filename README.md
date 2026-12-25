@@ -76,6 +76,15 @@ Extract tables from scanned/image PDFs in Java using OCR + table structure detec
 
 If ExtractPDF4J saves you time, [give it a star](https://github.com/ExtractPDF4J/ExtractPDF4J) to help other Java developers find it. Found a bug or have an idea? [Open an issue](https://github.com/ExtractPDF4J/ExtractPDF4J/issues/new/choose). Want to contribute? [Fork the repo](https://github.com/ExtractPDF4J/ExtractPDF4J/fork) and follow the [contributing guide](CONTRIBUTING.md).
 
+## Experimental unified OCR mode
+
+`OCR` now returns complete document JSON (raw text, semantic field candidates,
+detected tables, source coordinates and validation evidence). `OCRSTREAM`
+remains available for existing scanned-table integrations. See the
+[unified OCR guide](docs/advanced-usage/unified-ocr.md) and the
+[ABBYY scope and remaining gaps](benchmarks/ocr/ABBYY_GAP_REGISTER.md).
+The new semantic and layout heuristics are experimental; no ABBYY parity is claimed.
+
 ## Web interface and documentation
 
 - [Official ExtractPDF4J documentation](https://extractpdf4j.github.io/ExtractPDF4J/)
@@ -207,7 +216,7 @@ The copy/paste quick start is at the top of this README under the project descri
 
 ## Install (Maven + Gradle)
 
-The Maven and Gradle examples below use ExtractPDF4J 2.3.2. See the [v2.3.2 release notes](https://github.com/ExtractPDF4J/ExtractPDF4J/releases/tag/v2.3.2) for statement table detection improvements and JSONL/Excel exports.
+The Maven and Gradle examples below target ExtractPDF4J 2.4.0. See the [changelog](CHANGELOG.md) for the unified OCR release. Use the published artifact version available in Maven Central.
 
 ### **Maven**
 
@@ -219,7 +228,7 @@ The Maven and Gradle examples below use ExtractPDF4J 2.3.2. See the [v2.3.2 rele
     <dependency>
       <groupId>io.github.extractpdf4j</groupId>
       <artifactId>extractpdf4j-bom</artifactId>
-      <version>2.3.2</version>
+      <version>2.4.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -242,7 +251,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -250,7 +259,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-cli</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -258,22 +267,22 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-service</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
 ### **Gradle**
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.4.0")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-cli:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-cli:2.4.0")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-service:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-service:2.4.0")
 ```
 
 ---
@@ -492,7 +501,7 @@ See also the changelog entry for this documentation pass: [CHANGELOG](CHANGELOG.
 ## Project Status
 
 - Build tool: **Maven**
-- Coordinates (current): `io.github.extractpdf4j:extractpdf4j-core:2.3.2`
+- Coordinates (current): `io.github.extractpdf4j:extractpdf4j-core:2.4.0`
 - Java: **17+** (recommended 17+ runtime)
 
 ---
@@ -518,14 +527,14 @@ See also the changelog entry for this documentation pass: [CHANGELOG](CHANGELOG.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.4.0")
 ```
 
 ### Native Notes
@@ -979,3 +988,14 @@ ExtractPDF4J is licensed under Apache-2.0 (See `LICENSE`).
 - Inspired by **Camelot** (Python) and **Tabula**.
 - Built on **Apache PDFBox**, **OpenCV/JavaCV**, and **Tesseract**.
 - Thanks to contributors and users who reported edge cases and shared sample PDFs.
+
+
+### Unreleased OCR provider and benchmark work
+
+The source tree adds opt-in pluggable OCR providers, an optional local PaddleOCR
+adapter for printed/handwritten/mixed content, bounded uncertain-region retries,
+and review evidence with source coordinates. Tesseract remains the compatible
+default. These changes are not yet a published release or evidence of ABBYY parity.
+See [OCR engines and review](docs/advanced-usage/ocr-engines.md) and the
+[paired benchmark harness](benchmarks/ocr/README.md). Actual ABBYY evaluation needs
+an authorised SDK/evaluation or desktop trial and independently verified labels.

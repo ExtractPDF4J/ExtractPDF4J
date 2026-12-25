@@ -1,0 +1,101 @@
+# Pluggable OCR engines and review evidence (unreleased)
+
+These APIs are source changes after 2.4.0, not a claim about an already published
+release. Tesseract remains the default for compatibility. Providers can be injected
+without installing a Tesseract executable. Java core gains no Python/ML dependency.
+
+## Select a provider
+
+```java
+OcrStreamParser parser = new OcrStreamParser("scan.pdf")
+    .dpi(300)
+    .ocrEngine(new PaddleOcrEngine())
+    .ocrOptions(OcrOptions.quality().withContent(OcrEngine.Content.MIXED));
+List<Table> tables = parser.pages("all").parse();
+List<OcrEvidence> evidence = parser.ocrEvidence();
+```
+
+Import `com.extractpdf4j.ocr.*`, the parser and `Table`. Configure the local PaddleOCR
+adapter path with `-Dextractpdf4j.paddle.adapter=/absolute/path/paddleocr_tsv.py`
+and, if needed, its Python executable with `-Dextractpdf4j.paddle.python=...`.
+Install the optional CPU environment separately with
+`python -m pip install -r tools/ocr_adapters/requirements-paddle.txt`. The adapter
+uses one CPU thread and disables MKL-DNN: the tested Paddle 3.3.1/PaddleOCR 3.8.0
+combination otherwise raised a oneDNN/PIR runtime error during real inference. The
+detector also caps its working image at a 960-pixel longest side; this trades some
+small-text recall for bounded CPU work and does not make the model fit a 1 GB VM. First
+use may download model weights; prepare these in advance for offline operation.
+The adapter uses PP-OCRv5 and disables internal geometric transforms so returned
+boxes stay aligned with the supplied image. Its model scores are not calibrated.
+Paddle currently returns line-level boxes, not individual word boxes. These are
+useful for recognition/review but can merge adjacent table cells; precise table
+reconstruction needs an engine/layout adapter with finer geometry.
+
+PaddleOCR's model family supports handwriting. A limited real-model handwriting
+smoke check and Java CLI integration are recorded in
+[the validation notes](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/VALIDATION.md).
+**This is not a representative handwriting benchmark.** Connected cursive, unusual scripts, photos,
+and mixed annotations remain difficult. Do not treat a capability declaration as
+an accuracy guarantee. Tesseract does not declare handwriting support; requesting
+HANDWRITTEN/MIXED with that provider fails rather than silently using printed OCR.
+
+Other engines, including a licensed ABBYY adapter, implement `OcrEngine` and can
+register in `META-INF/services/com.extractpdf4j.ocr.OcrEngine`. IDs must be unique.
+Use `-Dextractpdf4j.ocr.engine=provider-id` or direct injection. No ABBYY SDK/licence
+is included. A local `TsvCommandEngine` can wrap another engine using an explicit
+argument list, timeout and supported content set. It executes no implicit shell,
+merges no diagnostic text into OCR and has bounded output and temporary cleanup.
+
+## Quality pipeline and evidence
+
+- Default construction retains legacy cleanup and normalization. Selecting a new
+  engine/options uses grayscale rendering and preserves raw table text by default.
+  `.normalizeText(true)` explicitly restores legacy numeric/date normalization.
+- `OcrOptions.quality()` opts into conservative small-angle deskew, financial-header
+  table-region proposals and at most eight low-confidence word/line-region retries
+  per page. It is not a general page-orientation, dewarping or table-layout model.
+- Pixel budgets are checked before rendering and preprocessing. Multiple passes and
+  ML inference need more resources than the 1 GB demonstration VM; enable them only
+  after profiling, with sequential jobs and worker timeouts.
+- Retries use a crop and alternate segmentation or explicitly supplied retry engines.
+  They are recognition-region retries, not a fully trained semantic-field extractor.
+  `.retryEngines(List.of(otherEngine))` selects an alternate local provider.
+- Disagreement never replaces the original token. Evidence retains alternatives,
+  raw text and source boxes, and marks `REVIEW_REQUIRED`. `CONFIRMED` means an agreeing
+  retry with a qualifying engine score, not independently proven correctness.
+- Coordinates are top-left **rendered-page points** (72/inch), after PDF rotation/crop
+  interpretation. They are not raw PDF user-space coordinates. Deskew transforms
+  are inverted before evidence export. Table reconstruction still uses image pixels.
+- Empty recognition, unknown confidence, failed retries and exhausted retry budgets
+  remain visible for review. OCR scores must not be interpreted as 99.9% probabilities.
+
+```java
+String reviewJson = OcrEvidenceJson.export(parser.ocrEvidence());
+```
+
+`HybridParser` also accepts `.ocrEngine(...)`, `.ocrOptions(...)` and
+`.retryEngines(...)`, and exposes `.ocrEvidence()`. Hybrid's existing table-density
+selection is unchanged; it is not a calibrated accuracy estimator. OCR evidence can
+be present even when a different strategy wins. LATTICE/STREAM do not themselves
+recognize handwriting. A missing low-confidence token cannot be retried unless a
+region/layout provider detects that region; empty-page warnings are not full recall.
+
+## CLI
+
+```sh
+java -Dextractpdf4j.paddle.adapter=/absolute/path/paddleocr_tsv.py \
+  -jar extractpdf4j-cli-<version>.jar scan.pdf --mode OCRSTREAM \
+  --ocr-engine paddleocr --ocr-content MIXED --ocr-quality \
+  --ocr-evidence review.json --out tables.csv
+```
+
+Legacy `--ocr` options are retained. The new provider contract uses TSV for the
+built-in Tesseract provider. For a non-default provider, use `--ocr-engine`.
+Review JSON includes sensitive source text; store it privately. Nothing is sent to
+an external OCR service automatically. Sidecar evidence is opt-in, not logged.
+
+## Benchmarking
+
+See [the benchmark harness](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/benchmarks/ocr).
+Human-verified held-out labels and actual authorised ABBYY output are required for
+a real comparison. The bundled synthetic scans are development fixtures only.

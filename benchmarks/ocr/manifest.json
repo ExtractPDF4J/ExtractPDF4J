@@ -1,0 +1,44 @@
+{
+  "dataset": "synthetic-smoke-only-v1",
+  "cases": [
+    {
+      "id": "printed-clean",
+      "image": "cases/printed-clean.png",
+      "sha256": "84b8253c8f61c15d86e7b37c96f8f137d448934581b926058352982979e0bf6f",
+      "mode": "full-page",
+      "content": "printed",
+      "text": "DEMO STATEMENT - FICTIONAL DATA\nDate Details Debit Credit Balance\n01 Jan Opening balance - - 1000.00\n02 Jan Example shop 12.50 - 987.50\n03 Jan Demo credit - 100.00 1087.50\n04 Jan Test fee 2.00 - 1085.50",
+      "verification": {
+        "status": "unreviewed",
+        "reviewer": null
+      },
+      "note": "Generated reference text must be independently reviewed against the rendered scan."
+    },
+    {
+      "id": "printed-blur",
+      "image": "cases/printed-blur.png",
+      "sha256": "4c43ab7b8723ce1fa9e62d1c95ffa241a4cd4d251b7bf533c482853c0541ebed",
+      "mode": "full-page",
+      "content": "printed",
+      "text": "DEMO STATEMENT - FICTIONAL DATA\nDate Details Debit Credit Balance\n01 Jan Opening balance - - 1000.00\n02 Jan Example shop 12.50 - 987.50\n03 Jan Demo credit - 100.00 1087.50\n04 Jan Test fee 2.00 - 1085.50",
+      "verification": {
+        "status": "unreviewed",
+        "reviewer": null
+      },
+      "note": "Generated reference text must be independently reviewed against the rendered scan."
+    },
+    {
+      "id": "printed-skew-low-contrast",
+      "image": "cases/printed-skew-low-contrast.png",
+      "sha256": "3b45d0dd1f51be3a1d677840964801819314893f209b87109310c962f36080ca",
+      "mode": "full-page",
+      "content": "printed",
+      "text": "DEMO STATEMENT - FICTIONAL DATA\nDate Details Debit Credit Balance\n01 Jan Opening balance - - 1000.00\n02 Jan Example shop 12.50 - 987.50\n03 Jan Demo credit - 100.00 1087.50\n04 Jan Test fee 2.00 - 1085.50",
+      "verification": {
+        "status": "unreviewed",
+        "reviewer": null
+      },
+      "note": "Generated reference text must be independently reviewed against the rendered scan."
+    }
+  ]
+}

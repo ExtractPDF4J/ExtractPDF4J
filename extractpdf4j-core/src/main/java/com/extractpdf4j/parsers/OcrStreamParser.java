@@ -1,6 +1,7 @@
 package com.extractpdf4j.parsers;
 
 import com.extractpdf4j.helpers.Ocr;
+import com.extractpdf4j.ocr.*;
 import com.extractpdf4j.helpers.Table;
 import com.extractpdf4j.helpers.ImagePdfUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -25,7 +26,7 @@ import static org.bytedeco.opencv.global.opencv_imgproc.*;
 /**
  * OcrStreamParser (header-aware):
  *  - Removes horizontal *and* vertical rules before OCR.
- *  - Uses Tesseract TSV to read words.
+ *  - Uses an injectable OCR engine (Tesseract is the default provider).
  *  - Anchors column boundaries using the table header ("Date", "Description", "Debit", "Credit", "Balance")
  *    via fuzzy matching; falls back to histogram of mid-gaps when header cannot be confidently detected.
  *  - Normalizes numeric/date columns.
@@ -38,6 +39,31 @@ public class OcrStreamParser extends BaseParser {
     private File debugDir = new File("debug");
     private List<String> requiredHeaders = new ArrayList<>();
     private boolean requiredHeadersFoundInFile = false;
+    private OcrEngine ocrEngine;
+    private OcrLayoutEngine layoutEngine;
+    private OcrImageOptions imageOptions=OcrImageOptions.none();
+    private List<OcrTableValidator> validators=List.of();
+    private List<OcrEngine> retryEngines = List.of();
+    private OcrOptions ocrOptions = OcrOptions.defaults();
+    private boolean modernPreprocessing;
+    private Boolean normalizeText;
+    private final Map<Integer, OcrEvidence> evidence = new LinkedHashMap<>();
+
+    public OcrStreamParser ocrEngine(OcrEngine engine) { this.ocrEngine=Objects.requireNonNull(engine); modernPreprocessing=true; normalizeText=false; return this; }
+    public OcrStreamParser tableValidators(List<OcrTableValidator> values) {validators=List.copyOf(values);if(!validators.isEmpty()&&layoutEngine==null)layoutEngine=new GeometricLayoutEngine();modernPreprocessing=true;normalizeText=false;return this;}
+    public OcrStreamParser imagePreparation(OcrImageOptions options) {imageOptions=Objects.requireNonNull(options);modernPreprocessing=true;normalizeText=false;return this;}
+    public OcrStreamParser layoutEngine(OcrLayoutEngine engine) { layoutEngine=Objects.requireNonNull(engine);modernPreprocessing=true;normalizeText=false;return this; }
+    public OcrStreamParser retryEngines(List<OcrEngine> engines) { retryEngines=List.copyOf(engines); return this; }
+    public OcrStreamParser ocrOptions(OcrOptions options) { ocrOptions=Objects.requireNonNull(options); modernPreprocessing=true; normalizeText=false; return this; }
+    /** Raw words/coordinates are preserved even when legacy table normalization is enabled. */
+    public List<OcrEvidence> ocrEvidence() { return List.copyOf(evidence.values()); }
+    public OcrStreamParser normalizeText(boolean enabled) { normalizeText=enabled; return this; }
+
+    @Override
+    public List<Table> parse() throws IOException {
+        evidence.clear(); requiredHeadersFoundInFile=false;
+        return super.parse();
+    }
 
     public OcrStreamParser(String filepath){ super(filepath); }
     
@@ -49,7 +75,10 @@ public class OcrStreamParser extends BaseParser {
         super();
     }
     
-    public OcrStreamParser dpi(float dpi){ this.renderDpi = dpi; return this; }
+    public OcrStreamParser dpi(float dpi){
+        if (!Float.isFinite(dpi) || dpi <= 0) throw new IllegalArgumentException("DPI must be positive and finite");
+        this.renderDpi = dpi; return this;
+    }
     public OcrStreamParser debug(boolean on){ this.debug = on; return this; }
     public OcrStreamParser debugDir(File dir){ if (dir!=null) this.debugDir=dir; return this; }
     public OcrStreamParser requiredHeaders(List<String> headers){ this.requiredHeaders = headers; return this; }
@@ -65,14 +94,14 @@ public class OcrStreamParser extends BaseParser {
             List<Integer> pages = com.extractpdf4j.helpers.PageRange.parse(this.pages);
             List<Table> out = new ArrayList<>();
             if (pages.size()==1 && pages.get(0)==-1) {
-                for (int p=1;p<=doc.getNumberOfPages();p++) out.add(extractFromPage(doc, p-1));
+                for (int p=1;p<=doc.getNumberOfPages();p++) out.addAll(extractTablesFromPage(doc, p-1));
             } else {
                 if (!pages.contains(page)) return Collections.emptyList();
-                out.add(extractFromPage(doc, page-1));
+                out.addAll(extractTablesFromPage(doc, page-1));
             }
             if (!requiredHeaders.isEmpty() && !requiredHeadersFoundInFile){
                 System.err.printf("Pdf file doesn't contain required headers: %s", String.join(", ", requiredHeaders));
-                System.exit(1);
+                return Collections.emptyList();
             }
             return out;
         }
@@ -80,6 +109,7 @@ public class OcrStreamParser extends BaseParser {
 
     @Override
     public List<Table> parse(PDDocument document) throws IOException {
+        evidence.clear(); requiredHeadersFoundInFile=false;
         List<Table> tables = new ArrayList<>();
 
         // Parse the page selection string (e.g., "1-3,5", "all")
@@ -89,10 +119,7 @@ public class OcrStreamParser extends BaseParser {
         if (pagesToProcess.size() == 1 && pagesToProcess.get(0) == -1) {
             // If "all", iterate from page 0 to the last page (zero-indexed for extractFromPage)
             for (int i = 0; i < document.getNumberOfPages(); i++) {
-                Table table = extractFromPage(document, i);
-                if (table != null && table.nrows() > 0) {
-                    tables.add(table);
-                }
+                tables.addAll(extractTablesFromPage(document, i));
             }
         } else {
             // Otherwise, iterate through the explicitly selected pages
@@ -100,10 +127,7 @@ public class OcrStreamParser extends BaseParser {
                 int zeroIdx = pageNum - 1; // Convert to zero-based index
                 // Ensure the page number is valid
                 if (zeroIdx >= 0 && zeroIdx < document.getNumberOfPages()) {
-                    Table table = extractFromPage(document, zeroIdx);
-                    if (table != null && table.nrows() > 0) {
-                        tables.add(table);
-                    }
+                    tables.addAll(extractTablesFromPage(document, zeroIdx));
                 }
             }
         }
@@ -118,39 +142,35 @@ public class OcrStreamParser extends BaseParser {
         return tables;
     }
 
+    private List<Table> extractTablesFromPage(PDDocument doc,int index) throws IOException {
+        Table fallback=extractFromPage(doc,index);
+        var graph=evidence.get(index+1).layout();
+        if(!graph.tables().isEmpty())return graph.tables().stream().map(OcrLayout.Grid::asTable).toList();
+        return fallback.nrows()==0?List.of():List.of(fallback);
+    }
+
     private Table extractFromPage(PDDocument doc, int zeroIdx) throws IOException {
-        // 0) Render page (binary for crisp OCR; we convert to gray right away)
-        BufferedImage bim = ImagePdfUtils.renderPage(doc, zeroIdx, renderDpi);
-        Mat gray = ImagePdfUtils.bufferedToMat(bim);
-
-        // 1) Adaptive binarization -> white text/lines
-        Mat binInv = new Mat();
-        adaptiveThreshold(gray, binInv, 255, ADAPTIVE_THRESH_GAUSSIAN_C, THRESH_BINARY_INV, 31, 15);
-
-        // 2) Detect and remove *both* horizontal and vertical rules
-        Mat noLines = removeRules(binInv);
-
-        // 3) Light dilation to reconnect thin glyphs
-        Mat textKernel = getStructuringElement(MORPH_RECT, new Size(1,1));
-        dilate(noLines, noLines, textKernel);
-
-        // 4) Invert to BLACK text on WHITE for Tesseract
-        Mat cleaned = new Mat(); bitwise_not(noLines, cleaned);
-
-        if (debug) {
-            if (!debugDir.exists()) debugDir.mkdirs();
-            imwrite(new File(debugDir, "ocrstream_binInv_page"+(zeroIdx+1)+".png").getAbsolutePath(), binInv);
-            imwrite(new File(debugDir, "ocrstream_cleaned_page"+(zeroIdx+1)+".png").getAbsolutePath(), cleaned);
-        }
-
-        // 5) Save temp PNG fed to Tesseract TSV
-        File pagePng = File.createTempFile("ocrstream_page_", ".png");
-        imwrite(pagePng.getAbsolutePath(), cleaned);
-
-        // 6) TSV OCR
-        List<Ocr.OcrWord> words = Ocr.ocrTsv(pagePng.getAbsolutePath());
-        pagePng.delete();
-        words = words.stream().filter(w -> w.text != null && !w.text.isBlank()).collect(Collectors.toList());
+        var page = doc.getPage(zeroIdx);
+        double pixels = Math.ceil(page.getCropBox().getWidth()*renderDpi/72.0)
+                * Math.ceil(page.getCropBox().getHeight()*renderDpi/72.0);
+        if (pixels > ocrOptions.maxPixels()) throw new IOException("Page exceeds OCR pixel budget; lower DPI or increase maxPixels explicitly");
+        OcrEngine engine = ocrEngine == null ? OcrEngines.configured() : ocrEngine;
+        boolean modern = modernPreprocessing || !engine.id().equals("tesseract");
+        BufferedImage rendered = modern
+                ? new org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(zeroIdx, renderDpi, org.apache.pdfbox.rendering.ImageType.GRAY)
+                : ImagePdfUtils.renderPage(doc, zeroIdx, renderDpi);
+        BufferedImage image = modern ? rendered : legacyCleanedImage(rendered, zeroIdx);
+        var output = new OcrPipeline(engine, retryEngines, ocrOptions, layoutEngine!=null?layoutEngine:ocrOptions.tableRegions()?new GeometricLayoutEngine():null,imageOptions,validators).recognize(image, zeroIdx+1, renderDpi,
+                System.getProperty("tess.lang", "eng"), Integer.getInteger("tess.psm", 6));
+        evidence.put(zeroIdx+1, output.evidence());
+        List<Ocr.OcrWord> words = output.words().stream()
+                .filter(w -> !w.text().isBlank())
+                .filter(w -> output.pixelRegions().isEmpty() || output.pixelRegions().stream()
+                        .anyMatch(box -> box.contains(w.box().x()+w.box().width()/2, w.box().y()+w.box().height()/2)))
+                .map(w -> new Ocr.OcrWord((int)Math.round(w.box().x()), (int)Math.round(w.box().y()),
+                        (int)Math.round(w.box().width()), (int)Math.round(w.box().height()), w.confidence(),
+                        w.text(), w.block(), w.paragraph(), w.line(), w.index()))
+                .collect(Collectors.toList());
         if (words.isEmpty()) return new Table(List.of(), List.of(), List.of());
 
         // 7) Group words by logical line
@@ -167,7 +187,7 @@ public class OcrStreamParser extends BaseParser {
         }
 
         // 9) Try to anchor columns using header detection (fuzzy)
-        int pageWidth = cleaned.cols();
+        int pageWidth = image.getWidth();
         List<Double> colBounds = headerAnchoredBounds(lines, pageWidth);
 
         if (colBounds == null) {
@@ -202,7 +222,7 @@ public class OcrStreamParser extends BaseParser {
             if (any) grid.add(row);
         }
 
-        normalizeNumericLikeColumns(grid);
+        if (Boolean.TRUE.equals(normalizeText) || (normalizeText == null && !modern)) normalizeNumericLikeColumns(grid);
 
         // For row bounds, use centerlines from OCR (not critical for CSV)
         List<Double> rowBounds = new ArrayList<>();
@@ -215,23 +235,36 @@ public class OcrStreamParser extends BaseParser {
         return new Table(grid, colBounds, rowBounds);
     }
 
+    /** Original cleanup remains the default for compatibility; all native temporaries are released. */
+    private BufferedImage legacyCleanedImage(BufferedImage image, int page) throws IOException {
+        File file=File.createTempFile("ocr-cleaned-", ".png");
+        try (Mat gray=ImagePdfUtils.bufferedToMat(image); Mat binInv=new Mat(); Mat cleaned=new Mat()) {
+            adaptiveThreshold(gray, binInv, 255, ADAPTIVE_THRESH_GAUSSIAN_C, THRESH_BINARY_INV, 31, 15);
+            try (Mat noLines=removeRules(binInv); Mat kernel=getStructuringElement(MORPH_RECT,new Size(1,1))) {
+                dilate(noLines,noLines,kernel); bitwise_not(noLines,cleaned);
+                if (debug) {
+                    if (!debugDir.exists()) debugDir.mkdirs();
+                    imwrite(new File(debugDir,"ocrstream_cleaned_page"+(page+1)+".png").getAbsolutePath(),cleaned);
+                }
+                imwrite(file.getAbsolutePath(),cleaned);
+                BufferedImage result=javax.imageio.ImageIO.read(file);
+                if (result == null) throw new IOException("Could not read OCR intermediate image");
+                return result;
+            }
+        } finally { java.nio.file.Files.deleteIfExists(file.toPath()); }
+    }
+
     /** Remove horizontal and vertical rules using morphology, then subtract from the text mask. */
     private Mat removeRules(Mat binInv){
         int w = binInv.cols(), h = binInv.rows();
-        // horizontals
-        int hKernelW = Math.max(w/30, 35);
-        Mat hKernel = getStructuringElement(MORPH_RECT, new Size(hKernelW, 1));
-        Mat hLines = new Mat();
-        morphologyEx(binInv, hLines, MORPH_OPEN, hKernel);
-        // verticals
-        int vKernelH = Math.max(h/24, 30);
-        Mat vKernel = getStructuringElement(MORPH_RECT, new Size(1, vKernelH));
-        Mat vLines = new Mat();
-        morphologyEx(binInv, vLines, MORPH_OPEN, vKernel);
-        // union rules
-        Mat rules = new Mat(); bitwise_or(hLines, vLines, rules);
-        Mat noLines = new Mat(); subtract(binInv, rules, noLines);
-        return noLines;
+        try (Mat hKernel=getStructuringElement(MORPH_RECT,new Size(Math.max(w/30,35),1));
+             Mat vKernel=getStructuringElement(MORPH_RECT,new Size(1,Math.max(h/24,30)));
+             Mat hLines=new Mat(); Mat vLines=new Mat(); Mat rules=new Mat()) {
+            morphologyEx(binInv,hLines,MORPH_OPEN,hKernel);
+            morphologyEx(binInv,vLines,MORPH_OPEN,vKernel);
+            bitwise_or(hLines,vLines,rules);
+            Mat noLines=new Mat(); subtract(binInv,rules,noLines); return noLines;
+        }
     }
 
     /** Returns true if any single line contains all required headers. */

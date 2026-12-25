@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ExtractPDF4J · Document review</title>
+<style>
+:root{color-scheme:light;--ink:#17252b;--muted:#607078;--line:#dbe2e4;--accent:#086b63;--bg:#f2f5f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+header{padding:22px 32px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0}p{margin:0;color:var(--muted);line-height:1.5}
+main{max-width:1350px;margin:auto;padding:24px;display:grid;grid-template-columns:minmax(280px,1fr) minmax(340px,1.2fr);gap:18px}
+.panel{border:1px solid var(--line);background:white;border-radius:12px;overflow:hidden;min-width:0}.head{padding:18px;border-bottom:1px solid var(--line)}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.controls label{display:grid;gap:5px;color:var(--muted);font-size:12px}
+button,select,input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:9px;background:#fff;color:var(--ink)}
+button{cursor:pointer}button.primary{background:var(--accent);color:white;border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}#source{min-height:340px;padding:18px;position:relative;display:grid;place-items:center}
+#preview{position:relative;width:100%;line-height:0}#sourceImage{max-width:100%;width:100%;display:block}
+#highlight{position:absolute;border:2px solid #d98421;background:#ffbf4d40;pointer-events:none;display:none}
+#fields{max-height:680px;overflow:auto}.field{display:grid;gap:9px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.field.focus{box-shadow:inset 4px 0 var(--accent);background:#f5faf9}.field-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tag{font-size:11px;border-radius:15px;padding:4px 8px;background:#e5f4ef;color:#136352}.tag.warn{background:#fff0d9;color:#87500f}
+.raw{font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}.field input{width:100%}.review{display:flex;gap:8px;flex-wrap:wrap}
+.review button[aria-pressed=true]{background:#d9eee6;border-color:#4f9f8e}
+#status{padding:10px 18px;color:var(--muted)}.errors{color:#9a3d25}
+@media(max-width:800px){main{grid-template-columns:1fr;padding:12px}header{padding:16px}#fields{max-height:none}}
+</style>
+</head>
+<body>
+<header><div><h1>Document review</h1><p>ExtractPDF4J · Local OCR evidence</p></div><button class="primary" id="export" disabled>Export review decisions</button></header>
+<main>
+<section class="panel"><div class="head"><h2>Source document</h2><div class="controls" style="margin-top:12px"><label>OCR result JSON<input id="json" type="file" accept=".json,application/json"></label><label>Matching page raster (optional)<input id="image" type="file" accept="image/png,image/jpeg" disabled></label></div><p style="margin-top:10px">Open the OCR result and a matching raster page to inspect observed source regions. Files remain in the browser.</p></div><div id="source"><p id="placeholder">Choose an OCR result and matching page raster.</p><div id="preview" hidden><img id="sourceImage" alt="User-selected source document page"><div id="highlight"></div></div></div><p id="sourceInfo" style="padding:12px 18px"></p></section>
+<section class="panel"><div class="head"><div class="controls"><label>Page<select id="page" disabled></select></label><label>Filter<select id="filter"><option value="all">All fields</option><option value="review">Needs review</option><option value="unresolved">Unresolved</option></select></label><label>Search fields<input id="query" placeholder="Field name or value"></label></div><p id="summary" style="margin-top:12px">Open a versioned OCR JSON result to begin.</p></div><div id="status" role="status"></div><div id="fields"></div></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let result=null,imageUrl=null,imagePage=null,selected=null;
+const decisions=new Map();
+const text=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=String(value??"");if(cls)el.className=cls;return el};
+const pageData=()=>result?.pages?.[Number($("page").value)];
+const decisionKey=(page,index)=>page.page+":"+index;
+function resetImage(){
+  if(imageUrl)URL.revokeObjectURL(imageUrl);
+  imageUrl=null;imagePage=null;selected=null;$("image").value="";$("sourceImage").removeAttribute("src");
+  $("preview").hidden=true;$("placeholder").hidden=false;$("highlight").style.display="none";$("sourceInfo").textContent="";
+}
+function showError(message){$("status").textContent=message;$("status").className="errors"}
+$("json").addEventListener("change",async()=>{
+  const file=$("json").files[0];if(!file)return;
+  try{
+    if(file.size>30_000_000)throw Error("Result exceeds local review size limit.");
+    const parsed=JSON.parse(await file.text());
+    if(parsed.schemaVersion!==1||parsed.mode!=="OCR"||!Array.isArray(parsed.pages)||!parsed.pages.length||parsed.pages.length>200||
+      parsed.pages.some(p=>!Number.isInteger(p.page)||!Array.isArray(p.fields)||p.fields.length>20000||p.fields.some(f=>typeof f.key!=="string"||typeof f.value!=="string"||!Array.isArray(f.sourceBox)||f.sourceBox.length!==4||!f.sourceBox.every(Number.isFinite))))
+      throw Error("Unsupported or malformed unified OCR result.");
+    resetImage();result=parsed;decisions.clear();$("page").replaceChildren();
+    parsed.pages.forEach((p,i)=>{const option=text("option","Page "+p.page);option.value=String(i);$("page").append(option)});
+    $("page").disabled=false;$("image").disabled=false;$("export").disabled=false;render();
+  }catch(e){showError(e.message)}
+});
+$("page").addEventListener("change",()=>{resetImage();render()});
+$("filter").addEventListener("change",render);$("query").addEventListener("input",render);
+$("image").addEventListener("change",()=>{
+  const file=$("image").files[0];if(!file||!pageData())return;
+  if(!["image/png","image/jpeg"].includes(file.type)||file.size>20_000_000){showError("Choose a PNG/JPEG raster under 20 MB.");return}
+  if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=URL.createObjectURL(file);imagePage=pageData().page;
+  $("sourceImage").src=imageUrl;$("preview").hidden=false;$("placeholder").hidden=true;
+  $("sourceInfo").textContent="Matching page raster must use the original document aspect ratio. Highlights are approximate source boxes.";
+});
+function highlight(field){
+  if(imagePage!==pageData()?.page||!imageUrl)return;
+  const ev=result.evidence?.pages?.find(p=>p.page===imagePage);
+  const dpi=Number(ev?.dpi);const im=$("sourceImage");
+  if(!Number.isFinite(dpi)||dpi<=0||!im.naturalWidth||!im.naturalHeight){$("sourceInfo").textContent="Cannot align: OCR page DPI or image dimensions unavailable.";return}
+  const [x,y,w,h]=field.sourceBox;const factor=dpi/72;
+  const left=x*factor/im.naturalWidth*100,top=y*factor/im.naturalHeight*100,width=w*factor/im.naturalWidth*100,height=h*factor/im.naturalHeight*100;
+  if([left,top,width,height].some(v=>!Number.isFinite(v))||left<0||top<0||left+width>101||top+height>101){$("sourceInfo").textContent="Source box falls outside the supplied raster; check page and DPI.";return}
+  Object.assign($("highlight").style,{display:"block",left:left+"%",top:top+"%",width:width+"%",height:height+"%"});
+}
+function render(){
+  const p=pageData();if(!p)return;$("status").className="";$("status").textContent="";$("fields").replaceChildren();
+  const query=$("query").value.toLowerCase(),filter=$("filter").value;
+  $("summary").textContent=p.documentType+" · "+p.fields.length+" fields · "+p.fields.filter(f=>f.requiresReview).length+" flagged";
+  p.fields.forEach((f,index)=>{
+    const key=decisionKey(p,index),review=decisions.get(key);
+    if(filter==="review"&&!f.requiresReview||filter==="unresolved"&&review||query&&!((f.key+" "+f.value).toLowerCase().includes(query)))return;
+    const card=text("div","","field");if(selected===index)card.classList.add("focus");
+    const heading=text("div","","field-title");heading.append(text("strong",f.label||f.key),text("span",review?.status|| (f.requiresReview?"Review":"Observed"),"tag"+(f.requiresReview?" warn":"")));
+    const raw=text("div",f.value,"raw");const context=text("p","OCR score: "+(Number.isFinite(f.minimumOcrConfidence)?f.minimumOcrConfidence:"unknown")+" · "+(f.association||"observed")+" · tokens "+(f.tokenIndices||[]).join(", "));
+    const select=text("button","Highlight source");select.addEventListener("click",()=>{selected=index;highlight(f);render()});
+    const buttons=text("div","","review");const accept=text("button","Accept observed"),reject=text("button","Reject"),correct=text("button","Record correction");
+    const input=document.createElement("input");input.placeholder="Human-entered correction (optional)";input.value=review?.correctedValue||"";input.setAttribute("aria-label","Correction for "+f.key);
+    function record(status,correctedValue){decisions.set(key,{page:p.page,fieldIndex:index,key:f.key,observedValue:f.value,tokenIndices:f.tokenIndices||[],status,...(correctedValue===undefined?{}:{correctedValue})});render()}
+    accept.setAttribute("aria-pressed",String(review?.status==="accepted"));reject.setAttribute("aria-pressed",String(review?.status==="rejected"));correct.setAttribute("aria-pressed",String(review?.status==="corrected"));
+    accept.onclick=()=>record("accepted");reject.onclick=()=>record("rejected");correct.onclick=()=>{if(input.value.trim())record("corrected",input.value);else showError("Enter a correction first.")};
+    buttons.append(accept,reject,correct);card.append(heading,raw,context,select,input,buttons);$("fields").append(card);
+  });
+}
+$("sourceImage").addEventListener("load",()=>{if(selected!==null)highlight(pageData().fields[selected])});
+$("export").addEventListener("click",()=>{
+  if(!result)return;
+  const data={reviewSchemaVersion:1,sourceMode:"OCR",documentType:result.documentType,decisions:[...decisions.values()]};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="ocr-review-decisions.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>

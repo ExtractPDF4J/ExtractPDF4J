@@ -1,19 +1,26 @@
-# ===== Stage 1: Build the JAR =====
-FROM maven:3.9.2-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 COPY pom.xml .
 COPY extractpdf4j-bom ./extractpdf4j-bom
-
 COPY extractpdf4j-core ./extractpdf4j-core
 COPY examples/batch-folder-processing/pom.xml ./examples/batch-folder-processing/pom.xml
 COPY extractpdf4j-cli ./extractpdf4j-cli
 COPY extractpdf4j-service ./extractpdf4j-service
+# Select the executable artifact explicitly, never glob source/javadoc artifacts.
+RUN mvn -B -pl extractpdf4j-service -am clean package -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true \
+    && set -- $(find extractpdf4j-service/target -maxdepth 1 -name 'extractpdf4j-service-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-tests.jar') \
+    && test "$#" -eq 1 && test -f "$1" \
+    && jar tf "$1" | grep -q '^BOOT-INF/classes/' && cp "$1" /app/app.jar
 
-RUN mvn -pl extractpdf4j-service -am clean package -DskipTests
-
-# ===== Stage 2: Final Distroless image =====
-FROM gcr.io/distroless/java17-debian11
+FROM eclipse-temurin:17-jre-jammy
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd fonts-dejavu-core curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 extractpdf && useradd --uid 10001 --gid 10001 --no-create-home extractpdf
 WORKDIR /app
-# =====COPY --from=build /app/target/extractpdf4j-parser-0.1.1.jar ./app.jar=====
-COPY --from=build /app/extractpdf4j-service/target/*.jar ./app.jar
-ENTRYPOINT ["java","-jar","app.jar"]
+COPY --from=build /app/app.jar /app/app.jar
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=55 -XX:ActiveProcessorCount=2 -Djava.awt.headless=true -Djava.io.tmpdir=/tmp" \
+    EXTRACTPDF4J_SERVICE_MAX_CONCURRENT_UPLOADS=1 OMP_THREAD_LIMIT=1
+USER 10001:10001
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=4 CMD curl --fail --silent http://127.0.0.1:8080/healthz || exit 1
+ENTRYPOINT ["java","-Dextractpdf4j.service.unicodeFont=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","-jar","/app/app.jar"]
