@@ -26,6 +26,21 @@ sample represents only currently live processes, not cumulative workload CPU.
 Two minutes on one synthetic invoice is a bounded sustained regression, **not**
 an endurance test or proof of leak-free or representative production performance.
 
+## GitHub Actions container evidence
+
+[Run 51846057132](https://github.com/ExtractPDF4J/ExtractPDF4J/actions/runs/51846057132)
+built and started the non-root read-only container with 1 GiB/2 CPU/128 pids,
+passed 13/13 security probes, passed a sustained 120.12-second workload (306
+correct OCR responses, 1,497 expected backpressure responses, 2.547 successful
+requests/s, p50 0.381 s, p95 0.421 s, maximum 0.463 s), did not OOM and found
+no residual OCR adapter temporary directories. It generated the vulnerability
+report and SBOM, but the release gate failed with 17 fixable high/critical
+findings (18 high/critical total, 182 total findings) in the original
+dependency stack, including Jackson 2, Tomcat 10.1 and Spring Framework 6.2.
+The subsequent candidate upgrades Spring Boot to 4.2.0, aligns tests with its
+managed dependencies and sets the observed Jackson 2 fixed-version floor.
+Re-scan and triage required; the previous image is not security-cleared.
+
 ## Reproduce
 
 ```sh
