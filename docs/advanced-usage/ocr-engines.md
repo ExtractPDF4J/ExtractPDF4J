@@ -1,6 +1,6 @@
 # Pluggable OCR engines and review evidence (unreleased)
 
-These APIs are source changes after 2.3.2, not a claim about an already published
+These APIs are source changes after 2.4.0, not a claim about an already published
 release. Tesseract remains the default for compatibility. Providers can be injected
 without installing a Tesseract executable. Java core gains no Python/ML dependency.
 

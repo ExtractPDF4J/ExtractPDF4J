@@ -25,4 +25,18 @@ class OcrTrainedFieldTaggerTest {
         var other=new Page(1,new Classification(Type.UNKNOWN,List.of()),"Room QRS123 closed",List.of(),List.of(),unknown);
         assertSame(other,tagger.suggest(other));
     }
+    @Test void learnsShortMultiTokenValuesFromRepeatedBoundaries(){
+        var tagger=OcrTrainedFieldTagger.train(List.of(
+          new OcrTrainedFieldTagger.Example(evidence("Member","Alex","Example","verified"),Map.of(1,"member_name",2,"member_name")),
+          new OcrTrainedFieldTagger.Example(evidence("Member","Jamie","Sample","verified"),Map.of(1,"member_name",2,"member_name"))),.65,.15);
+        var e=evidence("Member","Morgan","Test","verified");
+        var page=new Page(1,new Classification(Type.UNKNOWN,List.of()),"Member Morgan Test verified",List.of(),List.of(),e);
+        var result=tagger.suggest(page);
+        var span=result.fields().stream().filter(f->f.association().equals("learned_context_span_candidate")).findFirst().orElseThrow();
+        assertEquals("Morgan Test",span.value());assertEquals(List.of(1,2),span.tokenIndices());
+        assertTrue(span.requiresReview());assertSame(e,result.evidence());
+        var different=evidence("Member","Morgan","Test","unrelated");
+        var other=new Page(1,new Classification(Type.UNKNOWN,List.of()),"Member Morgan Test unrelated",List.of(),List.of(),different);
+        assertTrue(tagger.suggest(other).fields().stream().noneMatch(f->f.association().equals("learned_context_span_candidate")));
+    }
 }

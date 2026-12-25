@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 50
     env:
       EXTRACTPDF4J_TEST_API_KEY: fixture-ci-key-not-a-secret
-      SOAK_SECONDS: ${{ inputs.soak_seconds || 120 }}
+      SOAK_SECONDS: ${{ inputs.soak_seconds || 900 }}
     steps:
       - uses: actions/checkout@v4
       - name: Build OCR service image from this commit
@@ -99,9 +99,9 @@ jobs:
           severe = [v for v in findings if v.get("Severity") in {"HIGH", "CRITICAL"}]
           fixable = [v for v in severe if v.get("FixedVersion")]
           print(f"Total findings: {len(findings)}, high/critical: {len(severe)}, fixable high/critical: {len(fixable)}")
-          if fixable:
-              for v in fixable: print(v.get("VulnerabilityID"), v.get("PkgName"), v.get("InstalledVersion"), v.get("FixedVersion"))
-              raise SystemExit("Fixable high/critical findings require remediation")
+          if severe:
+              for v in severe: print(v.get("VulnerabilityID"), v.get("PkgName"), v.get("InstalledVersion"), v.get("FixedVersion"))
+              raise SystemExit("High/critical findings require remediation or an explicit reviewed exception")
           PY
       - name: Collect container logs and terminate
         if: always()

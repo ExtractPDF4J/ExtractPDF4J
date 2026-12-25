@@ -69,23 +69,46 @@ public final class OcrRegionRecovery {
             int y0=Math.max(0,(int)(b.y()*scale/step)-2),y1=Math.min(h,(int)Math.ceil((b.y()+b.height())*scale/step)+2);
             for(int y=y0;y<y1;y++)Arrays.fill(covered[y],Math.min(x0,w),Math.max(Math.min(x0,w),x1),true);
         }
-        int start=-1,left=w,right=0,ink=0;
-        for(int y=3;y<h-3;y++){
+        // Estimate local paper brightness from the upper percentile of bounded
+        // thumbnail tiles. This admits pale or colored pen strokes against
+        // their own background instead of relying on a global black cutoff.
+        int tile=24,tilesX=(w+tile-1)/tile,tilesY=(h+tile-1)/tile;
+        int[][] background=new int[tilesY][tilesX];
+        int[][] gray=new int[h][w];
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+            int rgb=image.getRGB(x*step,y*step);
+            gray[y][x]=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
+        }
+        for(int ty=0;ty<tilesY;ty++)for(int tx=0;tx<tilesX;tx++){
+            int[] histogram=new int[256];int count=0;
+            for(int y=ty*tile;y<Math.min(h,(ty+1)*tile);y++)
+                for(int x=tx*tile;x<Math.min(w,(tx+1)*tile);x++){histogram[gray[y][x]]++;count++;}
+            int cumulative=0;
+            for(int value=0;value<256;value++){
+                cumulative+=histogram[value];
+                if(cumulative>=count*.80){background[ty][tx]=value;break;}
+            }
+        }
+        int start=-1,left=w,right=0,ink=0,lastText=-1;
+        for(int y=3;y<=h-3;y++){
             int count=0,l=w,r=0,transitions=0;boolean previous=false;
             for(int x=3;x<w-3;x++){
-                int rgb=image.getRGB(x*step,y*step);boolean dark=!covered[y][x]&&(((rgb>>16)&255)+((rgb>>8)&255)+(rgb&255))/3<140;
+                int bg=background[y/tile][x/tile];
+                boolean dark=y<h-3&&!covered[y][x]&&gray[y][x]<=220&&gray[y][x]<=bg-23;
                 if(dark){count++;l=Math.min(l,x);r=Math.max(r,x);}
                 if(dark&&!previous)transitions++;previous=dark;
             }
             boolean textLike=count>=4&&count<w*.5&&transitions>=3&&r-l>=12;
-            if(textLike){if(start<0)start=y;left=Math.min(left,l);right=Math.max(right,r);ink+=count;}
-            if(!textLike&&start>=0){
-                int rows=y-start;
+            if(textLike){if(start<0)start=y;left=Math.min(left,l);right=Math.max(right,r);ink+=count;lastText=y;}
+            // Bridge a short break between disconnected pen strokes, but
+            // never join separated lines without a bounded ink run.
+            if(!textLike&&start>=0&&(y-lastText>2||y==h-3)){
+                int rows=lastText-start+1;
                 if(rows>=3&&rows<=Math.max(14,h/12)&&right-left>=18&&ink/(double)(rows*Math.max(1,right-left))<.55){
-                    add(out,clip(image,(left-5)*step,(start-5)*step,(right+6)*step,(y+5)*step));
+                    add(out,clip(image,(left-5)*step,(start-5)*step,(right+6)*step,(lastText+6)*step));
                     if(out.size()>=3)break;
                 }
-                start=-1;left=w;right=0;ink=0;
+                start=-1;left=w;right=0;ink=0;lastText=-1;
             }
         }
         return out;

@@ -140,6 +140,30 @@ class OcrAdvancedDocumentTest {
         var cg=clear.createGraphics();cg.setColor(Color.WHITE);cg.fillRect(0,0,300,400);cg.dispose();
         assertTrue(OcrAdaptivePreparation.propose(clear,OcrImageOptions.none(),true,false).options().documentCorners().isEmpty());
     }
+    @Test void adaptivePhotoFindsPageOnLightUnevenBackdrop() {
+        var photo=new BufferedImage(560,480,BufferedImage.TYPE_INT_RGB);
+        var polygon=new java.awt.Polygon(new int[]{52,512,480,32},new int[]{48,24,444,412},4);
+        for(int y=0;y<480;y++)for(int x=0;x<560;x++){
+            int base=polygon.contains(x,y)?255:210;
+            int value=(int)Math.round(base*(.72+.28*x/560.0));
+            photo.setRGB(x,y,value*0x010101);
+        }
+        var detected=OcrAdaptivePreparation.propose(photo,OcrImageOptions.none(),true,false);
+        assertEquals(4,detected.options().documentCorners().size());
+        assertTrue(detected.options().normalizeIllumination());
+        for(int i=0;i<4;i++){
+            var point=detected.options().documentCorners().get(i);
+            assertEquals(polygon.xpoints[i],point.x(),6);
+            assertEquals(polygon.ypoints[i],point.y(),6);
+        }
+        // A shadow on a full-page scan is not evidence of a document boundary.
+        for(int y=0;y<480;y++)for(int x=0;x<560;x++){
+            int value=(int)Math.round(255*(.72+.28*x/560.0));
+            photo.setRGB(x,y,value*0x010101);
+        }
+        assertTrue(OcrAdaptivePreparation.quadrilateral(photo).isEmpty());
+    }
+
     @Test void searchablePdfRetainsOriginalAndAddsSelectableText(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp)throws Exception {
         var source=temp.resolve("source.pdf");var output=temp.resolve("searchable.pdf");
         try(var doc=new org.apache.pdfbox.pdmodel.PDDocument()){doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());doc.save(source.toFile());}

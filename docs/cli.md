@@ -87,13 +87,13 @@ Use `Table.toJsonLines()` for a single table in Java. Its records use table numb
 
 ## Try the synthetic bank statement
 
-Download the [sample PDF](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.3.2/examples/synthetic-bank-statement/synthetic_bank_statement_text.pdf) and the expected UTF-8 CSVs for [page 1](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.3.2/examples/synthetic-bank-statement/bank_statement_hybrid-1.csv) and [page 2](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.3.2/examples/synthetic-bank-statement/bank_statement_hybrid-2.csv). The statement contains fictional data.
+Download the [sample PDF](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.4.0/examples/synthetic-bank-statement/synthetic_bank_statement_text.pdf) and the expected UTF-8 CSVs for [page 1](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.4.0/examples/synthetic-bank-statement/bank_statement_hybrid-1.csv) and [page 2](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.4.0/examples/synthetic-bank-statement/bank_statement_hybrid-2.csv). The statement contains fictional data.
 
-From the root of a 2.3.2 checkout, build the CLI with Java 17 and run:
+From the root of a 2.4.0 checkout, build the CLI with Java 17 and run:
 
 ```bash
 mvn -pl extractpdf4j-cli -am package -DskipTests
-java -jar extractpdf4j-cli/target/extractpdf4j-cli-2.3.2.jar \
+java -jar extractpdf4j-cli/target/extractpdf4j-cli-2.4.0.jar \
   examples/synthetic-bank-statement/synthetic_bank_statement_text.pdf \
   --mode STREAM --pages all --out bank_statement.csv
 ```

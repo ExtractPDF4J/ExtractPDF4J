@@ -11,7 +11,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Conservative automatic photographic-page proposals. Only accept a prominent bright quadrilateral
- * against a darker background. No arbitrary crop for ordinary white scans. Orientation uses a
+ * against a darker local background (including smooth illumination gradients). No arbitrary crop for ordinary white scans. Orientation uses a
  * bounded local Tesseract OSD probe when requested; uncertainty leaves the image unchanged.
  */
 public final class OcrAdaptivePreparation {
@@ -51,7 +51,43 @@ public final class OcrAdaptivePreparation {
             if(value>=170)state[y*w+x]=1;
             if(x<3||x>=w-3||y<3||y>=h-3){borderSum+=value;borderCount++;}
         }
-        small.flush();if(borderCount==0||borderSum/(double)borderCount>155)return List.of();
+        // A uniformly dark background is the easy case. In a photograph with a
+        // smooth shadow the border can be light enough to defeat an absolute
+        // threshold. Estimate the local backdrop from all four outside edges.
+        // Refuse inconsistent edge estimates, so an ordinary white scan or
+        // a busy background does not become a page-cropping suggestion.
+        if(borderCount>0&&borderSum/(double)borderCount<=155) {
+            var absolute=componentCorners(state,w,h,scale);
+            if(!absolute.isEmpty()){small.flush();return absolute;}
+        }
+        byte[] relative=new byte[n];
+        double[] top=new double[w],bottom=new double[w],left=new double[h],right=new double[h];
+        for(int x=0;x<w;x++)for(int b=0;b<3;b++){
+            top[x]+=(small.getRGB(x,b)&255)/3.0;
+            bottom[x]+=(small.getRGB(x,h-1-b)&255)/3.0;
+        }
+        for(int y=0;y<h;y++)for(int b=0;b<3;b++){
+            left[y]+=(small.getRGB(b,y)&255)/3.0;
+            right[y]+=(small.getRGB(w-1-b,y)&255)/3.0;
+        }
+        for(int y=3;y<h-3;y++)for(int x=3;x<w-3;x++){
+            double u=x/(double)(w-1),v=y/(double)(h-1);
+            double vertical=top[x]*(1-v)+bottom[x]*v;
+            double horizontal=left[y]*(1-u)+right[y]*u;
+            if(Math.abs(vertical-horizontal)<=20 &&
+                    (small.getRGB(x,y)&255)>=Math.max(vertical,horizontal)+18)
+                relative[y*w+x]=1;
+        }
+        var corners=componentCorners(relative,w,h,scale);
+        // A candidate touching the inner safety band can be an ordinary page
+        // with an artificial border: never remove source content in that case.
+        if(corners.stream().anyMatch(p->p.x()*scale<=4||p.y()*scale<=4||
+                p.x()*scale>=w-5||p.y()*scale>=h-5))corners=List.of();
+        small.flush();return corners;
+    }
+
+    private static List<OcrImageOptions.Point> componentCorners(byte[] state,int w,int h,double scale) {
+        int n=w*h;
         int[] queue=new int[n];int maxCount=0;int[] best=null;
         for(int seed=0;seed<n;seed++)if(state[seed]==1) {
             int head=0,tail=1;queue[0]=seed;state[seed]=2;

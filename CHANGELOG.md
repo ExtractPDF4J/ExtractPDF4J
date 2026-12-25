@@ -6,7 +6,15 @@ The project follows **Semantic Versioning** and this changelog format is inspire
 
 ---
 
-## [Unreleased]
+## [2.4.0] — release candidate
+
+### Unified OCR
+- Add one document-level OCR mode with source-backed text, layout, domain classification, semantic fields, review status and exports. Preserve legacy OCRSTREAM as a compatibility mode.
+- Recover photographed-page boundaries under smooth background shadows; guard against cropping clean scans.
+- Propose faint-ink and fragmented strokes for optional mixed-content neural recognition; preserve review-only observations.
+- Support short multi-token learned field candidates from repeated labelled contexts with source token provenance.
+- Add upload admission, resource/time budgets, restricted Docker runtime and automated security and endurance gates.
+- Introduce development layout/domain measurement and independently reviewed corpus/ABBYY comparison tooling. Actual independent evidence is still required; this release is not an ABBYY parity or independent security certification claim.
 
 ### Added
 

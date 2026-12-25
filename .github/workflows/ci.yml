@@ -89,3 +89,41 @@ jobs:
       - name: Validate OCR benchmark harness
         if: runner.os == 'Linux'
         run: python3 -m unittest discover -s benchmarks/ocr -v
+
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Linux'
+        with:
+          python-version: '3.12'
+
+      - name: Run actual unified OCR layout and domain development benchmarks
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          python3 -m pip install Pillow
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          mkdir -p ocr-quality
+          cli=$(find extractpdf4j-cli/target -maxdepth 1 -name 'extractpdf4j-cli-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-tests.jar' | head -1)
+          test -n "$cli"
+          python3 benchmarks/ocr/run_unified.py benchmarks/ocr/layout-manifest.json --version "$GITHUB_SHA" --output ocr-quality/layout-baseline.json --allow-unverified --command java -jar "$cli"
+          python3 benchmarks/ocr/run_unified.py benchmarks/ocr/layout-manifest.json --version "$GITHUB_SHA" --output ocr-quality/layout-adaptive.json --allow-unverified --adaptive --command java -jar "$cli"
+          for variant in baseline adaptive; do
+            python3 benchmarks/ocr/benchmark.py benchmarks/ocr/layout-manifest.json --engine extractpdf4j=ocr-quality/layout-$variant.json --allow-unverified --output ocr-quality/layout-$variant-report.json
+          done
+          python3 benchmarks/ocr/smoke_document_domains.py -- java -jar "$cli" | tee ocr-quality/domains.jsonl
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("layout-baseline.json", "layout-adaptive.json"):
+              assert len(json.loads((Path("ocr-quality") / name).read_text())["documents"]) == 3, name
+          summary = json.loads(Path("ocr-quality/domains.jsonl").read_text().splitlines()[-1])
+          assert summary["exact_fields"] == summary["expected_fields"], summary
+          assert summary["classification_correct"] == summary["cases"], summary
+          assert summary["false_tables"] == 0, summary
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Linux'
+        with:
+          name: ocr-development-quality
+          path: ocr-quality/
+          if-no-files-found: ignore
+          retention-days: 14
