@@ -45,9 +45,15 @@ public final class OcrAdaptivePreparation {
         if(w<30||h<30)return List.of();
         BufferedImage small=new BufferedImage(w,h,BufferedImage.TYPE_BYTE_GRAY);
         Graphics2D g=small.createGraphics();g.drawImage(image,0,0,w,h,null);g.dispose();
-        int n=w*h;byte[] state=new byte[n];int borderCount=0,borderSum=0;
+        // PDFBox returns TYPE_BYTE_GRAY samples. Reading those via getRGB
+        // gamma-expands already encoded PDF luminance, compressing the
+        // contrast between pale paper and its backdrop. Use the raster value
+        // for grayscale inputs, but keep display luminance for RGB photos.
+        boolean graySource=image.getColorModel().getNumColorComponents()==1;
+        int n=w*h;byte[] state=new byte[n];int[] luminance=new int[n];int borderCount=0,borderSum=0;
         for(int y=0;y<h;y++)for(int x=0;x<w;x++) {
-            int value=small.getRGB(x,y)&255;
+            int value=graySource?small.getRaster().getSample(x,y,0):(small.getRGB(x,y)&255);
+            luminance[y*w+x]=value;
             if(value>=170)state[y*w+x]=1;
             if(x<3||x>=w-3||y<3||y>=h-3){borderSum+=value;borderCount++;}
         }
@@ -63,19 +69,19 @@ public final class OcrAdaptivePreparation {
         byte[] relative=new byte[n];
         double[] top=new double[w],bottom=new double[w],left=new double[h],right=new double[h];
         for(int x=0;x<w;x++)for(int b=0;b<3;b++){
-            top[x]+=(small.getRGB(x,b)&255)/3.0;
-            bottom[x]+=(small.getRGB(x,h-1-b)&255)/3.0;
+            top[x]+=luminance[b*w+x]/3.0;
+            bottom[x]+=luminance[(h-1-b)*w+x]/3.0;
         }
         for(int y=0;y<h;y++)for(int b=0;b<3;b++){
-            left[y]+=(small.getRGB(b,y)&255)/3.0;
-            right[y]+=(small.getRGB(w-1-b,y)&255)/3.0;
+            left[y]+=luminance[y*w+b]/3.0;
+            right[y]+=luminance[y*w+w-1-b]/3.0;
         }
         for(int y=3;y<h-3;y++)for(int x=3;x<w-3;x++){
             double u=x/(double)(w-1),v=y/(double)(h-1);
             double vertical=top[x]*(1-v)+bottom[x]*v;
             double horizontal=left[y]*(1-u)+right[y]*u;
             if(Math.abs(vertical-horizontal)<=20 &&
-                    (small.getRGB(x,y)&255)>=Math.max(vertical,horizontal)+18)
+                    luminance[y*w+x]>=Math.max(vertical,horizontal)+18)
                 relative[y*w+x]=1;
         }
         var corners=componentCorners(relative,w,h,scale);

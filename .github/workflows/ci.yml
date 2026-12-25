@@ -115,6 +115,12 @@ jobs:
           from pathlib import Path
           for name in ("layout-baseline.json", "layout-adaptive.json"):
               assert len(json.loads((Path("ocr-quality") / name).read_text())["documents"]) == 3, name
+          base=json.loads(Path("ocr-quality/layout-baseline-report.json").read_text())["engines"]["extractpdf4j"]["layout"]
+          adaptive=json.loads(Path("ocr-quality/layout-adaptive-report.json").read_text())["engines"]["extractpdf4j"]["layout"]
+          # The held-out-real-world gate is separate. This is a fixed synthetic
+          # regression specifically for the previously missed shadowed grid.
+          assert adaptive["table_recall"] == 1.0, adaptive
+          assert adaptive["cell_text_recall"] > base["cell_text_recall"], (base,adaptive)
           summary = json.loads(Path("ocr-quality/domains.jsonl").read_text().splitlines()[-1])
           assert summary["exact_fields"] == summary["expected_fields"], summary
           assert summary["classification_correct"] == summary["cases"], summary

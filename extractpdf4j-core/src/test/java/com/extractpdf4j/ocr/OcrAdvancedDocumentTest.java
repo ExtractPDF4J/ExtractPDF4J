@@ -156,6 +156,17 @@ class OcrAdvancedDocumentTest {
             assertEquals(polygon.xpoints[i],point.x(),6);
             assertEquals(polygon.ypoints[i],point.y(),6);
         }
+        // PDFRenderer's TYPE_BYTE_GRAY stores encoded sample values. Exercise
+        // the same physical intensity as a PDF (not RGB->gray conversion).
+        var grayPhoto=new BufferedImage(560,480,BufferedImage.TYPE_BYTE_GRAY);
+        for(int y=0;y<480;y++)for(int x=0;x<560;x++)
+            grayPhoto.getRaster().setSample(x,y,0,photo.getRGB(x,y)&255);
+        var grayDetected=OcrAdaptivePreparation.quadrilateral(grayPhoto);
+        assertEquals(4,grayDetected.size());
+        for(int i=0;i<4;i++){
+            assertEquals(polygon.xpoints[i],grayDetected.get(i).x(),6);
+            assertEquals(polygon.ypoints[i],grayDetected.get(i).y(),6);
+        }
         // A shadow on a full-page scan is not evidence of a document boundary.
         for(int y=0;y<480;y++)for(int x=0;x<560;x++){
             int value=(int)Math.round(255*(.72+.28*x/560.0));
