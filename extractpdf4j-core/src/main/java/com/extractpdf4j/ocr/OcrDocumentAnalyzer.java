@@ -18,7 +18,7 @@ public final class OcrDocumentAnalyzer {
     private static final Pattern GENERIC = Pattern.compile("^([\\p{L}][\\p{L}\\p{M}\\p{N} ._()/&'-]{0,59}?)\\s*:\\s*(.*)$");
     private static final Pattern MONEY = Pattern.compile("(?:(?:NZD|AUD|USD|GBP|EUR|INR)\\s*)?[$£€₹]?\\s*([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{2})?)");
     private record Line(List<Integer> ids, Box box, String text) {}
-    private record Label(String text, String key, String value) {}
+    private record Label(String text,String key,String value,boolean approximate) {Label(String text,String key,String value){this(text,key,value,false);}}
 
     public OcrDocumentAnalyzer() { this(Map.of()); }
     /** Custom labels map to canonical keys without replacing the original label or value. */
@@ -75,6 +75,27 @@ public final class OcrDocumentAnalyzer {
         add(map,"provider_number","provider number","provider id","practitioner registration");
         add(map,"medical_record_number","medical record number","mrn","patient id");
         add(map,"specimen","specimen","sample type");add(map,"collection_date","collection date","specimen date");
+        add(map,"patient_name","اسم المريض","患者姓名","रोगी का नाम","রোগীর নাম");
+        add(map,"date_of_birth","تاريخ الميلاد","出生日期","जन्म दिनांक");
+        add(map,"passport_number","رقم جواز السفر","护照号码","पासपोर्ट नंबर");
+        add(map,"identity_number","national id number","personal identification number","رقم الهوية","身份证号码");
+        add(map,"licence_number","driving licence number","driving license number","licence no","license no");
+        add(map,"patient_identifier","nhi number","national health index","medicare number","health identifier");
+        add(map,"facility","hospital","clinic","facility name","hospital name","clinic name");
+        add(map,"admission_date","admission date","date admitted");
+        add(map,"discharge_date","discharge date","date discharged");
+        add(map,"member_number","member number","membership number","insured member number");
+        add(map,"insured_name","insured name","policyholder","policy holder");
+        add(map,"claim_date","claim date","date of claim");add(map,"benefit_amount","benefit amount","approved benefit");
+        add(map,"tax_identifier","tax file number","tax identification number","ird number","gst number","abn","vat number");
+        add(map,"bank_identifier","iban");add(map,"swift_code","swift code","bic");
+        add(map,"contract_number","contract number","agreement number");add(map,"effective_date","effective date","commencement date");
+        add(map,"termination_date","termination date","end date");add(map,"governing_law","governing law","jurisdiction");
+        add(map,"party_a","party a","first party");add(map,"party_b","party b","second party");
+        add(map,"issuer","issuing authority","issued by");add(map,"licence_class","licence class","license class");
+        add(map,"invoice_number","número de factura","numéro de facture","rechnungsnummer","رقم الفاتورة");
+        add(map,"receipt_number","número de recibo","numéro de reçu","quittungsnummer","رقم الإيصال");
+        add(map,"total","المجموع","الإجمالي","合计");add(map,"tax","ضريبة","增值税");
         additionalAliases.forEach((label,key)-> {
             if (label==null || label.isBlank() || key==null || key.isBlank()) throw new IllegalArgumentException("Blank field alias");
             map.put(label.strip().toLowerCase(Locale.ROOT),key);
@@ -131,7 +152,8 @@ public final class OcrDocumentAnalyzer {
                 boolean right=b.x()>=a.x()+a.width() && Math.abs(b.y()-a.y())<=height*.6 && b.x()-a.x()-a.width()<=height*15;
                 boolean below=b.y()>=a.y()+a.height()*.65 && b.y()-a.y()-a.height()<=height*1.6
                         && Math.abs(b.x()-a.x())<=height*1.5;
-                if(right||below)candidates.add(candidate);
+                boolean left=OcrTextOrder.rtl(line.text())&&b.x()+b.width()<=a.x()&&a.x()-b.x()-b.width()<=height*15&&Math.abs(b.y()-a.y())<=height*.6;
+                if((right&&!OcrTextOrder.rtl(line.text()))||left||below)candidates.add(candidate);
             }
             if(candidates.size()==1) {
                 Line candidate=candidates.get(0);
@@ -144,6 +166,12 @@ public final class OcrDocumentAnalyzer {
         validateMrz(words, source, fields, validations);
         reconcile(fields,validations);
         validateDates(fields,validations);
+        for(Field f:fields)if(f.key().equals("bank_identifier")){
+            String iban=f.value().replaceAll("\\s+","").toUpperCase(Locale.ROOT);
+            boolean valid=OcrEntityExtractor.ibanChecksum(iban);
+            validations.add(new Validation("IBAN_CHECKSUM",valid?ValidationStatus.PASSED:ValidationStatus.FAILED,
+                    valid?"Observed IBAN checksum agrees; bank account existence is not verified":"Observed IBAN checksum mismatch; verify source",f.tokenIndices()));
+        }
         // Failed/unverified relationships mark affected fields as well as the page.
         Set<Integer> reviewTokens=validations.stream().filter(v->v.status()!=ValidationStatus.PASSED)
                 .flatMap(v->v.tokenIndices().stream()).collect(Collectors.toSet());
@@ -175,11 +203,23 @@ public final class OcrDocumentAnalyzer {
 
     private Label label(String raw) {
         String text=raw.strip();
+        // Strip a leading OCR punctuation artifact only when what follows maps to a known label.
+        String dequoted=text.replaceFirst("^[‘’“”\"']+\\s*","");
+        if(!dequoted.equals(text)){
+            var m=GENERIC.matcher(dequoted);
+            if(m.matches()){
+                var observed=m.group(1).strip();String key=knownOrVisualAlias(observed);
+                if(key!=null)return new Label(text.substring(0,text.indexOf(':')).strip(),key,m.group(2).strip(),true);
+            }
+        }
         var generic=GENERIC.matcher(text);
         if(generic.matches()) {
             String l=generic.group(1).strip();
-            String key=aliases.getOrDefault(l.toLowerCase(Locale.ROOT),slug(l));
-            if(!key.isBlank())return new Label(l,key,generic.group(2).strip());
+            String key=aliases.get(l.toLowerCase(Locale.ROOT));
+            boolean approximate=false;
+            if(key==null){key=knownOrVisualAlias(l);approximate=key!=null;}
+            if(key==null)key=slug(l);
+            if(!key.isBlank())return new Label(l,key,generic.group(2).strip(),approximate);
         }
         var known=knownLabel.matcher(text);
         if(known.matches()) {
@@ -192,13 +232,24 @@ public final class OcrDocumentAnalyzer {
         }
         return null;
     }
+    // Restrict approximate matching to common OCR glyph confusions on longer explicit labels.
+    // Never rewrite observed values or change an unfamiliar label to a merely similar domain term.
+    private String knownOrVisualAlias(String observed){
+        String normalized=observed.toLowerCase(Locale.ROOT);
+        if(aliases.containsKey(normalized))return aliases.get(normalized);
+        if(normalized.length()<8)return null;
+        String folded=visualFold(normalized);
+        var matches=aliases.entrySet().stream().filter(e->e.getKey().length()>=8&&visualFold(e.getKey()).equals(folded)).map(Map.Entry::getValue).distinct().toList();
+        return matches.size()==1?matches.get(0):null;
+    }
+    private static String visualFold(String s){return s.replace("rn","m").replace("vv","w").replace("cl","d");}
     private static String slug(String label) {
         return label.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+","_").replaceAll("^_+|_+$","");
     }
     private static Field field(Label label,String value,List<Integer> ids,String association,List<OcrEvidence.Field> source,boolean review) {
         var tokens=ids.stream().distinct().toList();
         double confidence=tokens.stream().mapToDouble(i->source.get(i).confidence()).min().orElse(-1);
-        boolean uncertain=review || tokens.stream().anyMatch(i->source.get(i).status()==OcrEvidence.Status.REVIEW_REQUIRED
+        boolean uncertain=review || label.approximate() || tokens.stream().anyMatch(i->source.get(i).status()==OcrEvidence.Status.REVIEW_REQUIRED
                 || source.get(i).confidenceScope()!=ConfidenceScope.WORD);
         return new Field(label.key(),label.text(),value,bounds(IntStream.range(0,tokens.size()).boxed().toList(),tokens.stream().map(i->source.get(i).sourceBox()).toList()),tokens,confidence,uncertain,association);
     }
@@ -215,11 +266,18 @@ public final class OcrDocumentAnalyzer {
             if(!run.isEmpty())out.add(line(run,words,boxes));
         }
         out.sort(Comparator.comparingDouble((Line l)->l.box().y()).thenComparingDouble(l->l.box().x()));
+        // Same-height RTL runs are emitted from right to left. Preserve left-to-right physical table geometry.
+        for(int i=0;i<out.size();){
+            int j=i+1;while(j<out.size()&&Math.abs(out.get(j).box().y()-out.get(i).box().y())<=height*.4)j++;
+            var row=out.subList(i,j);if(OcrTextOrder.rtl(row.stream().map(Line::text).collect(Collectors.joining(" "))))row.sort(Comparator.comparingDouble((Line l)->l.box().x()).reversed());
+            i=j;
+        }
         return out;
     }
     private static Line line(List<Integer> ids,List<Word> words,List<Box> boxes) {
-        return new Line(List.copyOf(ids),bounds(ids,boxes),
-                ids.stream().map(i->words.get(i).text()).collect(Collectors.joining(" ")).strip());
+        var logical=OcrTextOrder.logical(ids,words);
+        return new Line(logical,bounds(ids,boxes),
+                logical.stream().map(i->words.get(i).text()).collect(Collectors.joining(" ")).strip());
     }
     private static Box bounds(List<Integer> ids,List<Box> boxes) {
         double x=Double.POSITIVE_INFINITY,y=x,r=-x,b=-x;
@@ -236,26 +294,26 @@ public final class OcrDocumentAnalyzer {
             text.add(b.text());covered.addAll(b.tokenIndices());
         }
         var remaining=IntStream.range(0,words.size()).filter(i->!covered.contains(i)).boxed().toList();
-        for(var line:GeometricLayoutEngine.lines(remaining,words))text.add(line.stream().map(i->words.get(i).text()).collect(Collectors.joining(" ")));
+        for(var line:GeometricLayoutEngine.lines(remaining,words))text.add(OcrTextOrder.logical(line,words).stream().map(i->words.get(i).text()).collect(Collectors.joining(" ")));
         return String.join("\n",text);
     }
     private static Classification classify(String text,List<Field> fields,List<Validation> validations) {
         String t=text.toLowerCase(Locale.ROOT);
         Set<String> keys=fields.stream().map(Field::key).collect(Collectors.toSet());
-        if(validations.stream().anyMatch(v->v.code().equals("MRZ_TD3")) || (t.contains("passport")&&(keys.contains("nationality")||keys.contains("passport_number"))))
+        if(validations.stream().anyMatch(v->v.code().equals("MRZ_TD3")) || (keys.contains("passport_number")&&(t.contains("passport")||keys.contains("nationality")||keys.contains("date_of_birth")||keys.contains("date_of_expiry"))))
             return new Classification(Type.PASSPORT,List.of("Passport label or MRZ observed"));
         if(validations.stream().anyMatch(v->Set.of("MRZ_TD1","MRZ_TD2").contains(v.code())) || keys.contains("identity_number") || keys.contains("licence_number"))return new Classification(Type.IDENTITY_DOCUMENT,List.of("Licence number label"));
         if(keys.contains("claim_number")||keys.contains("policy_number")&&t.contains("claim"))return new Classification(Type.INSURANCE_CLAIM,List.of("Claim/policy labels"));
-        if(t.contains("reference range")&&(t.contains("result")||t.contains("laboratory")))return new Classification(Type.LAB_REPORT,List.of("Reference range and result/laboratory labels"));
-        if(keys.contains("patient_name")&&(t.contains("receipt")||keys.contains("amount_paid")||keys.contains("invoice_number")))return new Classification(Type.MEDICAL_RECEIPT,List.of("Patient and payment labels"));
+        if((t.contains("reference range")||t.contains("reference interval")||t.contains("normal range"))&&(t.contains("result")||t.contains("laboratory")))return new Classification(Type.LAB_REPORT,List.of("Reference range and result/laboratory labels"));
+        if(keys.contains("patient_name")&&(t.contains("receipt")||t.contains("hospital bill")||t.contains("reçu")||t.contains("recibo")||keys.contains("amount_paid")||keys.contains("invoice_number")||keys.contains("receipt_number")))return new Classification(Type.MEDICAL_RECEIPT,List.of("Patient and payment labels"));
         if(t.contains("prescription")||keys.contains("medication")&&keys.contains("dosage")&&keys.contains("frequency"))return new Classification(Type.PRESCRIPTION,List.of("Prescription or medication/dose/instructions labels"));
-        if(keys.contains("diagnosis")&&keys.contains("patient_name")||t.contains("clinical notes"))return new Classification(Type.MEDICAL_RECORD,List.of("Clinical notes or patient and diagnosis labels"));
+        if(keys.contains("diagnosis")&&keys.contains("patient_name")||t.contains("clinical notes")||keys.contains("patient_name")&&(keys.contains("admission_date")||keys.contains("discharge_date")))return new Classification(Type.MEDICAL_RECORD,List.of("Clinical notes or patient and diagnosis labels"));
         if(t.contains("bank statement")||t.contains("opening balance")&&t.contains("closing balance"))return new Classification(Type.BANK_STATEMENT,List.of("Statement or balance labels"));
         if(keys.contains("billing_period")&&(t.contains("electricity")||t.contains("water")||t.contains("gas")))return new Classification(Type.UTILITY_BILL,List.of("Billing period and utility terminology"));
         if(t.contains("tax return")||t.contains("tax assessment"))return new Classification(Type.TAX_DOCUMENT,List.of("Tax return/assessment terminology"));
-        if(t.contains("agreement")&&t.contains("parties"))return new Classification(Type.LEGAL_DOCUMENT,List.of("Agreement and parties terminology"));
-        if(keys.contains("invoice_number")||t.contains("tax invoice"))return new Classification(Type.INVOICE,List.of("Invoice label"));
-        if(t.contains("receipt")&&keys.contains("amount_paid"))return new Classification(Type.RECEIPT,List.of("Receipt and payment labels"));
+        if(t.contains("agreement")&&t.contains("parties")||keys.contains("contract_number")&&(keys.contains("effective_date")||keys.contains("party_a"))||keys.containsAll(Set.of("party_a","party_b","governing_law")))return new Classification(Type.LEGAL_DOCUMENT,List.of("Agreement and parties terminology"));
+        if(keys.contains("invoice_number")||t.contains("tax invoice")||keys.contains("total")&&(t.contains("factura")||t.contains("rechnung")||t.contains("facture")))return new Classification(Type.INVOICE,List.of("Invoice label"));
+        if((t.contains("receipt")||keys.contains("receipt_number"))&&keys.contains("amount_paid"))return new Classification(Type.RECEIPT,List.of("Receipt and payment labels"));
         return new Classification(fields.size()>=2?Type.FORM:Type.UNKNOWN,List.of());
     }
     private static void validateMrz(List<Word> words,List<OcrEvidence.Field> source,List<Field> fields,List<Validation> validations) {
@@ -309,7 +367,7 @@ public final class OcrDocumentAnalyzer {
     private static String joined(List<Integer> ids,List<Word> words) {
         return ids.stream().map(i->words.get(i).text()).collect(Collectors.joining()).replaceAll("\\s+","");
     }
-    private static final Set<String> DATE_KEYS=Set.of("date","date_of_birth","date_of_issue","date_of_expiry","invoice_date","consultation_date");
+    private static final Set<String> DATE_KEYS=Set.of("date","date_of_birth","date_of_issue","date_of_expiry","invoice_date","consultation_date","admission_date","discharge_date","collection_date","claim_date","effective_date","termination_date");
     private static void validateDates(List<Field> fields,List<Validation> validations) {
         Map<String,List<Field>> grouped=fields.stream().collect(Collectors.groupingBy(Field::key));
         for(var f:fields)if(DATE_KEYS.contains(f.key())) {
@@ -317,7 +375,7 @@ public final class OcrDocumentAnalyzer {
             if(dates.size()!=1)validations.add(new Validation("DATE_FORMAT",ValidationStatus.UNVERIFIED,
                     dates.isEmpty()?"Date format or calendar date could not be validated; raw value retained":"Ambiguous day/month order; raw value retained",f.tokenIndices()));
         }
-        for(var pair:List.of(List.of("date_of_birth","date_of_issue"),List.of("date_of_issue","date_of_expiry"))) {
+        for(var pair:List.of(List.of("date_of_birth","date_of_issue"),List.of("date_of_issue","date_of_expiry"),List.of("admission_date","discharge_date"),List.of("effective_date","termination_date"))) {
             var l=grouped.getOrDefault(pair.get(0),List.of());var r=grouped.getOrDefault(pair.get(1),List.of());
             if(l.size()!=1||r.size()!=1)continue;
             var a=possibleDates(l.get(0).value());var b=possibleDates(r.get(0).value());

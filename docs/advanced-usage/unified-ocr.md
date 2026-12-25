@@ -37,20 +37,50 @@ OCR returns document JSON by default (also with `--json`). Explicit
 `--format csv|jsonl|xlsx` exports actual detected tables only. The legacy
 `OCRSTREAM` mode still produces table output. Multilingual recognition depends
 on installed provider models; e.g. install Hindi and English traineddata first.
+Use `--ocr-language auto` to opt into local Tesseract OSD script detection
+and installed-model routing. Latin-script language identification remains
+ambiguous; select the appropriate explicit language(s). Predominantly RTL
+text lines use a conservative logical ordering while table columns retain
+physical geometry. Only the models actually installed can be selected.
+
 For neural handwriting recognition, install the optional PaddleOCR adapter and
 select `--ocr-engine paddleocr --ocr-content MIXED` (or HANDWRITTEN).
 The built-in Tesseract provider declares printed text only. When no provider
 is explicitly configured, declared PRINTED content routes to Tesseract and
 MIXED/HANDWRITTEN to the optional local PaddleOCR adapter. This is not automatic
-handwriting discovery; the adapter and models must be installed.
+handwriting discovery; the adapter and models must be installed. To request
+neural alternate recognition of weak pages, use `--ocr-neural-recovery`
+with the provisioned model directories configured by JVM properties
+`extractpdf4j.paddle.detModel` and `extractpdf4j.paddle.recModel`. This
+explicitly supplies local weights rather than relying on implicit model
+acquisition; no general accuracy claim is made for the chosen weights.
 
 ### Service
 
 The source service adds `POST /api/extract/document` with multipart `file`
-(PDF) and optional `language`. The existing `POST /api/extract` CSV contract
-is unchanged. The new endpoint has two concurrent document processing slots,
-a 50-page limit, no-store response headers and generic error messages. This
-is not yet a production deployment of the separately maintained web demo.
+(PDF, PNG or JPEG by file signature). Optional form parameters:
+
+| Parameter | Default / accepted values |
+|---|---|
+| language | eng; installed Tesseract models joined by +, or auto |
+| dpi | 300; 100–300 |
+| pages | all; bounded page selection |
+| adaptive, autoOrientation, mrzRetry | false |
+| pageRecovery, visualArtifacts | true |
+| requiredKeys, uniqueKeys | comma-separated canonical keys |
+| format | json or csv (semantic fields/records) |
+
+The existing `POST /api/extract` CSV shape is unchanged. The document endpoint
+has two concurrent slots, a 20 MiB upload/50-page limit, document pixel/token
+budgets, a cooperative two-minute deadline, no-store response headers and
+generic error messages. Server-managed provider/model configuration remains
+separate from client parameters. This is not yet a production deployment of
+the separately maintained web demo.
+
+```sh
+curl -F file=@receipt.png -F dpi=150 -F language=eng -F requiredKeys=total \
+  http://localhost:8080/api/extract/document
+```
 
 ## Result structure
 
@@ -74,8 +104,9 @@ is not yet a production deployment of the separately maintained web demo.
   context. These visual candidates require review; they are not authentication.
 - Semantic records preserve source cells for supported lab-result, prescription,
   invoice, bank and claim rows. Cross-page table sequences are candidates linked
-  by matching headers; original tables remain intact. Cross-page conflicting
+  by matching headers or conservative continuation data-shape evidence; the first row is retained unless it is a verified matching header. Original tables remain intact. Repeated top/bottom lines are reported as candidate page zones. Cross-page conflicting
   identity/claim/invoice fields are flagged rather than resolved automatically.
+- Source-linked email, URL, international phone, date, currency and IBAN pattern candidates are exposed separately from labelled fields. IBAN checksum validation is not account verification.
 - Custom aliases can be supplied via `fieldAliases(Map<String,String>)`.
   Unfamiliar colon-labelled values are discovered without a per-layout template.
   Unlabelled prose is retained; it is not converted into invented fields.
@@ -101,6 +132,60 @@ options may fail on dark, curved, cluttered or ambiguous pages; no general
 dewarping, security background removal or trained semantic understanding is
 claimed. Source coordinates remain relative to the original page.
 
+### Automatic weak-page recovery
+
+Unified OCR now checks low/unknown confidence, image contrast/edge diagnostics
+and small observed text heights. When weak, it may perform up to two bounded
+alternate OCR passes with local background normalization, contrast/detail
+enhancement, plain bicubic upscaling for tiny text and different text segmentation modes. A blank
+primary can be recovered from a credible alternate. A nonempty primary is only
+promoted to an alternate if two passes from the same engine agree on all
+extracted values, preserve confident observed fields and most confident token text, and
+add a high-confidence observed field or agree on a low-confidence field correction
+at the same source region. The original field value remains in the original
+observation, and the promoted values are flagged for human review. All promotions retain original evidence
+and require review; other alternatives remain separate under
+`recoveryAttempts`. The thresholds are heuristics, not probability calibration.
+Use `--ocr-no-recovery` or `.pageRecovery(false)` to disable extra passes.
+Common OCR glyph confusions in longer explicit labels can map to a unique
+canonical label, while the observed label and value remain raw and require
+review. Unfamiliar labels are not corrected using a dictionary. The local
+printed subprocess defaults to one OpenMP thread (unless inherited settings
+override it) and distinguishes unavailable models/nonzero
+exit/timeouts from a successful blank page and bounds stdout before buffering
+more than 16 MB. These safeguards do not sandbox arbitrary provider code.
+
+### Empirical confidence calibration
+
+Raw OCR scores are not probabilities. To use a calibrated profile, collect
+human-reviewed field observations from a **single** provider/version/domain,
+separate fitting and holdout documents, and run
+`benchmarks/ocr/calibrate_confidence.py`. The tool refuses document leakage or
+unverified labels, reports held-out Brier score and requires 30 or more scored
+fields per supported bucket. Provide the result using
+`--ocr-calibration-profile profile.csv` or
+`OcrDocumentJson.export(document, profile)`. Supported WORD-scored fields
+receive an empirical correctness rate, sample count and Wilson interval.
+Promoted recovery pages abstain; missing/undersampled bins return no estimate.
+Ensure the actual engine/version, domain and processing configuration match
+the profile. No production calibration profile is shipped, and a profile
+does not override review decisions.
+
+### Batch and review
+
+`OcrBatchProcessor.process(paths, workers, deadline, factory, consumer)`
+processes at most 100 independent paths with 1–4 workers, admits at most the
+worker count concurrently and delivers completion results to the consumer.
+Use a fresh parser per input; errors are indexed and do not expose document
+names. Deadline/cancellation interrupts workers; custom providers must also
+honour interruption. Processing is not distributed.
+
+Open `examples/document-review/index.html` locally to inspect source-linked
+fields against a matching original raster, filter review issues and export
+separate human decisions. No external network requests or document uploads
+are made by the reviewer example. This is not a deployed multi-user review
+queue. Source JSON is unmodified.
+
 ### Semantic exports and schemas
 
 ```sh
@@ -110,7 +195,7 @@ extractpdf4j scan.pdf --mode OCR --searchable-pdf searchable.pdf --out doc.json
 extractpdf4j passport.jpg --mode OCR --ocr-adaptive --ocr-mrz-retry --out doc.json
 ```
 
-The long-form CSV/XLSX export includes fields, supported records and artifacts.
+The long-form CSV/XLSX export includes fields, supported records, artifacts and unlabelled format candidates. CSV exports protect spreadsheet formula prefixes with a leading apostrophe; the JSON and XLSX string cells retain original values.
 Use `--unique-fields` for keys whose observed values should agree. Java clients
 may configure `fieldSchema(new OcrFieldSchema(requiredKeys, uniqueKeys))`.
 A missing or conflicting value is a review issue, never synthesized content.

@@ -28,17 +28,23 @@ public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
     }
     public record Page(int number, Classification classification, String text, List<Field> fields,
                        List<Validation> validations, OcrEvidence evidence,
-                       List<OcrVisualArtifacts.Artifact> artifacts,List<String> preparation,OcrMrzRetry.Candidate mrzRetry) {
+                       List<OcrVisualArtifacts.Artifact> artifacts,List<String> preparation,OcrMrzRetry.Candidate mrzRetry,List<OcrPageRecovery.Attempt> recoveryAttempts) {
+        public Page(int number,Classification classification,String text,List<Field> fields,List<Validation> validations,OcrEvidence evidence,List<OcrVisualArtifacts.Artifact> artifacts,List<String> preparation,OcrMrzRetry.Candidate mrzRetry) {
+            this(number,classification,text,fields,validations,evidence,artifacts,preparation,mrzRetry,List.of());
+        }
         public Page(int number,Classification classification,String text,List<Field> fields,List<Validation> validations,OcrEvidence evidence) {
             this(number,classification,text,fields,validations,evidence,List.of(),List.of(),null);
         }
-        public Page { fields = List.copyOf(fields); validations = List.copyOf(validations); artifacts=List.copyOf(artifacts); preparation=List.copyOf(preparation); }
-        public Page withArtifacts(List<OcrVisualArtifacts.Artifact> value) {return new Page(number,classification,text,fields,validations,evidence,value,preparation,mrzRetry);}
-        public Page withPreparation(List<String> value) {return new Page(number,classification,text,fields,validations,evidence,artifacts,value,mrzRetry);}
-        public Page withMrzRetry(OcrMrzRetry.Candidate value){return new Page(number,classification,text,fields,validations,evidence,artifacts,preparation,value);}
+        public Page { fields = List.copyOf(fields); validations = List.copyOf(validations); artifacts=List.copyOf(artifacts); preparation=List.copyOf(preparation);recoveryAttempts=List.copyOf(recoveryAttempts); }
+        public Page withArtifacts(List<OcrVisualArtifacts.Artifact> value) {return new Page(number,classification,text,fields,validations,evidence,value,preparation,mrzRetry,recoveryAttempts);}
+        public Page withPreparation(List<String> value) {return new Page(number,classification,text,fields,validations,evidence,artifacts,value,mrzRetry,recoveryAttempts);}
+        public Page withMrzRetry(OcrMrzRetry.Candidate value){return new Page(number,classification,text,fields,validations,evidence,artifacts,preparation,value,recoveryAttempts);}
+        public Page withRecovery(List<OcrPageRecovery.Attempt> attempts){return new Page(number,classification,text,fields,validations,evidence,artifacts,preparation,mrzRetry,attempts);}
+        public int observationCount(){return evidence.fields().size()+recoveryAttempts.stream().mapToInt(a->a.evidence().fields().size()).sum()+(mrzRetry==null?0:mrzRetry.evidence().fields().size());}
+        public List<OcrEntityExtractor.Entity> entities(){return OcrEntityExtractor.extract(evidence);}
         public List<OcrSemanticRecords.Record> records() {return OcrSemanticRecords.extract(this);}
         public boolean requiresReview() {
-            return mrzRetry!=null || evidence.requiresReview() || artifacts.stream().anyMatch(OcrVisualArtifacts.Artifact::requiresReview) || records().stream().anyMatch(OcrSemanticRecords.Record::requiresReview) || fields.stream().anyMatch(Field::requiresReview)
+            return !recoveryAttempts.isEmpty() || mrzRetry!=null || evidence.requiresReview() || artifacts.stream().anyMatch(OcrVisualArtifacts.Artifact::requiresReview) || records().stream().anyMatch(OcrSemanticRecords.Record::requiresReview) || fields.stream().anyMatch(Field::requiresReview)
                     || validations.stream().anyMatch(v -> v.status() != ValidationStatus.PASSED);
         }
     }
@@ -50,6 +56,7 @@ public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
     public List<Table> tables() {
         return pages.stream().flatMap(p -> p.evidence().layout().tables().stream()).map(OcrLayout.Grid::asTable).toList();
     }
+    public List<OcrPageZones.Zone> repeatedMarginCandidates(){return OcrPageZones.detect(pages);}
     public List<OcrTableSequences.Sequence> tableSequences() {return OcrTableSequences.link(pages);}
     public record FieldRef(int page,String key,List<Integer> tokenIndices) {
         public FieldRef {tokenIndices=List.copyOf(tokenIndices);}

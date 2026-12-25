@@ -70,4 +70,19 @@ class PdfExtractControllerTest {
         mockMvc.perform(multipart("/api/extract").file(emptyFile))
                 .andExpect(status().isBadRequest());
     }
+    @Test
+    void documentOptionsAreValidatedBeforeProcessing() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        mockMvc.perform(multipart("/api/extract/document").file(file).param("dpi","999"))
+                .andExpect(status().isBadRequest());
+    }
+    @Test
+    void semanticCsvSupportsDocumentOptionsAndNoStore() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        when(pdfExtractService.extractDocument(any(MockMultipartFile.class),any(com.microservice.extractpdf4j.service.DocumentOcrRequest.class))).thenReturn("page,key,value");
+        mockMvc.perform(multipart("/api/extract/document").file(file).param("format","csv").param("language","auto").param("dpi","150"))
+                .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"))
+                .andExpect(content().string("page,key,value"));
+    }
 }

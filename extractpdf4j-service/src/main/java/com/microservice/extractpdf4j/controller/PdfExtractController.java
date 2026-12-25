@@ -24,14 +24,27 @@ public class PdfExtractController {
     }
 
     /** Opt-in complete OCR endpoint. Existing CSV endpoint is unchanged. */
-    @PostMapping(value="/document", consumes=MediaType.MULTIPART_FORM_DATA_VALUE, produces=MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value="/document", consumes=MediaType.MULTIPART_FORM_DATA_VALUE, produces={MediaType.APPLICATION_JSON_VALUE,"text/csv"})
     public ResponseEntity<String> extractDocument(@RequestParam("file") MultipartFile file,
-            @RequestParam(value="language", defaultValue="eng") String language) {
+            @RequestParam(value="language", defaultValue="eng") String language,
+            @RequestParam(value="dpi",defaultValue="300") int dpi,
+            @RequestParam(value="pages",defaultValue="all") String pages,
+            @RequestParam(value="adaptive",defaultValue="false") boolean adaptive,
+            @RequestParam(value="autoOrientation",defaultValue="false") boolean autoOrientation,
+            @RequestParam(value="mrzRetry",defaultValue="false") boolean mrzRetry,
+            @RequestParam(value="pageRecovery",defaultValue="true") boolean pageRecovery,
+            @RequestParam(value="visualArtifacts",defaultValue="true") boolean visualArtifacts,
+            @RequestParam(value="requiredKeys",defaultValue="") String requiredKeys,
+            @RequestParam(value="uniqueKeys",defaultValue="") String uniqueKeys,
+            @RequestParam(value="format",defaultValue="json") String format) {
         if (file.isEmpty() || !language.matches("[A-Za-z0-9_+]{1,64}"))
             return ResponseEntity.badRequest().header("Cache-Control","no-store").body("{\"error\":\"Invalid file or language\"}");
         try {
-            String result=pdfExtractService.extractDocumentAsJson(file,language);
-            return ResponseEntity.ok().header("Cache-Control","no-store").contentType(MediaType.APPLICATION_JSON).body(result);
+            var request=new com.microservice.extractpdf4j.service.DocumentOcrRequest(language,dpi,pages,adaptive,autoOrientation,mrzRetry,pageRecovery,visualArtifacts,requiredKeys,uniqueKeys,format);
+            String result=pdfExtractService.extractDocument(file,request);
+            return ResponseEntity.ok().header("Cache-Control","no-store").contentType(format.equals("csv")?MediaType.parseMediaType("text/csv; charset=UTF-8"):MediaType.APPLICATION_JSON).body(result);
+        } catch (IllegalArgumentException invalid) {
+            return ResponseEntity.badRequest().header("Cache-Control","no-store").contentType(MediaType.APPLICATION_JSON).body("{\"error\":\"Invalid document OCR settings\"}");
         } catch (java.util.concurrent.RejectedExecutionException busy) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Cache-Control","no-store")
                     .body("{\"error\":\"OCR capacity reached; retry later\"}");
@@ -48,10 +61,10 @@ public class PdfExtractController {
     )
     public ResponseEntity<String> extractPdf(@RequestParam("file") MultipartFile file) {
         
-        LOGGER.info("Received a file upload request: {}", file.getOriginalFilename());
+        LOGGER.info("Received a file upload request");
 
         if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body("Please select a file to upload.");
+            return ResponseEntity.badRequest().header("Cache-Control","no-store").body("Please select a file to upload.");
         }
 
         try {
@@ -64,13 +77,14 @@ public class PdfExtractController {
             
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.TEXT_PLAIN);
+            headers.setCacheControl("no-store");
 
             return new ResponseEntity<>(csvResult, headers, HttpStatus.OK);
 
         } catch (Exception e) {
-            LOGGER.error("An unexpected error occurred in the controller or async task.", e);
+            LOGGER.warn("PDF extraction failed");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("An internal error occurred: " + e.getMessage());
+                    .header("Cache-Control","no-store").body("An internal error occurred during extraction.");
         }
     }
 }

@@ -83,6 +83,13 @@ class OcrAdvancedDocumentTest {
         var evidence=new OcrEvidence(page,72,"fixture",tokens,List.of(grid.box()),List.of(),layout);
         return new Page(page,new Classification(type,List.of()),"",List.of(),List.of(),evidence);
     }
+    @Test void dataOnlyContinuationPreservesFirstRowOfSecondPage(){
+        var first=tablePage(1,Type.INVOICE,List.of(List.of("Item","Qty","Amount"),List.of("Item A","2","$4.00")));
+        var second=tablePage(2,Type.UNKNOWN,List.of(List.of("Item B","3","$6.00"),List.of("Item C","1","$2.00")));
+        var sequences=new OcrDocument(List.of(first,second)).tableSequences();
+        assertEquals(1,sequences.size());assertEquals(4,sequences.get(0).rows().size());
+        assertEquals("Item B",sequences.get(0).rows().get(2).cells().get(0));
+    }
     @Test void labRecordKeepsObservedResultUnitAndReferenceRange() {
         var p=tablePage(1,Type.LAB_REPORT,List.of(List.of("Test","Result","Unit","Reference range"),List.of("Example analyte","12.3","mmol/L","2–20")));
         var record=p.records().get(0);

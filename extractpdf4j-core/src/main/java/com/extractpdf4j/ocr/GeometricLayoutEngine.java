@@ -32,7 +32,7 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
             blocks.add(new Block(Kind.TEXT,bounds(region,words),text,region,0));
         }
         // Treat tables as indivisible blocks when determining the page reading order.
-        List<Word> proxies=blocks.stream().map(b->new Word("",-1,b.box(),0,0,0,0)).toList();
+        List<Word> proxies=blocks.stream().map(b->new Word(b.text(),-1,b.box(),0,0,0,0)).toList();
         List<Integer> order=cut(IntStream.range(0,blocks.size()).boxed().toList(),proxies,height,0).stream().flatMap(List::stream).toList();
         List<Block> ordered=new ArrayList<>();
         for(int i:order) {var b=blocks.get(i);ordered.add(new Block(b.kind(),b.box(),b.text(),b.tokenIndices(),ordered.size()));}
@@ -211,7 +211,7 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         if(split!=null) {
             double x=split[0];var left=ids.stream().filter(i->words.get(i).box().x()+words.get(i).box().width()<=x).toList();
             var right=ids.stream().filter(i->words.get(i).box().x()>=x).toList();
-            if(left.size()+right.size()==ids.size()&&!left.isEmpty()&&!right.isEmpty())return concat(cut(left,words,height,depth+1),cut(right,words,height,depth+1));
+            if(left.size()+right.size()==ids.size()&&!left.isEmpty()&&!right.isEmpty())return OcrTextOrder.rtl(ids.stream().map(i->words.get(i).text()).collect(Collectors.joining(" ")))?concat(cut(right,words,height,depth+1),cut(left,words,height,depth+1)):concat(cut(left,words,height,depth+1),cut(right,words,height,depth+1));
         }
         split=findGap(ids,words,false,height*1.4);
         if(split!=null) {
@@ -228,7 +228,7 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
     }
     private static List<List<Integer>> concat(List<List<Integer>> a,List<List<Integer>> b){List<List<Integer>> out=new ArrayList<>(a);out.addAll(b);return out;}
     private static String multiline(List<Integer> ids,List<Word> words){return lines(ids,words).stream().map(l->text(l,words)).collect(Collectors.joining("\n"));}
-    private static String text(List<Integer> ids,List<Word> words){return ids.stream().map(i->words.get(i).text()).collect(Collectors.joining(" "));}
+    private static String text(List<Integer> ids,List<Word> words){return OcrTextOrder.logical(ids,words).stream().map(i->words.get(i).text()).collect(Collectors.joining(" "));}
     private static Box bounds(List<Integer> ids,List<Word> words) {
         if(ids.isEmpty())return new Box(0,0,0,0);
         double x=Double.POSITIVE_INFINITY,y=x,right=-x,bottom=-x;

@@ -152,6 +152,12 @@ public class Main implements Runnable {
     private boolean autoOrientation;
     @Option(names="--ocr-mrz-retry",description="OCR: attempt a dedicated printed MRZ crop when primary identity-document recognition is incomplete")
     private boolean mrzRetry;
+    @Option(names="--ocr-calibration-profile",description="OCR: independently fitted field confidence profile CSV; does not change observed values")
+    private String calibrationProfile;
+    @Option(names="--ocr-no-recovery",description="OCR: disable adaptive low-quality page recovery")
+    private boolean noRecovery;
+    @Option(names="--ocr-neural-recovery",description="OCR: allow provisioned local PaddleOCR for weak-page recovery")
+    private boolean neuralRecovery;
     @Option(names="--ocr-no-artifacts",description="OCR: skip local barcode and checkbox candidate detection")
     private boolean noArtifacts;
     @Option(names="--document-fields",description="OCR: export semantic fields/records/artifacts as a long-form CSV or XLSX instead of detected tables")
@@ -314,10 +320,11 @@ public class Main implements Runnable {
             if(parser instanceof IntelligentOcrParser ocr)ocr.language(ocrLanguage);
             else throw new CommandLine.ParameterException(spec.commandLine(), "--ocr-language requires OCR mode; legacy modes accept tess.lang");
         }
-        if(adaptivePreparation||autoOrientation||mrzRetry||noArtifacts||documentFields||searchablePdf!=null||ocrFont!=null||requireFields!=null||uniqueFields!=null) {
+        if(calibrationProfile!=null||adaptivePreparation||autoOrientation||mrzRetry||noArtifacts||noRecovery||neuralRecovery||documentFields||searchablePdf!=null||ocrFont!=null||requireFields!=null||uniqueFields!=null) {
             if(!(parser instanceof IntelligentOcrParser intelligent))
                 throw new CommandLine.ParameterException(spec.commandLine(),"Document OCR options require --mode OCR");
-            intelligent.adaptivePreparation(adaptivePreparation,autoOrientation).visualArtifacts(!noArtifacts).dedicatedMrzRetry(mrzRetry);
+            intelligent.adaptivePreparation(adaptivePreparation,autoOrientation).visualArtifacts(!noArtifacts).dedicatedMrzRetry(mrzRetry).pageRecovery(!noRecovery);
+            if(neuralRecovery)intelligent.neuralRecovery(new com.extractpdf4j.ocr.PaddleOcrEngine(true));
             intelligent.fieldSchema(new com.extractpdf4j.ocr.OcrFieldSchema(new java.util.LinkedHashSet<>(parseHeaders(requireFields)),new java.util.LinkedHashSet<>(parseHeaders(uniqueFields))));
             if(documentFields&&(format==null||!(outputFormat==ExportFormat.CSV||outputFormat==ExportFormat.XLSX)))
                 throw new CommandLine.ParameterException(spec.commandLine(),"--document-fields requires --format csv or xlsx");
@@ -353,10 +360,13 @@ public class Main implements Runnable {
                     System.err.println("Searchable PDF: overlaid "+result.overlaidPages().size()+" pages; skipped "+result.pagesWithExistingText().size()+" with existing text.");
                 }catch(IOException e){throw new CommandLine.ExecutionException(spec.commandLine(),"Could not write searchable PDF",e);}
             }
-            if(documentFields)tables=List.of(com.extractpdf4j.ocr.OcrDocumentExports.semanticTable(intelligent.document()));
+            if(documentFields)tables=List.of(outputFormat==ExportFormat.CSV?com.extractpdf4j.ocr.OcrDocumentExports.spreadsheetSafeTable(intelligent.document()):com.extractpdf4j.ocr.OcrDocumentExports.semanticTable(intelligent.document()));
         }
         if (parser instanceof IntelligentOcrParser intelligent && format == null) {
-            String documentJson=OcrDocumentJson.export(intelligent.document());
+            com.extractpdf4j.ocr.OcrConfidenceProfile profile=null;
+            if(calibrationProfile!=null)try{profile=com.extractpdf4j.ocr.OcrConfidenceProfile.load(java.nio.file.Path.of(calibrationProfile));}
+            catch(java.io.IOException e){throw new CommandLine.ExecutionException(spec.commandLine(),"Could not load calibration profile",e);}
+            String documentJson=OcrDocumentJson.export(intelligent.document(),profile);
             try {
                 if(out==null)System.out.println(documentJson);
                 else Files.writeString(java.nio.file.Path.of(out),documentJson,StandardCharsets.UTF_8);
@@ -393,6 +403,7 @@ public class Main implements Runnable {
         if(mode!=Mode.OCR)return;
         List<java.nio.file.Path> seen=new ArrayList<>();
         seen.add(java.nio.file.Path.of(pdf).toAbsolutePath().normalize());
+        if(calibrationProfile!=null)seen.add(java.nio.file.Path.of(calibrationProfile).toAbsolutePath().normalize());
         for(String path:new String[]{out,ocrEvidencePath,searchablePdf})if(path!=null) {
             var target=java.nio.file.Path.of(path).toAbsolutePath().normalize();
             for(var prior:seen) {

@@ -86,6 +86,13 @@ public final class OcrAdaptivePreparation {
         return List.copyOf(corners);
     }
     static OptionalInt orientation(BufferedImage source) {
+        String text=probe(source).orElse("");
+        var rotate=Pattern.compile("(?m)^Rotate:\\s*(0|90|180|270)\\s*$").matcher(text);
+        var confidence=Pattern.compile("(?m)^Orientation confidence:\\s*([0-9]+(?:\\.[0-9]+)?)\\s*$").matcher(text);
+        if(!rotate.find()||!confidence.find()||Double.parseDouble(confidence.group(1))<10)return OptionalInt.empty();
+        return OptionalInt.of(Integer.parseInt(rotate.group(1))/90);
+    }
+    static Optional<String> probe(BufferedImage source) {
         java.nio.file.Path input=null,out=null;Process process=null;
         try {
             input=Files.createTempFile("epdf-osd-",".png");out=Files.createTempFile("epdf-osd-",".txt");
@@ -93,17 +100,13 @@ public final class OcrAdaptivePreparation {
             int w=Math.max(1,(int)(source.getWidth()*factor)),h=Math.max(1,(int)(source.getHeight()*factor));
             BufferedImage small=new BufferedImage(w,h,BufferedImage.TYPE_BYTE_GRAY);
             var g=small.createGraphics();g.drawImage(source,0,0,w,h,null);g.dispose();
-            try {if(!ImageIO.write(small,"png",input.toFile()))return OptionalInt.empty();}finally{small.flush();}
+            try {if(!ImageIO.write(small,"png",input.toFile()))return Optional.empty();}finally{small.flush();}
             process=new ProcessBuilder(System.getProperty("tesseract.bin","tesseract"),input.toString(),"stdout","--psm","0","-l","osd")
                     .redirectOutput(out.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
-            if(!process.waitFor(8,TimeUnit.SECONDS)||process.exitValue()!=0||Files.size(out)>8192)return OptionalInt.empty();
-            String text=Files.readString(out);
-            var rotate=Pattern.compile("(?m)^Rotate:\\s*(0|90|180|270)\\s*$").matcher(text);
-            var confidence=Pattern.compile("(?m)^Orientation confidence:\\s*([0-9]+(?:\\.[0-9]+)?)\\s*$").matcher(text);
-            if(!rotate.find()||!confidence.find()||Double.parseDouble(confidence.group(1))<10)return OptionalInt.empty();
-            return OptionalInt.of(Integer.parseInt(rotate.group(1))/90);
-        }catch(IOException|NumberFormatException e){return OptionalInt.empty();}
-        catch(InterruptedException e){Thread.currentThread().interrupt();return OptionalInt.empty();}
+            if(!process.waitFor(8,TimeUnit.SECONDS)||process.exitValue()!=0||Files.size(out)>8192)return Optional.empty();
+            return Optional.of(Files.readString(out));
+        }catch(IOException|NumberFormatException e){return Optional.empty();}
+        catch(InterruptedException e){Thread.currentThread().interrupt();return Optional.empty();}
         finally {
             if(process!=null&&process.isAlive()){process.descendants().forEach(ProcessHandle::destroyForcibly);process.destroyForcibly();}
             try{if(input!=null)Files.deleteIfExists(input);}catch(IOException ignored){}

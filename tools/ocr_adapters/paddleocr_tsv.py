@@ -38,14 +38,26 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--image", required=True)
     p.add_argument("--language", default="en")
+    p.add_argument("--det-model-dir")
+    p.add_argument("--rec-model-dir")
     a = p.parse_args()
+    if bool(a.det_model_dir) != bool(a.rec_model_dir):
+        p.error("Both provisioned model directories are required")
+    model_options = {}
+    if a.det_model_dir:
+        from pathlib import Path
+        import os
+        if not Path(a.det_model_dir).is_dir() or not Path(a.rec_model_dir).is_dir():
+            p.error("Provisioned local model directories do not exist")
+        os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
+        model_options = {"text_detection_model_dir": a.det_model_dir, "text_recognition_model_dir": a.rec_model_dir}
     with contextlib.redirect_stdout(sys.stderr):
         from paddleocr import PaddleOCR
         engine = PaddleOCR(ocr_version="PP-OCRv5", lang="en" if a.language == "eng" else a.language,
                            device="cpu", cpu_threads=1, enable_mkldnn=False,
                            text_det_limit_side_len=960, text_det_limit_type="max",
                            use_doc_orientation_classify=False, use_doc_unwarping=False,
-                           use_textline_orientation=False, return_word_box=True, text_rec_score_thresh=0.0)
+                           use_textline_orientation=False, return_word_box=True, text_rec_score_thresh=0.0, **model_options)
         results = list(engine.predict(a.image))
     print("level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\tconfidence_scope\tgranularity")
     line_offset = 0

@@ -24,7 +24,8 @@ public final class IntelligentOcrParser extends BaseParser {
     private int maxPages=200;
     private int maxDocumentTokens=100_000;
     private boolean visualArtifacts=true;
-    private boolean autoBoundary=false,autoOrientation=false,mrzRetry=false;
+    private boolean autoBoundary=false,autoOrientation=false,mrzRetry=false,pageRecovery=true;
+    private OcrEngine neuralRecovery;
     private long maxDocumentPixels=1_000_000_000L;
     private java.time.Duration timeBudget=java.time.Duration.ofMinutes(10);
     private OcrEngine engine;
@@ -60,6 +61,8 @@ public final class IntelligentOcrParser extends BaseParser {
         if(value<1)throw new IllegalArgumentException("Invalid document token budget");
         maxDocumentTokens=value;return this;
     }
+    public IntelligentOcrParser pageRecovery(boolean enabled){pageRecovery=enabled;return this;}
+    public IntelligentOcrParser neuralRecovery(OcrEngine provider){if(!provider.supportedContent().contains(OcrEngine.Content.MIXED))throw new IllegalArgumentException("Neural recovery provider must support mixed content");neuralRecovery=provider;return this;}
     public IntelligentOcrParser dedicatedMrzRetry(boolean enabled){mrzRetry=enabled;return this;}
     public IntelligentOcrParser adaptivePreparation(boolean boundary,boolean orientation){autoBoundary=boundary;autoOrientation=orientation;return this;}
     public IntelligentOcrParser maxDocumentPixels(long value){if(value<1)throw new IllegalArgumentException("Invalid document pixel budget");maxDocumentPixels=value;return this;}
@@ -126,8 +129,8 @@ public final class IntelligentOcrParser extends BaseParser {
             BufferedImage image=renderer.renderImageWithDPI(page-1,renderDpi,ImageType.GRAY);
             try {
                 var result=recognizePage(image,page,renderDpi,started);
-                if(result.evidence().fields().size()>maxDocumentTokens-tokenCount)throw new IOException("OCR document token budget exceeded");
-                tokenCount+=result.evidence().fields().size();
+                if(result.observationCount()>maxDocumentTokens-tokenCount)throw new IOException("OCR document token budget exceeded");
+                tokenCount+=result.observationCount();
                 consumer.accept(result);
             } finally {image.flush();}
         }
@@ -139,7 +142,7 @@ public final class IntelligentOcrParser extends BaseParser {
         if((long)image.getWidth()*image.getHeight()>maxDocumentPixels)throw new IOException("OCR document pixel budget exceeded");
         if(selectedPages(1).isEmpty())return lastDocument;
         var result=recognizePage(image,1,sourceDpi,System.nanoTime());
-        if(result.evidence().fields().size()>maxDocumentTokens)throw new IOException("OCR document token budget exceeded");
+        if(result.observationCount()>maxDocumentTokens)throw new IOException("OCR document token budget exceeded");
         lastDocument=new OcrDocument(List.of(result),fieldSchema.validate(List.of(result)));
         return lastDocument;
     }
@@ -148,10 +151,22 @@ public final class IntelligentOcrParser extends BaseParser {
         var decision=OcrAdaptivePreparation.propose(image,imageOptions,autoBoundary,autoOrientation);
         checkDeadline(started);
         var provider=engine==null?OcrEngines.forContent(options.content()):engine;
+        String pageLanguage=language;
+        var preparationNotes=new ArrayList<>(decision.transformations());
+        if(language.equalsIgnoreCase("auto")) {
+            if(!provider.id().equals("tesseract"))throw new IOException("Automatic script routing requires the Tesseract printed provider; configure neural model language explicitly");
+            var routing=OcrScriptRouting.route(image);pageLanguage=routing.language();preparationNotes.add(routing.note());checkDeadline(started);
+        }
+        final String selectedLanguage=pageLanguage;
         var pipeline=new OcrPipeline(provider,retries,options,layoutEngine,decision.options(),validators,false);
-        var evidence=pipeline.recognize(image,pageNumber,dpi,language,psm).evidence();
+        var evidence=pipeline.recognize(image,pageNumber,dpi,selectedLanguage,psm).evidence();
         checkDeadline(started);
-        var page=analyzer.analyze(evidence).withPreparation(decision.transformations());
+        var page=analyzer.analyze(evidence).withPreparation(preparationNotes);
+        if(pageRecovery) {
+            var recovered=OcrPageRecovery.recover(image,dpi,page,provider,neuralRecovery,options,decision.options(),layoutEngine,validators,analyzer,selectedLanguage,psm,()->checkDeadline(started));
+            var notes=new ArrayList<>(preparationNotes);notes.addAll(recovered.notes());
+            page=recovered.page().withRecovery(recovered.attempts()).withPreparation(notes);
+        }
         if(visualArtifacts)page=page.withArtifacts(OcrVisualArtifacts.detect(image,dpi,page.evidence()));
         if(mrzRetry) {
             checkDeadline(started);
