@@ -43,3 +43,13 @@ not establish recognition quality on degraded scans, clinical handwriting
 or passports. No private passport was used or committed.
 
 Reproduce: `python benchmarks/ocr/smoke_unified_document.py -- java -jar path/to/cli.jar`.
+
+
+## Enterprise release gate update
+
+See ../enterprise/README.md for observed local security/load results and
+the restricted-container acceptance workflow. The source now contains the
+strict paired release comparison, input/export integrity checks and a unified
+CLI benchmark runner. All independent corpus and actual ABBYY comparison
+gates remain open. A successful text comparison would not establish semantic,
+layout, handwriting or enterprise product parity.

@@ -1,0 +1,8 @@
+.git
+**/target
+**/__pycache__
+**/node_modules
+*.log
+benchmarks/ocr/cases
+benchmarks/ocr/layout-cases
+site

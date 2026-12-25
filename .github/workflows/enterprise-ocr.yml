@@ -1,0 +1,117 @@
+name: Enterprise OCR acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'docker-compose.yml'
+      - 'pom.xml'
+      - 'extractpdf4j-*/**'
+      - 'benchmarks/enterprise/**'
+      - '.github/workflows/enterprise-ocr.yml'
+  workflow_dispatch:
+    inputs:
+      soak_seconds:
+        description: Sustained loopback workload duration (120–3600 seconds)
+        type: number
+        default: 900
+permissions:
+  contents: read
+concurrency:
+  group: enterprise-ocr-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  container-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      EXTRACTPDF4J_TEST_API_KEY: fixture-ci-key-not-a-secret
+      SOAK_SECONDS: ${{ inputs.soak_seconds || 120 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build OCR service image from this commit
+        run: docker build --pull --tag extractpdf4j:acceptance .
+      - name: Start restricted one-GiB container
+        run: |
+          mkdir -p acceptance
+          docker run -d --name extractpdf4j-acceptance \
+            -p 127.0.0.1:18880:8080 --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --memory 1g --cpus 2 --pids-limit 128 \
+            -e EXTRACTPDF4J_SERVICE_API_KEY="$EXTRACTPDF4J_TEST_API_KEY" \
+            extractpdf4j:acceptance
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:18880/healthz; then exit 0; fi
+            sleep 2
+          done
+          docker logs extractpdf4j-acceptance
+          exit 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test-only dependencies
+        run: |
+          python -m pip install Pillow pypdf psutil
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+      - name: Validate non-root execution and installed OCR
+        run: |
+          test "$(docker exec extractpdf4j-acceptance id -u)" = 10001
+          docker exec extractpdf4j-acceptance tesseract --version
+          docker exec extractpdf4j-acceptance tesseract --list-langs | grep -x eng
+          docker exec extractpdf4j-acceptance tesseract --list-langs | grep -x osd
+          docker inspect --format '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' extractpdf4j-acceptance | tee acceptance/runtime-limits.txt
+      - name: Security integration checks
+        run: |
+          set -o pipefail
+          python benchmarks/enterprise/security_probe.py http://127.0.0.1:18880 --expect-api-key | tee acceptance/security.txt
+      - name: Sustained OCR workload and container resource profile
+        run: |
+          set -euo pipefail
+          [[ "$SOAK_SECONDS" =~ ^[0-9]+$ ]] && ((SOAK_SECONDS >= 120 && SOAK_SECONDS <= 3600))
+          docker stats --format '{{json .}}' extractpdf4j-acceptance > acceptance/container-stats.jsonl &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          python benchmarks/enterprise/load_profile.py http://127.0.0.1:18880 --seconds "$SOAK_SECONDS" --clients 3 --output acceptance/load.json
+          test "$(docker inspect --format '{{.State.OOMKilled}}' extractpdf4j-acceptance)" = false
+          curl --fail --silent http://127.0.0.1:18880/healthz
+      - name: Verify temporary OCR files are removed
+        run: |
+          docker exec extractpdf4j-acceptance sh -c 'test -z "$(find /tmp -type d -name "ocr-adapter-*" -print -quit)"'
+      - name: Save image without exposing Docker socket to scanner
+        run: docker save extractpdf4j:acceptance -o "$RUNNER_TEMP/extractpdf4j-image.tar"
+      - name: Scan image and generate SBOM
+        env:
+          TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          docker run --rm -v "$RUNNER_TEMP/extractpdf4j-image.tar:/image.tar:ro" \
+            -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" -v "$PWD/acceptance:/out" \
+            "$TRIVY_IMAGE" image --input /image.tar --scanners vuln --format json --output /out/vulnerabilities.json
+          docker run --rm -v "$RUNNER_TEMP/extractpdf4j-image.tar:/image.tar:ro" \
+            -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" -v "$PWD/acceptance:/out" \
+            "$TRIVY_IMAGE" image --input /image.tar --format cyclonedx --output /out/sbom.cdx.json
+          python - <<'PY'
+          import json
+          report = json.load(open("acceptance/vulnerabilities.json"))
+          findings = [v for r in report.get("Results", []) for v in r.get("Vulnerabilities", [])]
+          severe = [v for v in findings if v.get("Severity") in {"HIGH", "CRITICAL"}]
+          fixable = [v for v in severe if v.get("FixedVersion")]
+          print(f"Total findings: {len(findings)}, high/critical: {len(severe)}, fixable high/critical: {len(fixable)}")
+          if fixable:
+              for v in fixable: print(v.get("VulnerabilityID"), v.get("PkgName"), v.get("InstalledVersion"), v.get("FixedVersion"))
+              raise SystemExit("Fixable high/critical findings require remediation")
+          PY
+      - name: Collect container logs and terminate
+        if: always()
+        run: |
+          mkdir -p acceptance
+          docker logs extractpdf4j-acceptance > acceptance/container.log 2>&1 || true
+          docker rm -f extractpdf4j-acceptance || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enterprise-ocr-acceptance
+          path: acceptance/
+          retention-days: 14

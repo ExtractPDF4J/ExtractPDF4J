@@ -77,18 +77,25 @@ The source service adds `POST /api/extract/document` with multipart `file`
 | neuralRecovery | false; true requires operator-provisioned local models |
 
 The existing `POST /api/extract` CSV shape is unchanged. The document endpoint
-has two concurrent slots, a 20 MiB upload/50-page limit, document pixel/token
-budgets, a cooperative two-minute deadline, no-store response headers and
-generic error messages. Server-managed provider/model configuration remains
-separate from client parameters. Binary exports have a 32 MiB output ceiling.
+defaults to two shared concurrent slots (one in Docker), admits before multipart
+parsing, and limits uploads to 20 MiB (21 MiB request), 20 pages, 12 million
+rendered pixels per page, 72 million document pixels and 40,000 tokens.
+A cooperative two-minute deadline, no-store/nosniff response headers and
+generic errors are provided. Optional operator-configured API-key admission
+uses EXTRACTPDF4J_SERVICE_API_KEY; supply X-API-Key when enabled. Server-managed provider/model configuration remains
+separate from client parameters. Exports have a 16 MiB output ceiling. The REST searchable PDF is a new
+rasterized copy of selected pages with an OCR text layer; it does not retain
+source PDF scripts, actions, interactive forms, attachments or metadata.
+The local Java/CLI searchable-copy behavior is unchanged.
 Set JVM property `extractpdf4j.service.neural.enabled=true` only after local
 model directories and adapter are provisioned; explicit model language is
 required for neural requests. Configure `extractpdf4j.service.unicodeFont` to a
 server-managed font supporting the requested script for searchable PDFs.
 The Dockerfile installs English Tesseract, OSD and DejaVu fonts in a non-root
 runtime; additional language packs and neural models are operator-managed.
-This is not yet a production deployment of
-the separately maintained web demo.
+See [enterprise acceptance](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/benchmarks/enterprise)
+for test procedures, evidence and the release gates. This does not certify
+production deployment or independent security review.
 
 ```sh
 curl -F file=@receipt.png -F dpi=150 -F language=eng -F requiredKeys=total \

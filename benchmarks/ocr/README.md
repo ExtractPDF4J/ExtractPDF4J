@@ -98,3 +98,29 @@ Regenerate fixtures only intentionally with Pillow installed:
 the accompanying image-only PDFs are convenient for manual inspection. Never change
 hashes or answers to make an engine pass. To test the harness:
 `python3 -m unittest discover -s benchmarks/ocr -v`.
+
+
+## Release comparison (independent inputs and actual ABBYY output)
+
+```sh
+python benchmarks/ocr/run_unified.py heldout/manifest.json --version <commit> --output extractpdf4j.json --command java -jar path/to/cli.jar
+python benchmarks/ocr/import_abbyy_verified.py heldout/manifest.json abbyy-run.json exports --output abbyy.json
+python benchmarks/ocr/release_compare.py heldout/manifest.json --extractpdf4j extractpdf4j.json --abbyy abbyy.json --output comparison.json
+```
+
+Use a frozen, rights-cleared manifest with independent human-verification,
+a holdout split, domain, source_family, language, rights_basis, content and
+quality metadata. Minimum coverage is 70 pages across seven document domains,
+15 source families, 10 handwritten and 10 mixed pages, 15 degraded/photo
+pages and three languages. This is an explicit minimum chosen for the release,
+not a statistically established universal sampling standard.
+
+The ABBYY runner is intentionally an importer: a person with authorized access
+to the actual product must run the exact inputs, export UTF-8 text, and record
+product/version/operator/settings/hardware/license_basis plus per-export id,
+text_file, actual_input_sha256, export_sha256 and optional runtime_seconds.
+Hashes prove file integrity, not independent authorship. Keep source documents
+and exports local. Missing or mismatched inputs block comparison. The report
+uses CER/WER, coverage and paired document bootstrap CER difference by domain;
+text-only exports do not prove semantic or layout parity. No representative
+independent corpus and licensed ABBYY outputs are currently bundled.

@@ -51,14 +51,24 @@ public final class TsvCommandEngine implements OcrEngine {
         Path directory=Files.createTempDirectory("ocr-adapter-");
         Path image=directory.resolve("page.png");
         Process process=null;
+        Set<ProcessHandle> descendants=new HashSet<>();
         Thread reader=null;
         try {
             if(!ImageIO.write(request.image(),"png",image.toFile()))throw new IOException("PNG encoder unavailable");
             List<String> args = command.stream().map(s -> s.replace("{image}",image.toString())
                     .replace("{language}",request.language()).replace("{psm}",String.valueOf(request.psm()))).toList();
             var builder=new ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD);
-            if(id.equals("tesseract"))builder.environment().putIfAbsent("OMP_THREAD_LIMIT","1");
+            if(id.equals("tesseract")){
+                // Retain only runtime discovery/localization settings needed by built-in OCR,
+                // not application secrets or cloud credentials. Custom adapters remain trusted code.
+                var env=builder.environment();
+                Set<String> allowed=Set.of("PATH","SYSTEMROOT","WINDIR","SYSTEMDRIVE","TEMP","TMP","TMPDIR","LANG","LC_ALL","LC_CTYPE","TESSDATA_PREFIX","LD_LIBRARY_PATH","DYLD_LIBRARY_PATH","OMP_THREAD_LIMIT");
+                env.keySet().removeIf(k->!allowed.contains(k.toUpperCase(Locale.ROOT)));
+                env.putIfAbsent("OMP_THREAD_LIMIT","1");
+                builder.directory(directory.toFile());
+            }
             process=builder.start();
+            process.getOutputStream().close();
             final Process child=process;
             FutureTask<byte[]> output=new FutureTask<>(()->{
                 try(var in=child.getInputStream();var data=new ByteArrayOutputStream()){
@@ -72,7 +82,9 @@ public final class TsvCommandEngine implements OcrEngine {
             });
             reader=new Thread(output,"extractpdf4j-ocr-output");reader.setDaemon(true);reader.start();
             long started=System.nanoTime(),limit=timeout.toNanos();
-            while(!process.waitFor(100,TimeUnit.MILLISECONDS)){
+            while(true){
+                process.descendants().forEach(descendants::add);
+                if(process.waitFor(100,TimeUnit.MILLISECONDS))break;
                 if(output.isDone())readOutput(output);
                 if(System.nanoTime()-started>limit)throw new IOException("OCR adapter timed out: "+id);
             }
@@ -87,7 +99,8 @@ public final class TsvCommandEngine implements OcrEngine {
             Thread.currentThread().interrupt();throw new java.io.InterruptedIOException("OCR interrupted");
         } finally {
             if(process!=null){
-                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.descendants().forEach(descendants::add);
+                descendants.forEach(p->{if(p.isAlive())p.destroyForcibly();});
                 if(process.isAlive()){
                     process.destroyForcibly();
                     try{process.waitFor(2,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}

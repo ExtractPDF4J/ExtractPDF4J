@@ -55,7 +55,7 @@ public class PdfExtractController {
         } catch (IllegalArgumentException invalid) {
             return ResponseEntity.badRequest().header("Cache-Control","no-store").contentType(MediaType.APPLICATION_JSON).body("{\"error\":\"Invalid document OCR settings\"}");
         } catch (java.util.concurrent.RejectedExecutionException busy) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Cache-Control","no-store")
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Cache-Control","no-store").header("Retry-After","3")
                     .body("{\"error\":\"OCR capacity reached; retry later\"}");
         } catch (Exception e) {
             // Do not expose sensitive document content or internal file paths in the error response.
@@ -91,8 +91,10 @@ public class PdfExtractController {
             return new ResponseEntity<>(csvResult, headers, HttpStatus.OK);
 
         } catch (Exception e) {
+            Throwable cause=e instanceof java.util.concurrent.CompletionException&&e.getCause()!=null?e.getCause():e;
+            if(cause instanceof java.util.concurrent.RejectedExecutionException)return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After","3").header("Cache-Control","no-store").body("OCR capacity reached; retry later.");
             LOGGER.warn("PDF extraction failed");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                     .header("Cache-Control","no-store").body("An internal error occurred during extraction.");
         }
     }
