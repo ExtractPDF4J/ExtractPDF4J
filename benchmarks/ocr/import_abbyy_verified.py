@@ -26,6 +26,18 @@ def import_results(manifest,run,folder):
            "export_sha256":record["export_sha256"],"actual_input_sha256":record["actual_input_sha256"]}
         if case.get("pdf_sha256"):d["pdf_sha256"]=case["pdf_sha256"]
         if "runtime_seconds" in record:d["runtime_seconds"]=record["runtime_seconds"]
+        # Optional structured data must be mapped only from actual operator-exported
+        # output, with its own integrity hash and coordinate-system declaration.
+        if record.get("structured_file"):
+            structured_path=(folder/record["structured_file"]).resolve()
+            if not structured_path.is_relative_to(folder.resolve()) or not structured_path.is_file():
+                raise ValueError("Structured export outside supplied folder")
+            if sha256(structured_path)!=record.get("structured_sha256"):
+                raise ValueError("Structured export hash differs: "+case_id)
+            structured=json.loads(structured_path.read_text(encoding="utf-8-sig"))
+            if set(structured)-{"fields","layout"}:raise ValueError("Unexpected structured export keys")
+            d.update(structured)
+            d["structured_sha256"]=record["structured_sha256"]
         docs[case_id]=d
     if not docs:raise ValueError("No independent ABBYY exports supplied")
     return {"engine":"abbyy","version":run["product"]+" "+run["version"],"settings":run["settings"],"hardware":run["hardware"],

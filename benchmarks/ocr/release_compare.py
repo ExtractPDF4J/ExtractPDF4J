@@ -43,9 +43,35 @@ def paired_delta(cases,left,right,samples=2000):
     draws.sort()
     return {"cer_delta_extractpdf4j_minus_abbyy":delta,"bootstrap_document_ci95":[draws[int(samples*.025)],draws[min(samples-1,int(samples*.975))]]}
 
+def distinguish_measured_structures(cases, engines, metrics):
+    """Absent competitor export is not an OCR failure. Explicit empty observations are."""
+    layout_cases=[c for c in cases if "layout" in c]
+    field_cases=[c for c in cases if c.get("rows")]
+    for engine, payload in engines.items():
+        report=metrics[engine]
+        if not payload or report.get("status")!="measured":continue
+        docs=payload.get("documents",{})
+        layout_exports=sum("layout" in docs.get(c["id"],{}) for c in layout_cases)
+        field_exports=sum("fields" in docs.get(c["id"],{}) for c in field_cases)
+        report["structured_coverage"]={
+            "layout_cases":len(layout_cases),"actual_layout_exports":layout_exports,
+            "field_cases":len(field_cases),"actual_field_exports":field_exports}
+        if layout_cases and layout_exports!=len(layout_cases):
+            report["layout"]=None
+            report["layout_status"]="not-measured: structured exports incomplete"
+        elif layout_cases:report["layout_status"]="measured"
+        if field_cases and field_exports!=len(field_cases):
+            for key in ("field_exact_accuracy","row_exact_accuracy","accepted_field_accuracy","accepted_field_coverage"):
+                report[key]=None
+            report["field_status"]="not-measured: structured exports incomplete"
+        elif field_cases:report["field_status"]="measured"
+
 def compare(manifest,engines):
     report=evaluate(manifest,engines,include_content=True)
     gaps=corpus_gaps(manifest);cases=manifest["cases"]
+    distinguish_measured_structures(cases,engines,report["engines"])
+    for content, metrics in report["by_content"].items():
+        distinguish_measured_structures([c for c in cases if c.get("content","unspecified")==content],engines,metrics)
     for name in ("extractpdf4j","abbyy"):
         e=engines.get(name)
         if not e or set(e.get("documents",{}))!={c["id"] for c in cases}:

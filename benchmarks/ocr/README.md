@@ -124,3 +124,27 @@ and exports local. Missing or mismatched inputs block comparison. The report
 uses CER/WER, coverage and paired document bootstrap CER difference by domain;
 text-only exports do not prove semantic or layout parity. No representative
 independent corpus and licensed ABBYY outputs are currently bundled.
+
+For labelled layouts the unified runner retains the actual evidence blocks,
+table cell text and spans, scaling rendered-page points to source-image pixels
+only when the manifest declares that coordinate system. A one-page layout is
+evaluated per case (optional layout_page selects the evidence page). To
+include genuine ABBYY semantic/layout output, an operator may map actual
+exported geometry and fields into the common metric schema (fields/layout),
+record structured_file and structured_sha256 alongside the original text export,
+and retain the raw original exports. Never copy ground truth into predictions.
+Missing predictions count against coverage; a text-only comparison remains
+text-only, regardless of a product's advertised feature set.
+
+### Observed development result (26 December 2026)
+
+The unified CLI processed all three synthetic layout inputs with local
+Tesseract at 150 DPI. Default processing and opt-in adaptive + dewarp gave
+the same result: CER 18.29%, WER 33.98%, table detection recall 50% (one of
+two), table precision 100%, 22/44 cell text and span recall, exact table
+accuracy 50%, mean matched-cell box IoU 0.9922, and reading-order block and
+pair recall 100% on the annotated fixture geometry. The perspective/shadow
+table remained undetected. These synthetic results highlight a remaining
+layout/recognition robustness gap, not a representative or independent
+estimate. The separate three simple printed synthetic scans measured CER
+0.165% and WER 1.75%. Do not combine or generalize these small datasets.
