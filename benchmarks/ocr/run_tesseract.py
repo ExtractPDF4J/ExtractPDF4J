@@ -22,6 +22,8 @@ result = {"engine": "tesseract", "version": version,
           "hardware": {"platform": platform.platform(), "machine": platform.machine(), "logical_cpus": os.cpu_count(), "omp_thread_limit": os.environ.get("OMP_THREAD_LIMIT")},
           "documents": {}}
 for case in manifest["cases"]:
+    if case.get("input_kind", "image") != "image":
+        raise ValueError("This runner accepts frozen image inputs only; use a matching PDF-capable runner for image-pdf cases")
     start = time.monotonic()
     process = subprocess.run(["tesseract", str(a.manifest.parent / case["image"]), "stdout", "-l", a.language,
                               "--psm", "6", "--oem", "1"], capture_output=True, text=True, timeout=60, check=True)

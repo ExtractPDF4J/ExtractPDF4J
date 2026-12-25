@@ -1,0 +1,737 @@
+{
+  "dataset": "synthetic-layout-smoke-v1",
+  "cases": [
+    {
+      "id": "ruled-clean",
+      "image": "layout-cases/ruled-clean.png",
+      "pdf": "layout-cases/ruled-clean.pdf",
+      "dpi": 150,
+      "sha256": "b30bae9a20da5ddb31cd449c272fc79086b370e057df765711e0ca271e613c95",
+      "pdf_sha256": "c7de97465e72a4f181eec07cdf5ed2e85a82fe872b32d52513050cb016b4e92e",
+      "input_kind": "image-pdf",
+      "mode": "full-page",
+      "content": "printed",
+      "text": "EXTRACTION QUALITY TEST\nOriginal fictional test data\nItem\tDescription\tQty\tAmount\nTea\tGreen leaf\t2\t12.50\nCoffee\tRoasted beans\nSingle origin\t1\t4.00\nMilk\t\t3\t6.00\nTotal\t\t\t22.50\nField Value\nColor Blue",
+      "layout": {
+        "coordinateSystem": "source-image pixels",
+        "tables": [
+          {
+            "box": [
+              80,
+              200,
+              1040,
+              510
+            ],
+            "rows": 5,
+            "columns": 4,
+            "cells": [
+              {
+                "row": 0,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Item",
+                "box": [
+                  80,
+                  200,
+                  160,
+                  90
+                ]
+              },
+              {
+                "row": 0,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Description",
+                "box": [
+                  240,
+                  200,
+                  540,
+                  90
+                ]
+              },
+              {
+                "row": 0,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Qty",
+                "box": [
+                  780,
+                  200,
+                  120,
+                  90
+                ]
+              },
+              {
+                "row": 0,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Amount",
+                "box": [
+                  900,
+                  200,
+                  220,
+                  90
+                ]
+              },
+              {
+                "row": 1,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Tea",
+                "box": [
+                  80,
+                  290,
+                  160,
+                  100
+                ]
+              },
+              {
+                "row": 1,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Green leaf",
+                "box": [
+                  240,
+                  290,
+                  540,
+                  100
+                ]
+              },
+              {
+                "row": 1,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "2",
+                "box": [
+                  780,
+                  290,
+                  120,
+                  100
+                ]
+              },
+              {
+                "row": 1,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "12.50",
+                "box": [
+                  900,
+                  290,
+                  220,
+                  100
+                ]
+              },
+              {
+                "row": 2,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Coffee",
+                "box": [
+                  80,
+                  390,
+                  160,
+                  120
+                ]
+              },
+              {
+                "row": 2,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Roasted beans\nSingle origin",
+                "box": [
+                  240,
+                  390,
+                  540,
+                  120
+                ]
+              },
+              {
+                "row": 2,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "1",
+                "box": [
+                  780,
+                  390,
+                  120,
+                  120
+                ]
+              },
+              {
+                "row": 2,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "4.00",
+                "box": [
+                  900,
+                  390,
+                  220,
+                  120
+                ]
+              },
+              {
+                "row": 3,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Milk",
+                "box": [
+                  80,
+                  510,
+                  160,
+                  100
+                ]
+              },
+              {
+                "row": 3,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "",
+                "box": [
+                  240,
+                  510,
+                  540,
+                  100
+                ]
+              },
+              {
+                "row": 3,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "3",
+                "box": [
+                  780,
+                  510,
+                  120,
+                  100
+                ]
+              },
+              {
+                "row": 3,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "6.00",
+                "box": [
+                  900,
+                  510,
+                  220,
+                  100
+                ]
+              },
+              {
+                "row": 4,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 3,
+                "text": "Total",
+                "box": [
+                  80,
+                  610,
+                  820,
+                  100
+                ]
+              },
+              {
+                "row": 4,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "22.50",
+                "box": [
+                  900,
+                  610,
+                  220,
+                  100
+                ]
+              }
+            ]
+          },
+          {
+            "box": [
+              80,
+              790,
+              440,
+              140
+            ],
+            "rows": 2,
+            "columns": 2,
+            "cells": [
+              {
+                "row": 0,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Field",
+                "box": [
+                  80,
+                  790,
+                  220,
+                  70
+                ]
+              },
+              {
+                "row": 0,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Value",
+                "box": [
+                  300,
+                  790,
+                  220,
+                  70
+                ]
+              },
+              {
+                "row": 1,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Color",
+                "box": [
+                  80,
+                  860,
+                  220,
+                  70
+                ]
+              },
+              {
+                "row": 1,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Blue",
+                "box": [
+                  300,
+                  860,
+                  220,
+                  70
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "unreviewed",
+        "reviewer": null
+      },
+      "note": "Original synthetic regression fixture; independently review before accuracy claims."
+    },
+    {
+      "id": "ruled-perspective-shadow",
+      "image": "layout-cases/ruled-perspective-shadow.png",
+      "pdf": "layout-cases/ruled-perspective-shadow.pdf",
+      "dpi": 150,
+      "sha256": "7c6408bb91a562c54778302d41b45adcfa3f7a4344db6d6aa1a8acee01c98aa4",
+      "pdf_sha256": "22a922127914b25685f65fd27f69e3af04e0092670934cb30c14ffa34e31f442",
+      "input_kind": "image-pdf",
+      "mode": "full-page",
+      "content": "printed",
+      "text": "EXTRACTION QUALITY TEST\nOriginal fictional test data\nItem\tDescription\tQty\tAmount\nTea\tGreen leaf\t2\t12.50\nCoffee\tRoasted beans\nSingle origin\t1\t4.00\nMilk\t\t3\t6.00\nTotal\t\t\t22.50\nField Value\nColor Blue",
+      "layout": {
+        "coordinateSystem": "source-image pixels",
+        "tables": [
+          {
+            "box": [
+              160.13782952223613,
+              275.69549270623907,
+              1016.4327217974494,
+              530.9551352274866
+            ],
+            "rows": 5,
+            "columns": 4,
+            "cells": [
+              {
+                "row": 0,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Item",
+                "box": [
+                  181.80228195643332,
+                  298.94458782976216,
+                  141.6024745868449,
+                  87.08813317585884
+                ]
+              },
+              {
+                "row": 0,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Description",
+                "box": [
+                  318.4192271673496,
+                  285.2723041976768,
+                  506.71364693928194,
+                  98.56523440115217
+                ]
+              },
+              {
+                "row": 0,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Qty",
+                "box": [
+                  818.9731076587816,
+                  281.9847056397953,
+                  126.80388707441045,
+                  93.80985505164563
+                ]
+              },
+              {
+                "row": 0,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Amount",
+                "box": [
+                  939.3192732253268,
+                  275.69549270623907,
+                  237.25127809435878,
+                  98.16532700622821
+                ]
+              },
+              {
+                "row": 1,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Tea",
+                "box": [
+                  176.61567551851297,
+                  383.837538598829,
+                  141.80355164883665,
+                  94.51129250593152
+                ]
+              },
+              {
+                "row": 1,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Green leaf",
+                "box": [
+                  312.89819305864506,
+                  375.79456069144095,
+                  506.07491460013654,
+                  102.05443415265182
+                ]
+              },
+              {
+                "row": 1,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "2",
+                "box": [
+                  812.1532115671437,
+                  373.8608197124673,
+                  127.16606165818314,
+                  102.15708361618272
+                ]
+              },
+              {
+                "row": 1,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "12.50",
+                "box": [
+                  932.1698693736301,
+                  370.1618222686601,
+                  237.35611904418613,
+                  105.41590224220306
+                ]
+              },
+              {
+                "row": 2,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Coffee",
+                "box": [
+                  170.41526114088606,
+                  477.8489948440928,
+                  142.482931917759,
+                  112.37975614758363
+                ]
+              },
+              {
+                "row": 2,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Roasted beans\nSingle origin",
+                "box": [
+                  306.2984392456626,
+                  476.01790332865,
+                  505.85477232148105,
+                  119.77491444981337
+                ]
+              },
+              {
+                "row": 2,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "1",
+                "box": [
+                  804.0028900009455,
+                  475.57772451086316,
+                  128.16697937268464,
+                  121.55241813559132
+                ]
+              },
+              {
+                "row": 2,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "4.00",
+                "box": [
+                  923.6262813818007,
+                  474.7357873486772,
+                  238.10139542259276,
+                  124.95203058837552
+                ]
+              },
+              {
+                "row": 3,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Milk",
+                "box": [
+                  165.26773612677684,
+                  588.7096504953306,
+                  141.03070311888578,
+                  94.80925799803492
+                ]
+              },
+              {
+                "row": 3,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "",
+                "box": [
+                  300.81976502717674,
+                  590.2287509916764,
+                  503.18312497376877,
+                  104.96802753820953
+                ]
+              },
+              {
+                "row": 3,
+                "column": 2,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "3",
+                "box": [
+                  797.2387503745521,
+                  595.7928177784634,
+                  126.38753100724864,
+                  102.21034016619444
+                ]
+              },
+              {
+                "row": 3,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "6.00",
+                "box": [
+                  916.5361922217479,
+                  597.1301426464545,
+                  235.87353560258646,
+                  106.23987171350154
+                ]
+              },
+              {
+                "row": 4,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 3,
+                "text": "Total",
+                "box": [
+                  160.13782952223613,
+                  680.3301525766718,
+                  756.3983626995118,
+                  118.16590232520889
+                ]
+              },
+              {
+                "row": 4,
+                "column": 3,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "22.50",
+                "box": [
+                  909.4728205432826,
+                  698.0031579446578,
+                  235.20509682659247,
+                  108.64746998906787
+                ]
+              }
+            ]
+          },
+          {
+            "box": [
+              148.91360771019683,
+              844.4578923190339,
+              390.47846825831994,
+              150.97134165087425
+            ],
+            "rows": 2,
+            "columns": 2,
+            "cells": [
+              {
+                "row": 0,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Field",
+                "box": [
+                  152.4758067725901,
+                  844.4578923190339,
+                  190.41515907780132,
+                  73.67894221854954
+                ]
+              },
+              {
+                "row": 0,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Value",
+                "box": [
+                  339.00153268198653,
+                  852.9931894113515,
+                  200.39054328653026,
+                  75.79008507846675
+                ]
+              },
+              {
+                "row": 1,
+                "column": 0,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Color",
+                "box": [
+                  148.91360771019683,
+                  908.0129684556078,
+                  190.0879249717897,
+                  75.10811251098733
+                ]
+              },
+              {
+                "row": 1,
+                "column": 1,
+                "rowSpan": 1,
+                "columnSpan": 1,
+                "text": "Blue",
+                "box": [
+                  335.12161649069844,
+                  918.1368345375835,
+                  200.03372979980202,
+                  77.29239943232471
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "verification": {
+        "status": "unreviewed",
+        "reviewer": null
+      },
+      "note": "Original synthetic regression fixture; independently review before accuracy claims.",
+      "document_corners": [
+        [
+          130,
+          120
+        ],
+        [
+          1280,
+          60
+        ],
+        [
+          1200,
+          1110
+        ],
+        [
+          80,
+          1030
+        ]
+      ]
+    },
+    {
+      "id": "two-column",
+      "image": "layout-cases/two-column.png",
+      "pdf": "layout-cases/two-column.pdf",
+      "dpi": 150,
+      "sha256": "3d8a65172babe5ba491260cab5a8b4f30c0d323331d6445b1bd6d7d61767ff83",
+      "pdf_sha256": "555cdceeb648917e4070207b5e71dfb9c40027304579f8b64534110eb1214410",
+      "input_kind": "image-pdf",
+      "mode": "full-page",
+      "content": "printed",
+      "text": "DOCUMENT READING ORDER VERIFICATION\nLeft column starts here.\nRead this paragraph first.\nKeep its lines together.\nThen visit the right column.\nRight column starts here.\nThis paragraph follows the left.\nGeometry determines the order.\nDo not alternate the columns.",
+      "layout": {
+        "coordinateSystem": "source-image pixels",
+        "tables": [],
+        "blocks": [
+          {
+            "box": [
+              80,
+              56,
+              657,
+              22
+            ],
+            "order": 0
+          },
+          {
+            "box": [
+              79,
+              205,
+              415,
+              173
+            ],
+            "order": 1
+          },
+          {
+            "box": [
+              699,
+              225,
+              485,
+              167
+            ],
+            "order": 2
+          }
+        ]
+      },
+      "verification": {
+        "status": "unreviewed",
+        "reviewer": null
+      },
+      "note": "Synthetic reading-order regression; not independently verified accuracy evidence."
+    }
+  ]
+}

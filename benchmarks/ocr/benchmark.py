@@ -38,6 +38,9 @@ def load_manifest(path, allow_unverified=False):
         source = (path.parent / case["image"]).resolve()
         if sha256(source) != case["sha256"]:
             raise ValueError("Input hash mismatch: " + case["id"])
+        if case.get("input_kind", "image") == "image-pdf":
+            if not case.get("pdf_sha256") or sha256(path.parent / case["pdf"]) != case["pdf_sha256"]:
+                raise ValueError("PDF input hash mismatch: " + case["id"])
         verification = case.get("verification", {})
         if verification.get("status") != "human-verified" or not verification.get("reviewer"):
             if not allow_unverified:
@@ -74,6 +77,10 @@ def evaluate(manifest, engines, include_content=True):
                     raise ValueError("Engine output is for a different scan: " + case["id"])
                 if doc.get("mode", "full-page") != case.get("mode", "full-page"):
                     raise ValueError("Cannot compare region-guided and full-page recognition")
+                if doc.get("input_kind", "image") != case.get("input_kind", "image"):
+                    raise ValueError("Different input kind: " + case["id"])
+                if case.get("pdf_sha256") and doc.get("pdf_sha256") != case["pdf_sha256"]:
+                    raise ValueError("Different source PDF: " + case["id"])
                 actual = canonical(doc.get("text", ""))
                 runtime = doc.get("runtime_seconds")
                 if runtime is not None:
@@ -98,6 +105,7 @@ def evaluate(manifest, engines, include_content=True):
                     if predicted.get("accepted") is True:
                         accepted += 1; accepted_correct += correct
                 row_exact += correct_row
+        from layout_metrics import evaluate_layout
         report["engines"][name] = {
             "status": "measured", "version": payload["version"], "settings": payload.get("settings"),
             "hardware": payload.get("hardware"), "processed": processed,
@@ -109,6 +117,7 @@ def evaluate(manifest, engines, include_content=True):
             "accepted_field_coverage": accepted / fields if fields else None,
             "runtime_seconds": total_seconds if timed == len(cases) else None,
             "timing_coverage": timed / len(cases),
+            "layout": evaluate_layout(cases,documents),
         }
     measured = [r for r in report["engines"].values() if r["status"] == "measured"]
     report["paired_comparison_complete"] = len(measured) >= 2 and all(r["coverage"] == 1 for r in measured)

@@ -1,41 +1,71 @@
 #!/usr/bin/env python3
-"""Optional local PP-OCRv5 adapter. Install PaddleOCR separately; model downloads may occur on first run."""
+"""Optional local PP-OCRv5 word-alignment adapter. Model weights must be provisioned separately."""
 import argparse
 import contextlib
 import json
+import math
 import sys
 
-p = argparse.ArgumentParser(description=__doc__)
-p.add_argument("--image", required=True)
-p.add_argument("--language", default="en")
-a = p.parse_args()
-# Keep the TSV channel clean; do not merge model logs with recognized content.
-with contextlib.redirect_stdout(sys.stderr):
-    from paddleocr import PaddleOCR
-    engine = PaddleOCR(ocr_version="PP-OCRv5", lang="en" if a.language == "eng" else a.language,
-                       device="cpu", cpu_threads=1, enable_mkldnn=False,
-                       text_det_limit_side_len=960, text_det_limit_type="max",
-                       use_doc_orientation_classify=False,
-                       use_doc_unwarping=False, use_textline_orientation=False,
-                       text_rec_score_thresh=0.0)
-    results = list(engine.predict(a.image))
-print("level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext")
-line = 0
-for result in results:
-    data = result.json
-    if isinstance(data, str):
-        data = json.loads(data)
+
+def regions(data):
+    """Keep actual model word alignments; retain line-level scores with explicit provenance."""
     data = data.get("res", data)
-    texts, scores = data["rec_texts"], data["rec_scores"]
-    polygons = data.get("rec_polys")
-    if polygons is None:
-        raise ValueError("This PaddleOCR version does not provide rec_polys; no coordinates will be invented")
-    if len(texts) != len(scores) or len(texts) != len(polygons):
-        raise ValueError("PaddleOCR geometry/text mismatch")
-    for text, score, polygon in zip(texts, scores, polygons):
-        line += 1
-        xs, ys = [p[0] for p in polygon], [p[1] for p in polygon]
-        left, top = max(0, int(min(xs))), max(0, int(min(ys)))
-        right, bottom = int(max(xs)), int(max(ys))
-        text = text.replace("\t", " ").replace("\n", " ")
-        print(f"5\t1\t1\t1\t{line}\t1\t{left}\t{top}\t{right-left}\t{bottom-top}\t{float(score)*100}\t{text}")
+    texts, scores, polygons = data["rec_texts"], data["rec_scores"], data.get("rec_polys")
+    if polygons is None or len(texts) != len(scores) or len(texts) != len(polygons):
+        raise ValueError("PaddleOCR geometry/text mismatch; coordinates will not be invented")
+    word_texts, word_boxes = data.get("text_word"), data.get("text_word_boxes")
+    if (word_texts is None) != (word_boxes is None):
+        raise ValueError("PaddleOCR word-alignment metadata is incomplete")
+    if word_texts is not None and (len(word_texts) != len(texts) or len(word_boxes) != len(texts)):
+        raise ValueError("PaddleOCR word/line count mismatch")
+    for line, (text, score, polygon) in enumerate(zip(texts, scores, polygons), 1):
+        confidence = float(score) * 100
+        if not math.isfinite(confidence) or not 0 <= confidence <= 100:
+            raise ValueError("Invalid model confidence")
+        if word_texts is not None and word_texts[line-1]:
+            if len(word_texts[line-1]) != len(word_boxes[line-1]):
+                raise ValueError("PaddleOCR word geometry/text mismatch")
+            for index, (word, box) in enumerate(zip(word_texts[line-1], word_boxes[line-1]), 1):
+                if len(box) != 4:
+                    raise ValueError("Expected model word box [left, top, right, bottom]")
+                yield line, index, word, confidence, box, "WORD"
+        else:
+            xs, ys = [p[0] for p in polygon], [p[1] for p in polygon]
+            yield line, 1, text, confidence, [min(xs), min(ys), max(xs), max(ys)], "LINE"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--image", required=True)
+    p.add_argument("--language", default="en")
+    a = p.parse_args()
+    with contextlib.redirect_stdout(sys.stderr):
+        from paddleocr import PaddleOCR
+        engine = PaddleOCR(ocr_version="PP-OCRv5", lang="en" if a.language == "eng" else a.language,
+                           device="cpu", cpu_threads=1, enable_mkldnn=False,
+                           text_det_limit_side_len=960, text_det_limit_type="max",
+                           use_doc_orientation_classify=False, use_doc_unwarping=False,
+                           use_textline_orientation=False, return_word_box=True, text_rec_score_thresh=0.0)
+        results = list(engine.predict(a.image))
+    print("level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\tconfidence_scope\tgranularity")
+    line_offset = 0
+    for result in results:
+        data = result.json
+        if isinstance(data, str):
+            data = json.loads(data)
+        last_line = 0
+        for line, index, text, confidence, box, granularity in regions(data):
+            if not all(math.isfinite(float(v)) for v in box) or box[2] < box[0] or box[3] < box[1]:
+                raise ValueError("Invalid word geometry")
+            left, top = max(0, math.floor(box[0])), max(0, math.floor(box[1]))
+            right, bottom = math.ceil(box[2]), math.ceil(box[3])
+            text = str(text).replace("\t", " ").replace("\n", " ").replace("\r", " ")
+            if not text.strip():
+                continue
+            print(f"5\t1\t1\t1\t{line+line_offset}\t{index}\t{left}\t{top}\t{right-left}\t{bottom-top}\t{confidence}\t{text}\tLINE\t{granularity}")
+            last_line = max(last_line, line)
+        line_offset += last_line
+
+
+if __name__ == "__main__":
+    main()

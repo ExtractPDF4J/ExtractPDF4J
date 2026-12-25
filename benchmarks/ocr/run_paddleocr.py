@@ -29,6 +29,8 @@ result = {"engine": "paddleocr", "version": version + " / PP-OCRv5",
           "hardware": {"platform": platform.platform(), "machine": platform.machine(), "logical_cpus": os.cpu_count(), "omp_thread_limit": os.environ.get("OMP_THREAD_LIMIT")},
           "documents": {}}
 for case in manifest["cases"]:
+    if case.get("input_kind", "image") != "image":
+        raise ValueError("This runner accepts frozen image inputs only; use a matching PDF-capable runner for image-pdf cases")
     start = time.monotonic()
     process = subprocess.run([a.python, str(a.adapter), "--image", str(a.manifest.parent / case["image"]),
                               "--language", a.language], capture_output=True, text=True, timeout=120, check=True)

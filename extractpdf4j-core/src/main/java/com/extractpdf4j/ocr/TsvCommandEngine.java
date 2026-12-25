@@ -22,6 +22,26 @@ public final class TsvCommandEngine implements OcrEngine {
     }
     public String id() { return id; }
     public Set<Content> supportedContent() { return content; }
+    /** Optional scope/granularity columns prevent a line score being misrepresented as word confidence. */
+    public static Result parse(String id, String tsv) throws IOException {
+        String[] lines=tsv.split("\\R");
+        if (lines.length==0 || !lines[0].startsWith("level\t")) throw new IOException("Invalid OCR TSV header");
+        List<Word> words=new ArrayList<>();
+        for(int i=1;i<lines.length;i++) {
+            var parsed=Ocr.parseTsv(lines[i]);
+            if(parsed.isEmpty()) continue;
+            String[] columns=lines[i].split("\t",-1);
+            ConfidenceScope scope=ConfidenceScope.WORD; Granularity granularity=Granularity.WORD;
+            try {
+                if(columns.length>12) scope=ConfidenceScope.valueOf(columns[12]);
+                if(columns.length>13) granularity=Granularity.valueOf(columns[13]);
+            } catch(IllegalArgumentException e) { throw new IOException("Invalid OCR confidence scope or geometry granularity",e); }
+            var w=parsed.get(0);
+            words.add(new Word(w.text,w.confidence,new Box(w.left,w.top,w.width,w.height),w.block,w.par,w.line,w.word,scope,granularity));
+        }
+        return new Result(id,words);
+    }
+
     public Result recognize(Request request) throws IOException {
         if (!content.contains(request.content())) throw new IOException("Engine does not support requested content: " + request.content());
         Path image = Files.createTempFile("ocr-adapter-", ".png");
@@ -38,8 +58,7 @@ public final class TsvCommandEngine implements OcrEngine {
             if (Files.size(output) > 16_000_000) throw new IOException("OCR adapter output exceeds limit");
             String tsv = Files.readString(output, StandardCharsets.UTF_8);
             if (!tsv.startsWith("level\t")) throw new IOException("Adapter must output Tesseract-compatible TSV");
-            return new Result(id, Ocr.parseTsv(tsv).stream().map(w -> new Word(w.text, w.confidence,
-                    new Box(w.left, w.top, w.width, w.height), w.block, w.par, w.line, w.word)).toList());
+            return parse(id, tsv);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt(); throw new IOException("OCR interrupted", e);
         } finally {

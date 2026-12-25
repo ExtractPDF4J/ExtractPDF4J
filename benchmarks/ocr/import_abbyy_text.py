@@ -17,7 +17,7 @@ result = {"engine": "abbyy", "version": a.product_version, "documents": {}}
 for case in manifest["cases"]:
     path = a.exports / (case["id"] + ".txt")
     if path.exists():
-        result["documents"][case["id"]] = {"input_sha256": case["sha256"], "mode": case.get("mode", "full-page"),
+        result["documents"][case["id"]] = {"input_sha256": case["sha256"], "input_kind": case.get("input_kind","image"), "pdf_sha256":case.get("pdf_sha256"), "mode": case.get("mode", "full-page"),
                                            "text": path.read_text(encoding="utf-8-sig")}
 if not result["documents"]:
     raise SystemExit("No ABBYY exports found; no comparison result generated")

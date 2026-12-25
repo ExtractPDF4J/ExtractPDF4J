@@ -76,6 +76,15 @@ Extract tables from scanned/image PDFs in Java using OCR + table structure detec
 
 If ExtractPDF4J saves you time, [give it a star](https://github.com/ExtractPDF4J/ExtractPDF4J) to help other Java developers find it. Found a bug or have an idea? [Open an issue](https://github.com/ExtractPDF4J/ExtractPDF4J/issues/new/choose). Want to contribute? [Fork the repo](https://github.com/ExtractPDF4J/ExtractPDF4J/fork) and follow the [contributing guide](CONTRIBUTING.md).
 
+## Experimental unified OCR mode
+
+`OCR` now returns complete document JSON (raw text, semantic field candidates,
+detected tables, source coordinates and validation evidence). `OCRSTREAM`
+remains available for existing scanned-table integrations. See the
+[unified OCR guide](docs/advanced-usage/unified-ocr.md) and the
+[ABBYY scope and remaining gaps](benchmarks/ocr/ABBYY_GAP_REGISTER.md).
+The new semantic and layout heuristics are experimental; no ABBYY parity is claimed.
+
 ## Web interface and documentation
 
 - [Official ExtractPDF4J documentation](https://extractpdf4j.github.io/ExtractPDF4J/)

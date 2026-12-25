@@ -40,6 +40,9 @@ public class OcrStreamParser extends BaseParser {
     private List<String> requiredHeaders = new ArrayList<>();
     private boolean requiredHeadersFoundInFile = false;
     private OcrEngine ocrEngine;
+    private OcrLayoutEngine layoutEngine;
+    private OcrImageOptions imageOptions=OcrImageOptions.none();
+    private List<OcrTableValidator> validators=List.of();
     private List<OcrEngine> retryEngines = List.of();
     private OcrOptions ocrOptions = OcrOptions.defaults();
     private boolean modernPreprocessing;
@@ -47,6 +50,9 @@ public class OcrStreamParser extends BaseParser {
     private final Map<Integer, OcrEvidence> evidence = new LinkedHashMap<>();
 
     public OcrStreamParser ocrEngine(OcrEngine engine) { this.ocrEngine=Objects.requireNonNull(engine); modernPreprocessing=true; normalizeText=false; return this; }
+    public OcrStreamParser tableValidators(List<OcrTableValidator> values) {validators=List.copyOf(values);if(!validators.isEmpty()&&layoutEngine==null)layoutEngine=new GeometricLayoutEngine();modernPreprocessing=true;normalizeText=false;return this;}
+    public OcrStreamParser imagePreparation(OcrImageOptions options) {imageOptions=Objects.requireNonNull(options);modernPreprocessing=true;normalizeText=false;return this;}
+    public OcrStreamParser layoutEngine(OcrLayoutEngine engine) { layoutEngine=Objects.requireNonNull(engine);modernPreprocessing=true;normalizeText=false;return this; }
     public OcrStreamParser retryEngines(List<OcrEngine> engines) { retryEngines=List.copyOf(engines); return this; }
     public OcrStreamParser ocrOptions(OcrOptions options) { ocrOptions=Objects.requireNonNull(options); modernPreprocessing=true; normalizeText=false; return this; }
     /** Raw words/coordinates are preserved even when legacy table normalization is enabled. */
@@ -88,10 +94,10 @@ public class OcrStreamParser extends BaseParser {
             List<Integer> pages = com.extractpdf4j.helpers.PageRange.parse(this.pages);
             List<Table> out = new ArrayList<>();
             if (pages.size()==1 && pages.get(0)==-1) {
-                for (int p=1;p<=doc.getNumberOfPages();p++) out.add(extractFromPage(doc, p-1));
+                for (int p=1;p<=doc.getNumberOfPages();p++) out.addAll(extractTablesFromPage(doc, p-1));
             } else {
                 if (!pages.contains(page)) return Collections.emptyList();
-                out.add(extractFromPage(doc, page-1));
+                out.addAll(extractTablesFromPage(doc, page-1));
             }
             if (!requiredHeaders.isEmpty() && !requiredHeadersFoundInFile){
                 System.err.printf("Pdf file doesn't contain required headers: %s", String.join(", ", requiredHeaders));
@@ -113,10 +119,7 @@ public class OcrStreamParser extends BaseParser {
         if (pagesToProcess.size() == 1 && pagesToProcess.get(0) == -1) {
             // If "all", iterate from page 0 to the last page (zero-indexed for extractFromPage)
             for (int i = 0; i < document.getNumberOfPages(); i++) {
-                Table table = extractFromPage(document, i);
-                if (table != null && table.nrows() > 0) {
-                    tables.add(table);
-                }
+                tables.addAll(extractTablesFromPage(document, i));
             }
         } else {
             // Otherwise, iterate through the explicitly selected pages
@@ -124,10 +127,7 @@ public class OcrStreamParser extends BaseParser {
                 int zeroIdx = pageNum - 1; // Convert to zero-based index
                 // Ensure the page number is valid
                 if (zeroIdx >= 0 && zeroIdx < document.getNumberOfPages()) {
-                    Table table = extractFromPage(document, zeroIdx);
-                    if (table != null && table.nrows() > 0) {
-                        tables.add(table);
-                    }
+                    tables.addAll(extractTablesFromPage(document, zeroIdx));
                 }
             }
         }
@@ -142,6 +142,13 @@ public class OcrStreamParser extends BaseParser {
         return tables;
     }
 
+    private List<Table> extractTablesFromPage(PDDocument doc,int index) throws IOException {
+        Table fallback=extractFromPage(doc,index);
+        var graph=evidence.get(index+1).layout();
+        if(!graph.tables().isEmpty())return graph.tables().stream().map(OcrLayout.Grid::asTable).toList();
+        return fallback.nrows()==0?List.of():List.of(fallback);
+    }
+
     private Table extractFromPage(PDDocument doc, int zeroIdx) throws IOException {
         var page = doc.getPage(zeroIdx);
         double pixels = Math.ceil(page.getCropBox().getWidth()*renderDpi/72.0)
@@ -153,7 +160,7 @@ public class OcrStreamParser extends BaseParser {
                 ? new org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(zeroIdx, renderDpi, org.apache.pdfbox.rendering.ImageType.GRAY)
                 : ImagePdfUtils.renderPage(doc, zeroIdx, renderDpi);
         BufferedImage image = modern ? rendered : legacyCleanedImage(rendered, zeroIdx);
-        var output = new OcrPipeline(engine, retryEngines, ocrOptions).recognize(image, zeroIdx+1, renderDpi,
+        var output = new OcrPipeline(engine, retryEngines, ocrOptions, layoutEngine!=null?layoutEngine:ocrOptions.tableRegions()?new GeometricLayoutEngine():null,imageOptions,validators).recognize(image, zeroIdx+1, renderDpi,
                 System.getProperty("tess.lang", "eng"), Integer.getInteger("tess.psm", 6));
         evidence.put(zeroIdx+1, output.evidence());
         List<Ocr.OcrWord> words = output.words().stream()

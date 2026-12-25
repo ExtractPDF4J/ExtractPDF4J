@@ -58,6 +58,14 @@ class MainTest {
     }
 
     @Test
+    void acceptsUnifiedModeAndRejectsIncompatibleHandwritingProvider() {
+        CommandLine cli=new CommandLine(new Main());
+        cli.setErr(new PrintWriter(err,true));
+        assertTrue(cli.execute("missing.pdf","--mode","OCR","--ocr-engine","tesseract","--ocr-content","MIXED")!=0);
+        assertTrue(err.toString().contains("does not support MIXED"));
+    }
+
+    @Test
     void rejectsMissingProviderWithoutSilentFallback() {
         CommandLine cli = new CommandLine(new Main());
         cli.setErr(new PrintWriter(err, true));
@@ -70,7 +78,17 @@ class MainTest {
         CommandLine cli = new CommandLine(new Main());
         cli.setErr(new PrintWriter(err, true));
         assertTrue(cli.execute("missing.pdf", "--mode", "STREAM", "--ocr-quality") != 0);
-        assertTrue(err.toString().contains("require OCRSTREAM or HYBRID"));
+        assertTrue(err.toString().contains("require OCR, OCRSTREAM or HYBRID"));
+    }
+
+    @Test
+    void rejectsInvalidRotationAndMalformedDocumentCorners() {
+        CommandLine cli=new CommandLine(new Main());cli.setErr(new PrintWriter(err,true));
+        assertTrue(cli.execute("missing.pdf","--mode","OCRSTREAM","--rotate","45")!=0);
+        assertTrue(err.toString().contains("--rotate must be"));
+        err.reset();cli=new CommandLine(new Main());cli.setErr(new PrintWriter(err,true));
+        assertTrue(cli.execute("missing.pdf","--mode","OCRSTREAM","--document-corners","1,2")!=0);
+        assertTrue(err.toString().contains("eight finite"));
     }
 
     @Test

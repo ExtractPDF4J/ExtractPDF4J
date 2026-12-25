@@ -67,6 +67,7 @@ nav:
       - Table Areas: advanced-usage/table-areas.md
       - Columns: advanced-usage/columns.md
       - OCR Tuning: advanced-usage/ocr-tuning.md
+      - Unified OCR: advanced-usage/unified-ocr.md
       - OCR Engines and Review: advanced-usage/ocr-engines.md
       - Experimental ML Fallback: advanced-usage/ml-fallback.md
       - Debug Images: advanced-usage/debug-images.md

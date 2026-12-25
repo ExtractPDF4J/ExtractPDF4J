@@ -1,0 +1,240 @@
+package com.extractpdf4j.ocr;
+
+import java.awt.image.BufferedImage;
+import java.util.*;
+import java.util.stream.*;
+import static com.extractpdf4j.ocr.OcrEngine.*;
+import static com.extractpdf4j.ocr.OcrLayout.*;
+
+/** Bounded ruled-grid reconstruction, conservative borderless proposals and XY-cut reading order.
+ * This is a geometry baseline, not a trained document-understanding model. */
+public final class GeometricLayoutEngine implements OcrLayoutEngine {
+    private record Segment(double fixed,double start,double end) {}
+    private record Run(List<Integer> ids,Box box) {}
+    public OcrLayout analyze(BufferedImage image,List<Word> inputWords) {
+        Objects.requireNonNull(image);List<Word> words=List.copyOf(inputWords);
+        List<String> warnings=new ArrayList<>();
+        if(words.size()>20_000) return new OcrLayout(List.of(),List.of(),List.of("Layout token budget exceeded"));
+        List<Grid> tables=ruled(image,words);
+        Set<Integer> used=new HashSet<>();
+        for(Grid t:tables) for(Cell c:t.cells())used.addAll(c.tokenIndices());
+        tables.addAll(borderless(words,used));
+        for(Grid t:tables) { warnings.addAll(t.warnings());for(Cell c:t.cells())used.addAll(c.tokenIndices()); }
+        List<Block> blocks=new ArrayList<>();
+        for(Grid t:tables) {
+            var ids=t.cells().stream().flatMap(c->c.tokenIndices().stream()).distinct().toList();
+            blocks.add(new Block(t.kind(),t.box(),t.asTable().asList().stream().map(row->String.join("\t",row)).collect(Collectors.joining("\n")),ids,0));
+        }
+        List<Integer> remaining=IntStream.range(0,words.size()).filter(i->!used.contains(i)).boxed().toList();
+        double height=medianHeight(words);
+        for(var region:cut(remaining,words,height,0)) {
+            String text=lines(region,words).stream().map(line->text(line,words)).collect(Collectors.joining("\n"));
+            blocks.add(new Block(Kind.TEXT,bounds(region,words),text,region,0));
+        }
+        // Treat tables as indivisible blocks when determining the page reading order.
+        List<Word> proxies=blocks.stream().map(b->new Word("",-1,b.box(),0,0,0,0)).toList();
+        List<Integer> order=cut(IntStream.range(0,blocks.size()).boxed().toList(),proxies,height,0).stream().flatMap(List::stream).toList();
+        List<Block> ordered=new ArrayList<>();
+        for(int i:order) {var b=blocks.get(i);ordered.add(new Block(b.kind(),b.box(),b.text(),b.tokenIndices(),ordered.size()));}
+        return new OcrLayout(ordered,tables,warnings.stream().distinct().toList());
+    }
+    private List<Grid> ruled(BufferedImage source,List<Word> words) {
+        int step=Math.max(1,(int)Math.ceil(Math.max(source.getWidth(),source.getHeight())/1400.0));
+        int width=(source.getWidth()+step-1)/step,height=(source.getHeight()+step-1)/step;
+        boolean[][] ink=new boolean[height][width];
+        for(int y=0;y<source.getHeight();y++)for(int x=0;x<source.getWidth();x++) {
+            int rgb=source.getRGB(x,y);int gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
+            if(gray<120)ink[y/step][x/step]=true;
+        }
+        List<Segment> horizontal=segments(ink,true,Math.max(30,width/8),step);
+        List<Segment> vertical=segments(ink,false,Math.max(25,height/20),step);
+        List<List<Segment>> groups=new ArrayList<>();
+        for(Segment s:horizontal) {
+            List<Segment> group=groups.stream().filter(g->Math.abs(g.get(0).start-s.start)<step*5 && Math.abs(g.get(0).end-s.end)<step*5).findFirst().orElse(null);
+            if(group==null){group=new ArrayList<>();groups.add(group);}group.add(s);
+        }
+        List<Grid> result=new ArrayList<>();
+        for(var group:groups) {
+            if(group.size()<2 || result.size()>=32)continue;
+            group.sort(Comparator.comparingDouble(Segment::fixed));
+            List<List<Segment>> parts=new ArrayList<>();List<Segment> part=new ArrayList<>();
+            double typical=group.size()>2?median(IntStream.range(1,group.size()).mapToDouble(i->group.get(i).fixed-group.get(i-1).fixed).toArray()):Double.POSITIVE_INFINITY;
+            for(Segment s:group) {
+                if(!part.isEmpty() && s.fixed-part.get(part.size()-1).fixed>typical*4){parts.add(part);part=new ArrayList<>();}
+                part.add(s);
+            }parts.add(part);
+            for(var band:parts) {
+                if(band.size()<2)continue;
+                double left=band.get(0).start,right=band.get(0).end,top=band.get(0).fixed,bottom=band.get(band.size()-1).fixed;
+                if(right-left<40||bottom-top<20)continue;
+                List<Segment> vs=vertical.stream().filter(s->s.fixed>=left-step*3&&s.fixed<=right+step*3&&overlap(s.start,s.end,top,bottom)>=Math.max(20,(bottom-top)*.2)).toList();
+                List<Segment> hs=horizontal.stream().filter(s->s.fixed>=top-step&&s.fixed<=bottom+step&&overlap(s.start,s.end,left,right)>=(right-left)*.2).toList();
+                List<Double> xs=coordinates(vs,left,right,step*3),ys=coordinates(hs,top,bottom,step*3);
+                if(xs.size()<3||ys.size()<3||(xs.size()-1)*(ys.size()-1)>4000)continue;
+                Box box=new Box(left,top,right-left,bottom-top);
+                if(result.stream().anyMatch(t->intersection(t.box(),box)>.9*box.width()*box.height()))continue;
+                Grid grid=grid(xs,ys,hs,vs,words,Kind.RULED_TABLE,step*3);
+                if(grid.cells().stream().mapToInt(c->c.tokenIndices().size()).sum()<2)continue;
+                result.removeIf(t->intersection(t.box(),box)>.9*t.box().width()*t.box().height());result.add(grid);
+            }
+        }
+        return result;
+    }
+    private static List<Segment> segments(boolean[][] ink,boolean horizontal,int minimum,int step) {
+        List<Segment> raw=new ArrayList<>();int outer=horizontal?ink.length:ink[0].length,inner=horizontal?ink[0].length:ink.length;
+        for(int a=0;a<outer;a++) {
+            int start=-1,last=-1,gap=0,count=0;
+            for(int b=0;b<=inner+1;b++) {
+                boolean dark=b<inner&&(horizontal?ink[a][b]:ink[b][a]);
+                if(dark){if(start<0)start=b;last=b;gap=0;count++;}
+                else if(start>=0 && ++gap>1) {
+                    if(last-start+1>=minimum&&count>=.9*(last-start+1))raw.add(new Segment(a*step,start*step,(last+1)*step));
+                    start=-1;count=0;gap=0;
+                }
+            }
+        }
+        List<Segment> merged=new ArrayList<>();
+        for(Segment s:raw) {
+            int match=-1;
+            for(int i=Math.max(0,merged.size()-20);i<merged.size();i++) {var p=merged.get(i);if(Math.abs(p.fixed-s.fixed)<=step*2&&Math.abs(p.start-s.start)<=step*3&&Math.abs(p.end-s.end)<=step*3){match=i;break;}}
+            if(match<0)merged.add(s);else {var p=merged.get(match);merged.set(match,new Segment((p.fixed+s.fixed)/2,Math.min(p.start,s.start),Math.max(p.end,s.end)));}
+        }return merged;
+    }
+    private static List<Double> coordinates(List<Segment> lines,double min,double max,double tolerance) {
+        List<Double> sorted=lines.stream().map(Segment::fixed).filter(v->v>=min-tolerance&&v<=max+tolerance).sorted().toList();
+        List<Double> out=new ArrayList<>();
+        for(double v:sorted)if(out.isEmpty()||v-out.get(out.size()-1)>tolerance)out.add(Math.max(min,Math.min(max,v)));
+        return out;
+    }
+    private static Grid grid(List<Double> xs,List<Double> ys,List<Segment> hs,List<Segment> vs,List<Word> words,Kind kind,double tolerance) {
+        int rows=ys.size()-1,cols=xs.size()-1;int[] parent=IntStream.range(0,rows*cols).toArray();
+        for(int r=0;r<rows;r++)for(int c=0;c<cols;c++) {
+            int id=r*cols+c;
+            if(c+1<cols&&!border(vs,xs.get(c+1),ys.get(r),ys.get(r+1),tolerance))union(parent,id,id+1);
+            if(r+1<rows&&!border(hs,ys.get(r+1),xs.get(c),xs.get(c+1),tolerance))union(parent,id,id+cols);
+        }
+        Map<Integer,List<Integer>> components=new LinkedHashMap<>();
+        for(int id=0;id<parent.length;id++)components.computeIfAbsent(root(parent,id),k->new ArrayList<>()).add(id);
+        List<String> warnings=new ArrayList<>();
+        boolean ambiguous=false;
+        for(var component:components.values()) {
+            int r0=rows,c0=cols,r1=0,c1=0;
+            for(int id:component){r0=Math.min(r0,id/cols);r1=Math.max(r1,id/cols);c0=Math.min(c0,id%cols);c1=Math.max(c1,id%cols);}
+            if(component.size()!=(r1-r0+1)*(c1-c0+1)) {
+                ambiguous=true;for(int id:component)parent[id]=id;
+            }
+        }
+        if(ambiguous){warnings.add("Nonrectangular missing-border region; retained separate cells instead of inventing a merged span");components.clear();for(int id=0;id<parent.length;id++)components.computeIfAbsent(root(parent,id),k->new ArrayList<>()).add(id);}
+        Map<Integer,List<Integer>> tokens=new HashMap<>();
+        Box outer=new Box(xs.get(0),ys.get(0),xs.get(cols)-xs.get(0),ys.get(rows)-ys.get(0));
+        for(int i=0;i<words.size();i++) {
+            var w=words.get(i);double cx=w.box().x()+w.box().width()/2,cy=w.box().y()+w.box().height()/2;
+            if(!outer.contains(cx,cy))continue;
+            int r=locate(ys,cy),c=locate(xs,cx);tokens.computeIfAbsent(root(parent,r*cols+c),k->new ArrayList<>()).add(i);
+            if(w.granularity()==Granularity.LINE)warnings.add("Line-level OCR geometry in table; cell placement requires review");
+        }
+        List<Cell> cells=new ArrayList<>();
+        for(var entry:components.entrySet()) {
+            int r0=rows,c0=cols,r1=0,c1=0;
+            for(int id:entry.getValue()){r0=Math.min(r0,id/cols);r1=Math.max(r1,id/cols);c0=Math.min(c0,id%cols);c1=Math.max(c1,id%cols);}
+            if(entry.getValue().size()!=(r1-r0+1)*(c1-c0+1))warnings.add("Nonrectangular missing-border region; merged-cell span is ambiguous");
+            var ids=tokens.getOrDefault(entry.getKey(),List.of());
+            Box box=new Box(xs.get(c0),ys.get(r0),xs.get(c1+1)-xs.get(c0),ys.get(r1+1)-ys.get(r0));
+            if(ids.stream().anyMatch(i->intersection(words.get(i).box(),box)<words.get(i).box().width()*words.get(i).box().height()*.8))warnings.add("OCR token crosses a cell border; content was not split or guessed");
+            cells.add(new Cell(r0,c0,r1-r0+1,c1-c0+1,box,multiline(ids,words),ids));
+        }
+        return new Grid(kind,outer,rows,cols,cells,warnings.stream().distinct().toList());
+    }
+    private static boolean border(List<Segment> lines,double fixed,double start,double end,double tolerance) {
+        return lines.stream().anyMatch(s->Math.abs(s.fixed-fixed)<=tolerance&&overlap(s.start,s.end,start,end)>=(end-start)*.8);
+    }
+    private static int root(int[] p,int i){while(p[i]!=i){p[i]=p[p[i]];i=p[i];}return i;}
+    private static void union(int[] p,int a,int b){p[root(p,a)]=root(p,b);}
+    private static int locate(List<Double> values,double p){for(int i=1;i<values.size();i++)if(p<values.get(i))return i-1;return values.size()-2;}
+    private static double overlap(double a,double b,double c,double d){return Math.max(0,Math.min(b,d)-Math.max(a,c));}
+    private static double intersection(Box a,Box b){return overlap(a.x(),a.x()+a.width(),b.x(),b.x()+b.width())*overlap(a.y(),a.y()+a.height(),b.y(),b.y()+b.height());}
+    private static List<Grid> borderless(List<Word> words,Set<Integer> used) {
+        List<List<Integer>> rows=lines(IntStream.range(0,words.size()).filter(i->!used.contains(i)).boxed().toList(),words);
+        double height=medianHeight(words);List<Grid> tables=new ArrayList<>();
+        for(int start=0;start<rows.size();start++) {
+            var seed=runs(rows.get(start),words,height);if(seed.size()<2||seed.size()>12)continue;
+            List<List<Run>> bands=new ArrayList<>();bands.add(seed);int last=start;
+            for(int next=start+1;next<rows.size();next++) {
+                var candidate=runs(rows.get(next),words,height);
+                double gap=bounds(rows.get(next),words).y()-bounds(rows.get(next-1),words).y();
+                if(gap>height*3.5||candidate.size()!=seed.size())break;
+                long aligned=IntStream.range(0,seed.size()).filter(i->Math.min(Math.abs(seed.get(i).box.x()-candidate.get(i).box.x()),
+                    Math.abs(seed.get(i).box.x()+seed.get(i).box.width()-candidate.get(i).box.x()-candidate.get(i).box.width()))<height*1.2).count();
+                if(aligned<2)break;bands.add(candidate);last=next;
+            }
+            if(bands.size()<3)continue;
+            long numeric=bands.stream().skip(1).flatMap(List::stream).filter(run->text(run.ids,words).matches(".*\\d.*")).count();
+            boolean compact=bands.stream().flatMap(List::stream).allMatch(run->run.ids.size()<=6);
+            if(numeric<bands.size()-1 && (seed.size()<3||!compact))continue;
+            List<Integer> all=bands.stream().flatMap(List::stream).flatMap(run->run.ids.stream()).toList();Box outer=bounds(all,words);
+            List<Double> xs=new ArrayList<>();xs.add(outer.x());
+            boolean separated=true;
+            for(int c=1;c<seed.size();c++) {
+                int col=c;double right=bands.stream().mapToDouble(b->b.get(col-1).box.x()+b.get(col-1).box.width()).max().orElse(0);
+                double left=bands.stream().mapToDouble(b->b.get(col).box.x()).min().orElse(0);
+                if(right>=left){separated=false;break;}xs.add((right+left)/2);
+            }
+            if(!separated)continue;xs.add(outer.x()+outer.width());
+            List<Cell> cells=new ArrayList<>();
+            for(int r=0;r<bands.size();r++)for(int c=0;c<seed.size();c++) {
+                var run=bands.get(r).get(c);cells.add(new Cell(r,c,1,1,run.box,text(run.ids,words),run.ids));
+            }
+            tables.add(new Grid(Kind.BORDERLESS_TABLE,outer,bands.size(),seed.size(),cells,List.of("Borderless table inferred from repeated alignment; verify cells and headers")));
+            used.addAll(all);start=last;
+        }return tables;
+    }
+    private static List<Run> runs(List<Integer> ids,List<Word> words,double height) {
+        List<Run> runs=new ArrayList<>();List<Integer> run=new ArrayList<>();double right=-Double.MAX_VALUE;
+        for(int i:ids) {Box b=words.get(i).box();if(!run.isEmpty()&&b.x()-right>height*1.8){runs.add(new Run(List.copyOf(run),bounds(run,words)));run.clear();}run.add(i);right=b.x()+b.width();}
+        if(!run.isEmpty())runs.add(new Run(List.copyOf(run),bounds(run,words)));return runs;
+    }
+    static List<List<Integer>> lines(List<Integer> ids,List<Word> words) {
+        List<List<Integer>> lines=new ArrayList<>();
+        for(int i:ids.stream().sorted(Comparator.comparingDouble(i->words.get(i).box().y())).toList()) {
+            Box b=words.get(i).box();List<Integer> target=null;
+            for(int l=lines.size()-1;l>=Math.max(0,lines.size()-5);l--) {
+                Box a=bounds(lines.get(l),words);
+                if(overlap(a.y(),a.y()+a.height(),b.y(),b.y()+b.height())>=Math.min(a.height(),b.height())*.45){target=lines.get(l);break;}
+            }
+            if(target==null){target=new ArrayList<>();lines.add(target);}target.add(i);
+        }
+        for(var line:lines)line.sort(Comparator.comparingDouble(i->words.get(i).box().x()));return lines;
+    }
+    private static List<List<Integer>> cut(List<Integer> ids,List<Word> words,double height,int depth) {
+        if(ids.isEmpty())return List.of();if(depth>20)return List.of(ids);
+        double[] split=findGap(ids,words,true,height*2.5);
+        if(split!=null) {
+            double x=split[0];var left=ids.stream().filter(i->words.get(i).box().x()+words.get(i).box().width()<=x).toList();
+            var right=ids.stream().filter(i->words.get(i).box().x()>=x).toList();
+            if(left.size()+right.size()==ids.size()&&!left.isEmpty()&&!right.isEmpty())return concat(cut(left,words,height,depth+1),cut(right,words,height,depth+1));
+        }
+        split=findGap(ids,words,false,height*1.4);
+        if(split!=null) {
+            double y=split[0];var top=ids.stream().filter(i->words.get(i).box().y()+words.get(i).box().height()<=y).toList();
+            var bottom=ids.stream().filter(i->words.get(i).box().y()>=y).toList();
+            if(top.size()+bottom.size()==ids.size()&&!top.isEmpty()&&!bottom.isEmpty())return concat(cut(top,words,height,depth+1),cut(bottom,words,height,depth+1));
+        }return List.of(ids.stream().sorted(Comparator.comparingDouble((Integer i)->words.get(i).box().y()).thenComparingDouble(i->words.get(i).box().x())).toList());
+    }
+    private static double[] findGap(List<Integer> ids,List<Word> words,boolean x,double minimum) {
+        var boxes=ids.stream().map(i->words.get(i).box()).sorted(Comparator.comparingDouble(b->x?b.x():b.y())).toList();
+        double end=-Double.MAX_VALUE,best=minimum,split=0;
+        for(Box b:boxes) {double start=x?b.x():b.y();if(end!=-Double.MAX_VALUE&&start-end>best){best=start-end;split=(start+end)/2;}end=Math.max(end,start+(x?b.width():b.height()));}
+        return best>minimum?new double[]{split,best}:null;
+    }
+    private static List<List<Integer>> concat(List<List<Integer>> a,List<List<Integer>> b){List<List<Integer>> out=new ArrayList<>(a);out.addAll(b);return out;}
+    private static String multiline(List<Integer> ids,List<Word> words){return lines(ids,words).stream().map(l->text(l,words)).collect(Collectors.joining("\n"));}
+    private static String text(List<Integer> ids,List<Word> words){return ids.stream().map(i->words.get(i).text()).collect(Collectors.joining(" "));}
+    private static Box bounds(List<Integer> ids,List<Word> words) {
+        if(ids.isEmpty())return new Box(0,0,0,0);
+        double x=Double.POSITIVE_INFINITY,y=x,right=-x,bottom=-x;
+        for(int i:ids){var b=words.get(i).box();x=Math.min(x,b.x());y=Math.min(y,b.y());right=Math.max(right,b.x()+b.width());bottom=Math.max(bottom,b.y()+b.height());}
+        return new Box(x,y,right-x,bottom-y);
+    }
+    private static double medianHeight(List<Word> words){return Math.max(1,median(words.stream().mapToDouble(w->w.box().height()).filter(h->h>0).toArray()));}
+    private static double median(double[] v){if(v.length==0)return 10;Arrays.sort(v);return v[v.length/2];}
+}

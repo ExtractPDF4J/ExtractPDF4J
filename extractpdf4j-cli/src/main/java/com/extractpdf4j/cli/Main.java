@@ -3,6 +3,8 @@ package com.extractpdf4j.cli;
 import com.extractpdf4j.helpers.JsonExporter;
 import com.extractpdf4j.helpers.Table;
 import com.extractpdf4j.parsers.BaseParser;
+import com.extractpdf4j.parsers.IntelligentOcrParser;
+import com.extractpdf4j.ocr.OcrDocumentJson;
 import com.extractpdf4j.parsers.HybridParser;
 import com.extractpdf4j.parsers.LatticeParser;
 import com.extractpdf4j.parsers.OcrStreamParser;
@@ -94,10 +96,11 @@ public class Main implements Runnable {
     @Parameters(index = "0", description = "Path to the input PDF file to extract tables from.")
     private String pdf;
 
-    @Option(names = { "-m", "--mode" }, description = "Extraction mode: STREAM, LATTICE, OCRSTREAM, HYBRID.%n" +
+    @Option(names = { "-m", "--mode" }, description = "Extraction mode: STREAM, LATTICE, HYBRID, OCR (legacy OCRSTREAM also accepted).%n" +
             "  STREAM    - Text-based PDFs (invisible table structure)%n" +
             "  LATTICE   - PDFs with visible table borders/lines%n" +
-            "  OCRSTREAM - Scanned/image-based PDFs (requires an OCR provider)%n" +
+            "  OCR       - Full document OCR (JSON by default; optional table export)%n" +
+            "  OCRSTREAM - Legacy scanned table extraction%n" +
             "  HYBRID    - Auto-selects best mode per page (default)", defaultValue = "HYBRID")
     private Mode mode;
 
@@ -140,6 +143,9 @@ public class Main implements Runnable {
     @Option(names = "--ocr-engine", description = "OCR provider ID: tesseract, paddleocr, or an installed ServiceLoader provider")
     private String ocrEngineId;
 
+    @Option(names = "--ocr-language", description = "OCR language(s), for example eng+hin (installed provider language models required)")
+    private String ocrLanguage;
+
     @Option(names = "--ocr-quality", description = "Opt in to small-angle deskew, table-region proposals and bounded uncertain-region retries")
     private boolean ocrQuality;
 
@@ -148,6 +154,17 @@ public class Main implements Runnable {
 
     @Option(names = "--ocr-evidence", description = "Write raw OCR text, source boxes, confidence and review decisions as a separate JSON file")
     private String ocrEvidencePath;
+
+    @Option(names = "--rotate",defaultValue="0",description="Explicit clockwise image rotation: 0, 90, 180 or 270 degrees")
+    private int imageRotation;
+    @Option(names = "--normalize-illumination",description="Opt in to background illumination normalization for photographed scans")
+    private boolean normalizeIllumination;
+    @Option(names = "--document-corners",description="Eight comma-separated source-pixel coordinates: TLx,TLy,TRx,TRy,BRx,BRy,BLx,BLy")
+    private String documentCorners;
+    @Option(names = "--ledger-columns",description="Validate decimal-dot ledger balances; zero-based debit,credit,balance columns (enables OCR quality layout)")
+    private String ledgerColumns;
+    @Option(names = "--ledger-first-row",defaultValue="1",description="Zero-based first data row for ledger validation; default skips one header row")
+    private int ledgerFirstRow;
 
     @Option(names = "--keep-cells", description = "Preserve individual cell boundaries in lattice/hybrid modes.%n" +
             "  Useful for debugging cell detection issues.")
@@ -218,6 +235,11 @@ public class Main implements Runnable {
                         .keepCells(keepCells)
                         .debugDir(dbgDir);
                 break;
+            case OCR:
+                if (requiredHeadersCsv != null && !requiredHeadersCsv.isBlank())
+                    throw new CommandLine.ParameterException(spec.commandLine(), "--require-headers is a legacy OCRSTREAM table option");
+                parser = new IntelligentOcrParser(pdf).dpi(dpi);
+                break;
             case OCRSTREAM:
                 parser = new OcrStreamParser(pdf)
                         .dpi(dpi)
@@ -236,16 +258,41 @@ public class Main implements Runnable {
                 break;
         }
 
-        if (ocrEngineId != null || ocrQuality || ocrContent != com.extractpdf4j.ocr.OcrEngine.Content.PRINTED) {
+        if (mode == Mode.OCR || ocrEngineId != null || ocrQuality || ocrContent != com.extractpdf4j.ocr.OcrEngine.Content.PRINTED) {
             var engine = ocrEngineId == null ? com.extractpdf4j.ocr.OcrEngines.configured()
                     : com.extractpdf4j.ocr.OcrEngines.discover().get(ocrEngineId);
             if (engine == null) throw new CommandLine.ParameterException(spec.commandLine(), "OCR provider is not installed: " + ocrEngineId);
             if (!engine.supportedContent().contains(ocrContent))
                 throw new CommandLine.ParameterException(spec.commandLine(), "OCR provider does not support " + ocrContent);
-            var options=(ocrQuality ? com.extractpdf4j.ocr.OcrOptions.quality() : com.extractpdf4j.ocr.OcrOptions.defaults()).withContent(ocrContent);
-            if (parser instanceof OcrStreamParser ocr) ocr.ocrEngine(engine).ocrOptions(options).normalizeText(false);
+            var options=(ocrQuality || mode == Mode.OCR ? com.extractpdf4j.ocr.OcrOptions.quality() : com.extractpdf4j.ocr.OcrOptions.defaults()).withContent(ocrContent);
+            if (parser instanceof IntelligentOcrParser ocr) ocr.ocrEngine(engine).ocrOptions(options);
+            else if (parser instanceof OcrStreamParser ocr) ocr.ocrEngine(engine).ocrOptions(options).normalizeText(false);
             else if (parser instanceof HybridParser hybrid) hybrid.ocrEngine(engine).ocrOptions(options);
-            else throw new CommandLine.ParameterException(spec.commandLine(), "OCR provider options require OCRSTREAM or HYBRID");
+            else throw new CommandLine.ParameterException(spec.commandLine(), "OCR provider options require OCR, OCRSTREAM or HYBRID");
+        }
+        if(imageRotation!=0||normalizeIllumination||documentCorners!=null) {
+            if(imageRotation!=0&&imageRotation!=90&&imageRotation!=180&&imageRotation!=270)throw new CommandLine.ParameterException(spec.commandLine(),"--rotate must be 0, 90, 180 or 270");
+            List<com.extractpdf4j.ocr.OcrImageOptions.Point> corners=new ArrayList<>();
+            if(documentCorners!=null) {
+                try{String[] values=documentCorners.split(",");if(values.length!=8)throw new IllegalArgumentException();for(int i=0;i<8;i+=2)corners.add(new com.extractpdf4j.ocr.OcrImageOptions.Point(Double.parseDouble(values[i].trim()),Double.parseDouble(values[i+1].trim())));}
+                catch(IllegalArgumentException e){throw new CommandLine.ParameterException(spec.commandLine(),"--document-corners requires eight finite comma-separated numbers");}
+            }
+            var preparation=new com.extractpdf4j.ocr.OcrImageOptions(imageRotation/90,normalizeIllumination,corners);
+            if(parser instanceof IntelligentOcrParser ocr)ocr.imagePreparation(preparation);else if(parser instanceof OcrStreamParser ocr)ocr.imagePreparation(preparation);else if(parser instanceof HybridParser hybrid)hybrid.imagePreparation(preparation);
+            else throw new CommandLine.ParameterException(spec.commandLine(),"Image preparation options require OCR, OCRSTREAM or HYBRID");
+        }
+        if(ledgerColumns!=null) {
+            try {
+                String[] values=ledgerColumns.split(",");if(values.length!=3)throw new IllegalArgumentException();
+                var validator=new com.extractpdf4j.ocr.LedgerBalanceValidator(Integer.parseInt(values[0].trim()),Integer.parseInt(values[1].trim()),Integer.parseInt(values[2].trim()),ledgerFirstRow);
+                var validators=List.<com.extractpdf4j.ocr.OcrTableValidator>of(validator);
+                if(parser instanceof IntelligentOcrParser ocr)ocr.tableValidators(validators);else if(parser instanceof OcrStreamParser ocr)ocr.tableValidators(validators);else if(parser instanceof HybridParser hybrid)hybrid.tableValidators(validators);
+                else throw new IllegalArgumentException();
+            }catch(IllegalArgumentException e){throw new CommandLine.ParameterException(spec.commandLine(),"--ledger-columns requires distinct zero-based debit,credit,balance columns and OCR, OCRSTREAM or HYBRID");}
+        }
+        if(ocrLanguage!=null) {
+            if(parser instanceof IntelligentOcrParser ocr)ocr.language(ocrLanguage);
+            else throw new CommandLine.ParameterException(spec.commandLine(), "--ocr-language requires OCR mode; legacy modes accept tess.lang");
         }
         parser.pages(pages);
 
@@ -257,12 +304,24 @@ public class Main implements Runnable {
         }
 
         if (ocrEvidencePath != null) {
-            var evidence = parser instanceof OcrStreamParser ocr ? ocr.ocrEvidence()
+            var evidence = parser instanceof IntelligentOcrParser intelligent ? intelligent.ocrEvidence()
+                    : parser instanceof OcrStreamParser ocr ? ocr.ocrEvidence()
                     : parser instanceof HybridParser hybrid ? hybrid.ocrEvidence() : java.util.List.<com.extractpdf4j.ocr.OcrEvidence>of();
             try {
                 java.nio.file.Files.writeString(java.nio.file.Path.of(ocrEvidencePath),
-                        com.extractpdf4j.ocr.OcrEvidenceJson.export(evidence), java.nio.charset.StandardCharsets.UTF_8);
+                        com.extractpdf4j.ocr.OcrEvidenceJson.export(evidence,parser instanceof HybridParser hybrid?hybrid.routingDecisions():java.util.List.of()), java.nio.charset.StandardCharsets.UTF_8);
             } catch (java.io.IOException e) { throw new CommandLine.ExecutionException(spec.commandLine(), "Could not write OCR evidence", e); }
+        }
+
+        if (parser instanceof IntelligentOcrParser intelligent && format == null) {
+            String documentJson=OcrDocumentJson.export(intelligent.document());
+            try {
+                if(out==null)System.out.println(documentJson);
+                else Files.writeString(java.nio.file.Path.of(out),documentJson,StandardCharsets.UTF_8);
+            } catch(IOException e) {
+                throw new CommandLine.ExecutionException(spec.commandLine(),"Could not write OCR document",e);
+            }
+            return;
         }
 
         if (tables.isEmpty()) {
@@ -401,6 +460,7 @@ public class Main implements Runnable {
         STREAM,
         LATTICE,
         OCRSTREAM,
-        HYBRID
+        HYBRID,
+        OCR
     }
 }

@@ -54,6 +54,11 @@ public class HybridParser extends BaseParser {
     private final OcrStreamParser ocrstream;
     /** Minimum allowed score for a table (default: 0.0) */
     private double minScore = 0.0;
+    private boolean qualityRouting;
+    private boolean requiresStructuredValidation;
+    private com.extractpdf4j.ocr.OcrEngine.Content content=com.extractpdf4j.ocr.OcrEngine.Content.PRINTED;
+    private final List<com.extractpdf4j.ocr.OcrRoutingDecision> routingDecisions=new ArrayList<>();
+    private Duration routedOcrTime=Duration.ZERO;
     private final java.util.Map<Integer, com.extractpdf4j.ocr.OcrEvidence> ocrEvidence = new java.util.LinkedHashMap<>();
 
     /**
@@ -88,9 +93,15 @@ public class HybridParser extends BaseParser {
 
     /** Configure the OCR strategy without coupling Hybrid to a recognition vendor. */
     public HybridParser ocrEngine(com.extractpdf4j.ocr.OcrEngine engine) { ocrstream.ocrEngine(engine); return this; }
-    public HybridParser ocrOptions(com.extractpdf4j.ocr.OcrOptions options) { ocrstream.ocrOptions(options); return this; }
+    public HybridParser ocrOptions(com.extractpdf4j.ocr.OcrOptions options) { ocrstream.ocrOptions(options);content=options.content();qualityRouting=options.tableRegions();return this; }
+    public HybridParser tableValidators(List<com.extractpdf4j.ocr.OcrTableValidator> values) {ocrstream.tableValidators(values);requiresStructuredValidation=!values.isEmpty();qualityRouting=true;return this;}
+    public HybridParser imagePreparation(com.extractpdf4j.ocr.OcrImageOptions options) {ocrstream.imagePreparation(options);return this;}
+    public HybridParser layoutEngine(com.extractpdf4j.ocr.OcrLayoutEngine engine) {ocrstream.layoutEngine(engine);qualityRouting=true;return this;}
     public HybridParser retryEngines(java.util.List<com.extractpdf4j.ocr.OcrEngine> engines) { ocrstream.retryEngines(engines); return this; }
     public java.util.List<com.extractpdf4j.ocr.OcrEvidence> ocrEvidence() { return java.util.List.copyOf(ocrEvidence.values()); }
+
+    public HybridParser qualityRouting(boolean enabled){qualityRouting=enabled;return this;}
+    public List<com.extractpdf4j.ocr.OcrRoutingDecision> routingDecisions(){return List.copyOf(routingDecisions);}
 
     private void collectOcrEvidence() {
         for (var page : ocrstream.ocrEvidence()) ocrEvidence.put(page.page(), page);
@@ -98,7 +109,8 @@ public class HybridParser extends BaseParser {
 
     @Override
     public List<Table> parse() throws IOException {
-        ocrEvidence.clear();
+        ocrEvidence.clear();routingDecisions.clear();
+        if(qualityRouting){try(PDDocument doc=PDDocument.load(new File(filepath))){return finalizeResults(parseQuality(doc),filepath);}}
         return super.parse();
     }
 
@@ -200,6 +212,11 @@ public class HybridParser extends BaseParser {
             return new ExtractionResult(parse(), null);
         }
 
+        if(qualityRouting) {
+            long start=System.nanoTime();var tables=parse();var total=Duration.ofNanos(System.nanoTime()-start);
+            var warnings=routingDecisions.stream().flatMap(d->d.warnings().stream()).distinct().toList();
+            return new ExtractionResult(tables,new ExtractionDiagnostics(ParserSelection.HYBRID,"Per-page native-text/structured-OCR routing",total,routedOcrTime,total.minus(routedOcrTime),routingDecisions.size(),tables.size(),warnings,List.of()));
+        }
         long totalStart = System.nanoTime();
         TimedTables streamTimed = parseTimed(stream);
         TimedTables latticeTimed = parseTimed(lattice);
@@ -337,6 +354,7 @@ public class HybridParser extends BaseParser {
     
     @Override
     public List<Table> parse(PDDocument document) throws IOException {
+        if(qualityRouting)return parseQuality(document);
         ocrEvidence.clear();
         // Run each strategy using the provided PDDocument
         List<Table> streamResults = stream.parse(document);
@@ -368,6 +386,52 @@ public class HybridParser extends BaseParser {
             return streamResults;
         }
     }
+
+    private List<Table> parseQuality(PDDocument document) throws IOException {
+        ocrEvidence.clear();routingDecisions.clear();routedOcrTime=Duration.ZERO;
+        var selected=com.extractpdf4j.helpers.PageRange.parse(pages);
+        List<Integer> pageNumbers=selected.size()==1&&selected.get(0)==-1
+                ? java.util.stream.IntStream.rangeClosed(1,document.getNumberOfPages()).boxed().toList():selected;
+        String previous=pages;List<Table> result=new ArrayList<>();
+        try {
+            for(int page:pageNumbers) {
+                if(page<1||page>document.getNumberOfPages())continue;
+                String one=String.valueOf(page);stream.pages(one);lattice.pages(one);ocrstream.pages(one);
+                List<Table> nativeTables=stream.parse(document);List<String> warnings=new ArrayList<>();
+                List<com.extractpdf4j.ocr.OcrRoutingDecision.Candidate> alternatives=new ArrayList<>();
+                org.apache.pdfbox.text.PDFTextStripper stripper=new org.apache.pdfbox.text.PDFTextStripper();stripper.setStartPage(page);stripper.setEndPage(page);
+                String nativeText=stripper.getText(document);
+                long usable=nativeText.codePoints().filter(c->!Character.isISOControl(c)&&!Character.isWhitespace(c)&&c!=0xfffd).count();
+                boolean cleanNative=usable>=20 && nativeText.indexOf('\ufffd')<0 && !nativeTables.isEmpty();
+                List<Table> chosen;ParserSelection parser;String reason;
+                if(content==com.extractpdf4j.ocr.OcrEngine.Content.PRINTED&&cleanNative&&!requiresStructuredValidation) {
+                    chosen=nativeTables;parser=ParserSelection.STREAM;reason="Usable native text; skipped image recognition";
+                } else {
+                    long ocrStart=System.nanoTime();List<Table> recognized=ocrstream.parse(document);
+                    routedOcrTime=routedOcrTime.plusNanos(System.nanoTime()-ocrStart);collectOcrEvidence();
+                    if(!recognized.isEmpty() && (!ocrstream.ocrEvidence().stream().allMatch(e->e.layout().tables().isEmpty())
+                            ||content!=com.extractpdf4j.ocr.OcrEngine.Content.PRINTED)) {
+                        chosen=recognized;parser=ParserSelection.OCR_STREAM;reason="Selected structured OCR or explicitly requested handwriting/mixed recognition";
+                        for(var evidence:ocrstream.ocrEvidence())if(evidence.requiresReview())warnings.add("OCR fields or layout on this page require review");
+                        if(cleanNative && !signature(nativeTables).equals(signature(recognized))) {
+                            warnings.add("Native-text and OCR table results disagree; OCR retained for the explicitly requested structured/mixed analysis");
+                            alternatives.add(new com.extractpdf4j.ocr.OcrRoutingDecision.Candidate(ParserSelection.STREAM,rawCsv(nativeTables)));
+                            alternatives.add(new com.extractpdf4j.ocr.OcrRoutingDecision.Candidate(ParserSelection.OCR_STREAM,rawCsv(recognized)));
+                        }
+                    } else {
+                        List<Table> ruled=lattice.parse(document);double a=scoreAll(nativeTables),b=scoreAll(ruled),c=scoreAll(recognized);
+                        chosen=b>=a&&b>=c?ruled:c>=a?recognized:nativeTables;parser=b>=a&&b>=c?ParserSelection.LATTICE:c>=a?ParserSelection.OCR_STREAM:ParserSelection.STREAM;
+                        reason="No structured OCR table; legacy density fallback";warnings.add("Fallback table selection is a heuristic and requires review");
+                    }
+                }
+                if(scoreAll(chosen)<minScore){chosen=List.of();warnings.add("Selected table score below configured minimum");}
+                result.addAll(chosen);routingDecisions.add(new com.extractpdf4j.ocr.OcrRoutingDecision(page,parser,reason,warnings,alternatives));
+            }
+        } finally {stream.pages(previous);lattice.pages(previous);ocrstream.pages(previous);}
+        return result;
+    }
+    private static String rawCsv(List<Table> tables){return tables.stream().map(t->t.toCSV(',')).collect(java.util.stream.Collectors.joining("\n\n"));}
+    private static String signature(List<Table> tables){return tables.stream().map(t->t.toCSV(',').replaceAll("\\s+"," ").trim()).collect(java.util.stream.Collectors.joining("\n"));}
 
     // ---------------------------------------------------------------------
     // Scoring (heuristic)

@@ -23,6 +23,25 @@ public class PdfExtractController {
         this.pdfExtractService = pdfExtractService;
     }
 
+    /** Opt-in complete OCR endpoint. Existing CSV endpoint is unchanged. */
+    @PostMapping(value="/document", consumes=MediaType.MULTIPART_FORM_DATA_VALUE, produces=MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> extractDocument(@RequestParam("file") MultipartFile file,
+            @RequestParam(value="language", defaultValue="eng") String language) {
+        if (file.isEmpty() || !language.matches("[A-Za-z0-9_+]{1,64}"))
+            return ResponseEntity.badRequest().header("Cache-Control","no-store").body("{\"error\":\"Invalid file or language\"}");
+        try {
+            String result=pdfExtractService.extractDocumentAsJson(file,language);
+            return ResponseEntity.ok().header("Cache-Control","no-store").contentType(MediaType.APPLICATION_JSON).body(result);
+        } catch (java.util.concurrent.RejectedExecutionException busy) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Cache-Control","no-store")
+                    .body("{\"error\":\"OCR capacity reached; retry later\"}");
+        } catch (Exception e) {
+            // Do not expose sensitive document content or internal file paths in the error response.
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).header("Cache-Control","no-store")
+                    .body("{\"error\":\"Document could not be processed; verify format, size and OCR language availability\"}");
+        }
+    }
+
      @PostMapping(
         consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
         produces = MediaType.TEXT_PLAIN_VALUE 

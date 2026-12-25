@@ -27,6 +27,8 @@ import java.util.concurrent.CompletableFuture;
 @Service
 public class PdfExtractService {
 
+    private final java.util.concurrent.Semaphore documentSlots = new java.util.concurrent.Semaphore(2);
+
     private static final Logger LOGGER = LoggerFactory.getLogger(PdfExtractService.class);
 
     @ExtractPdfConfig(
@@ -61,6 +63,18 @@ public class PdfExtractService {
             // Catch any other unexpected errors
             return CompletableFuture.failedFuture(e);
         }
+    }
+
+    /** Full document OCR; no document content, filename or extracted values are logged here. */
+    public String extractDocumentAsJson(MultipartFile file, String language) throws IOException {
+        if (file == null || file.isEmpty()) throw new IOException("Empty document");
+        if (!documentSlots.tryAcquire()) throw new java.util.concurrent.RejectedExecutionException("OCR capacity reached");
+        try (var input=file.getInputStream();
+             var document=PDDocument.load(input, org.apache.pdfbox.io.MemoryUsageSetting.setupMixed(16*1024*1024))) {
+            var parser=new com.extractpdf4j.parsers.IntelligentOcrParser()
+                    .language(language).maxPages(50);
+            return com.extractpdf4j.ocr.OcrDocumentJson.export(parser.parseDocument(document));
+        } finally {documentSlots.release();}
     }
 
     /**
