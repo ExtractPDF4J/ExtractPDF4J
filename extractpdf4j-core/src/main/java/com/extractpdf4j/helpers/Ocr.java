@@ -18,7 +18,7 @@ public final class Ocr {
 
     /**
      * Runs OCR on a PNG image using a heuristic to find the best Page Segmentation Mode (PSM).
-     * It tries a predefined list of PSMs, finds the one with the best word coverage,
+     * It tries a predefined list of PSMs, finds the one with the a confidence/coverage score,
      * and prints a summary of the best combination found.
      *
      * @param pngPath Path to the PNG image.
@@ -26,7 +26,7 @@ public final class Ocr {
      * @return A list of OCR words (possibly empty).
      */
     public static List<OcrWord> ocrTsvHeuristically(String pngPath, String lang) {
-        // The issue requested trying PSMs 6, 4, and 11. PSM 3 is also a good default.
+        // Try different layouts; word count alone is not an accuracy signal.
         String[] psmsToTry = {"6", "4", "11", "3"};
 
         List<OcrWord> bestResult = new ArrayList<>();
@@ -35,9 +35,8 @@ public final class Ocr {
         for (String psm : psmsToTry) {
             List<OcrWord> currentResult = ocrTsv(pngPath, lang, psm);
 
-            // Acceptance criteria: "increased TSV coverage".
-            // We will use the word count as the metric.
-            if (currentResult.size() > bestResult.size()) {
+            // Confidence is engine-specific, not a calibrated correctness probability.
+            if (qualityScore(currentResult) > qualityScore(bestResult)) {
                 bestResult = currentResult;
                 bestPsm = psm; // Store the psm that gave the best result
             }
@@ -142,17 +141,34 @@ public final class Ocr {
     }
 
     static String tryCli(String pngPath, String lang, String psm) {
+        java.nio.file.Path output = null, errors = null;
+        Process process = null;
         try {
-            Process p = new ProcessBuilder("tesseract", pngPath, "stdout", "-l", lang, "--psm", psm)
-                    .redirectErrorStream(true).start();
-            p.waitFor(20, TimeUnit.SECONDS);
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                String line; while ((line = br.readLine()) != null) sb.append(line).append('\n');
-            }
-            return sb.toString().trim();
-        } catch (Exception e) {
+            output = java.nio.file.Files.createTempFile("tess-text-", ".txt");
+            errors = java.nio.file.Files.createTempFile("tess-text-", ".log");
+            process = new ProcessBuilder("tesseract", pngPath, "stdout", "-l", lang, "--psm", psm)
+                    .redirectOutput(output.toFile()).redirectError(errors.toFile()).start();
+            if (!process.waitFor(20, TimeUnit.SECONDS) || process.exitValue() != 0
+                    || java.nio.file.Files.size(output) > 16_000_000) return "";
+            return java.nio.file.Files.readString(output, StandardCharsets.UTF_8).trim();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt(); return "";
+        } catch (IOException e) {
             return "";
+        } finally {
+            stopProcess(process);
+            try { if (output != null) java.nio.file.Files.deleteIfExists(output); } catch (IOException ignored) {}
+            try { if (errors != null) java.nio.file.Files.deleteIfExists(errors); } catch (IOException ignored) {}
+        }
+    }
+
+    private static void stopProcess(Process process) {
+        if (process == null) return;
+        process.descendants().forEach(ProcessHandle::destroyForcibly);
+        if (process.isAlive()) {
+            process.destroyForcibly();
+            try { process.waitFor(2, TimeUnit.SECONDS); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         }
     }
 
@@ -180,9 +196,15 @@ public final class Ocr {
         public final int left, top, width, height, conf;
         public final String text;
         public final int block, par, line, word;
+        /** Full engine confidence (0..100), or -1 when unavailable. */
+        public final double confidence;
 
         public OcrWord(int left,int top,int width,int height,int conf,String text,int block,int par,int line,int word){
-            this.left=left; this.top=top; this.width=width; this.height=height; this.conf=conf; this.text=text;
+            this(left, top, width, height, (double)conf, text, block, par, line, word);
+        }
+        public OcrWord(int left,int top,int width,int height,double confidence,String text,int block,int par,int line,int word){
+            this.left=left; this.top=top; this.width=width; this.height=height;
+            this.confidence=confidence; this.conf=(int)Math.round(confidence); this.text=text;
             this.block=block; this.par=par; this.line=line; this.word=word;
         }
     }
@@ -194,60 +216,61 @@ public final class Ocr {
     }
     
     public static java.util.List<OcrWord> ocrTsv(String pngPath, String lang, String psm) {
-        java.util.List<OcrWord> out = new java.util.ArrayList<>();
-        String oem  = System.getProperty("tess.oem",  "1");
-        boolean dbg = Boolean.parseBoolean(System.getProperty("ocr.debug", "false"));
-
-        String[] candidates = {
-                "tesseract", "/opt/homebrew/bin/tesseract", "/usr/local/bin/tesseract", 
-                "/usr/bin/tesseract", "C:\\\\Program Files\\\\Tesseract-OCR\\\\tesseract.exe"
-        };
-
-        IOException last = null;
+        String oem = System.getProperty("tess.oem", "1");
+        String[] candidates = {"tesseract", "/opt/homebrew/bin/tesseract", "/usr/local/bin/tesseract",
+                "/usr/bin/tesseract", "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"};
         for (String bin : candidates) {
+            java.nio.file.Path output = null, errors = null;
+            Process process = null;
             try {
-                Process p = new ProcessBuilder(
-                        bin, pngPath, "stdout", "-l", lang, "--oem", oem, "--psm", psm,
-                        "-c", "preserve_interword_spaces=1", "-c", "user_defined_dpi=300", "tsv"
-                ).redirectErrorStream(true).start();
-
-                StringBuilder all = new StringBuilder(64_000);
-                try (java.io.BufferedReader br = new java.io.BufferedReader(
-                        new java.io.InputStreamReader(p.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
-                    String header = br.readLine();
-                    if (header != null) all.append(header).append('\n');
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        all.append(line).append('\n');
-                        String[] t = line.split("\t", -1);
-                        if (t.length < 12) continue;
-                        if (parseIntSafe(t[0]) != 5) continue;
-                        int block = parseIntSafe(t[2]), par = parseIntSafe(t[3]), ln = parseIntSafe(t[4]), wd = parseIntSafe(t[5]);
-                        int left = parseIntSafe(t[6]), top = parseIntSafe(t[7]), width = parseIntSafe(t[8]), height = parseIntSafe(t[9]);
-                        int conf = parseIntSafe(t[10]);
-                        String text = t[11] == null ? "" : t[11].trim();
-                        if (!text.isEmpty()) out.add(new OcrWord(left, top, width, height, conf, text, block, par, ln, wd));
-                    }
-                }
-                p.waitFor();
-
-                if (out.isEmpty() && dbg) {
-                    java.io.File dump = new java.io.File("debug/ocr_last.tsv");
-                    dump.getParentFile().mkdirs();
-                    try (java.io.FileWriter fw = new java.io.FileWriter(dump)) { fw.write(all.toString()); }
-                    System.err.println("OCR TSV had 0 words. Dumped raw TSV to: " + dump.getAbsolutePath());
-                    System.err.println("Used tesseract: " + bin + " (psm=" + psm + ", oem=" + oem + ", lang=" + lang + ")");
-                }
-                return out;
+                output = java.nio.file.Files.createTempFile("tess-", ".tsv");
+                errors = java.nio.file.Files.createTempFile("tess-", ".log");
+                process = new ProcessBuilder(bin, pngPath, "stdout", "-l", lang, "--oem", oem, "--psm", psm,
+                        "-c", "preserve_interword_spaces=1", "-c", "user_defined_dpi=300", "-c", "tessedit_create_tsv=1")
+                        .redirectOutput(output.toFile()).redirectError(errors.toFile()).start();
+                long timeout = Math.max(1, Math.min(300, Long.getLong("tess.timeoutSeconds", 45)));
+                if (!process.waitFor(timeout, TimeUnit.SECONDS)) throw new IOException("Tesseract timed out");
+                if (process.exitValue() != 0) return List.of();
+                if (java.nio.file.Files.size(output) > 16_000_000) throw new IOException("TSV output exceeds limit");
+                return parseTsv(java.nio.file.Files.readString(output, StandardCharsets.UTF_8));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt(); return List.of();
             } catch (IOException e) {
-                last = e;
-            } catch (Exception ignore) {}
+                // Retry installation paths only when starting the executable failed.
+                if (process != null) return List.of();
+            } finally {
+                stopProcess(process);
+                try { if (output != null) java.nio.file.Files.deleteIfExists(output); } catch (IOException ignored) {}
+                try { if (errors != null) java.nio.file.Files.deleteIfExists(errors); } catch (IOException ignored) {}
+            }
         }
+        return List.of();
+    }
 
-        if (last != null && dbg) {
-            System.err.println("All tesseract candidates failed: " + last);
+    /** Parses word-level TSV without discarding fractional confidence values. */
+    public static List<OcrWord> parseTsv(String tsv) {
+        List<OcrWord> words = new ArrayList<>();
+        for (String line : tsv.split("\\R")) {
+            String[] t = line.split("\t", -1);
+            if (t.length < 12 || !t[0].equals("5") || t[11].isBlank()) continue;
+            try {
+                int left = Integer.parseInt(t[6]), top = Integer.parseInt(t[7]);
+                int width = Integer.parseInt(t[8]), height = Integer.parseInt(t[9]);
+                if (left < 0 || top < 0 || width < 0 || height < 0) continue;
+                double confidence;
+                try { confidence = Double.parseDouble(t[10]); } catch (NumberFormatException e) { confidence = -1; }
+                if (!Double.isFinite(confidence) || confidence < 0 || confidence > 100) confidence = -1;
+                words.add(new OcrWord(left, top, width, height, confidence, t[11].trim(),
+                        Integer.parseInt(t[2]), Integer.parseInt(t[3]), Integer.parseInt(t[4]), Integer.parseInt(t[5])));
+            } catch (NumberFormatException ignored) { /* malformed geometry cannot be trusted */ }
         }
-        return out;
+        return words;
+    }
+
+    private static double qualityScore(List<OcrWord> words) {
+        if (words.isEmpty()) return Double.NEGATIVE_INFINITY;
+        double average = words.stream().mapToDouble(w -> Math.max(0, w.confidence)).average().orElse(0);
+        return average + 5 * Math.log1p(words.size());
     }
 
     private static int parseIntSafe(String s){ try { return Integer.parseInt(s.trim()); } catch(Exception e){ return 0; } }

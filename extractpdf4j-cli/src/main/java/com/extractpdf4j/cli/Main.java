@@ -97,7 +97,7 @@ public class Main implements Runnable {
     @Option(names = { "-m", "--mode" }, description = "Extraction mode: STREAM, LATTICE, OCRSTREAM, HYBRID.%n" +
             "  STREAM    - Text-based PDFs (invisible table structure)%n" +
             "  LATTICE   - PDFs with visible table borders/lines%n" +
-            "  OCRSTREAM - Scanned/image-based PDFs (requires Tesseract)%n" +
+            "  OCRSTREAM - Scanned/image-based PDFs (requires an OCR provider)%n" +
             "  HYBRID    - Auto-selects best mode per page (default)", defaultValue = "HYBRID")
     private Mode mode;
 
@@ -136,6 +136,18 @@ public class Main implements Runnable {
             "  cli      - Use Tesseract command-line tool%n" +
             "  bytedeco - Use Tesseract via Bytedeco native bindings")
     private String ocrMode;
+
+    @Option(names = "--ocr-engine", description = "OCR provider ID: tesseract, paddleocr, or an installed ServiceLoader provider")
+    private String ocrEngineId;
+
+    @Option(names = "--ocr-quality", description = "Opt in to small-angle deskew, table-region proposals and bounded uncertain-region retries")
+    private boolean ocrQuality;
+
+    @Option(names = "--ocr-content", defaultValue = "PRINTED", description = "Content: PRINTED, HANDWRITTEN or MIXED; provider must support it")
+    private com.extractpdf4j.ocr.OcrEngine.Content ocrContent;
+
+    @Option(names = "--ocr-evidence", description = "Write raw OCR text, source boxes, confidence and review decisions as a separate JSON file")
+    private String ocrEvidencePath;
 
     @Option(names = "--keep-cells", description = "Preserve individual cell boundaries in lattice/hybrid modes.%n" +
             "  Useful for debugging cell detection issues.")
@@ -224,6 +236,17 @@ public class Main implements Runnable {
                 break;
         }
 
+        if (ocrEngineId != null || ocrQuality || ocrContent != com.extractpdf4j.ocr.OcrEngine.Content.PRINTED) {
+            var engine = ocrEngineId == null ? com.extractpdf4j.ocr.OcrEngines.configured()
+                    : com.extractpdf4j.ocr.OcrEngines.discover().get(ocrEngineId);
+            if (engine == null) throw new CommandLine.ParameterException(spec.commandLine(), "OCR provider is not installed: " + ocrEngineId);
+            if (!engine.supportedContent().contains(ocrContent))
+                throw new CommandLine.ParameterException(spec.commandLine(), "OCR provider does not support " + ocrContent);
+            var options=(ocrQuality ? com.extractpdf4j.ocr.OcrOptions.quality() : com.extractpdf4j.ocr.OcrOptions.defaults()).withContent(ocrContent);
+            if (parser instanceof OcrStreamParser ocr) ocr.ocrEngine(engine).ocrOptions(options).normalizeText(false);
+            else if (parser instanceof HybridParser hybrid) hybrid.ocrEngine(engine).ocrOptions(options);
+            else throw new CommandLine.ParameterException(spec.commandLine(), "OCR provider options require OCRSTREAM or HYBRID");
+        }
         parser.pages(pages);
 
         List<Table> tables;
@@ -231,6 +254,15 @@ public class Main implements Runnable {
             tables = parser.parse();
         } catch (Exception e) {
             throw new CommandLine.ExecutionException(new CommandLine(this), e.getMessage(), e);
+        }
+
+        if (ocrEvidencePath != null) {
+            var evidence = parser instanceof OcrStreamParser ocr ? ocr.ocrEvidence()
+                    : parser instanceof HybridParser hybrid ? hybrid.ocrEvidence() : java.util.List.<com.extractpdf4j.ocr.OcrEvidence>of();
+            try {
+                java.nio.file.Files.writeString(java.nio.file.Path.of(ocrEvidencePath),
+                        com.extractpdf4j.ocr.OcrEvidenceJson.export(evidence), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) { throw new CommandLine.ExecutionException(spec.commandLine(), "Could not write OCR evidence", e); }
         }
 
         if (tables.isEmpty()) {

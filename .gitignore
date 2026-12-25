@@ -54,3 +54,8 @@ Thumbs.db
 # --- Extraction build outputs ---
 /mvn_output.txt
 /test_out.txt
+
+# Local OCR benchmark outputs and Python caches
+__pycache__/
+benchmarks/ocr/results/
+/site/

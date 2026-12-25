@@ -979,3 +979,14 @@ ExtractPDF4J is licensed under Apache-2.0 (See `LICENSE`).
 - Inspired by **Camelot** (Python) and **Tabula**.
 - Built on **Apache PDFBox**, **OpenCV/JavaCV**, and **Tesseract**.
 - Thanks to contributors and users who reported edge cases and shared sample PDFs.
+
+
+### Unreleased OCR provider and benchmark work
+
+The source tree adds opt-in pluggable OCR providers, an optional local PaddleOCR
+adapter for printed/handwritten/mixed content, bounded uncertain-region retries,
+and review evidence with source coordinates. Tesseract remains the compatible
+default. These changes are not yet a published release or evidence of ABBYY parity.
+See [OCR engines and review](docs/advanced-usage/ocr-engines.md) and the
+[paired benchmark harness](benchmarks/ocr/README.md). Actual ABBYY evaluation needs
+an authorised SDK/evaluation or desktop trial and independently verified labels.

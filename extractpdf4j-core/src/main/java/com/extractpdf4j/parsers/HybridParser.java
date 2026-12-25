@@ -54,6 +54,7 @@ public class HybridParser extends BaseParser {
     private final OcrStreamParser ocrstream;
     /** Minimum allowed score for a table (default: 0.0) */
     private double minScore = 0.0;
+    private final java.util.Map<Integer, com.extractpdf4j.ocr.OcrEvidence> ocrEvidence = new java.util.LinkedHashMap<>();
 
     /**
      * Creates a {@code HybridParser} for the given PDF file path.
@@ -84,6 +85,22 @@ public class HybridParser extends BaseParser {
     // ---------------------------------------------------------------------
     // Configuration passthrough (chainable)
     // ---------------------------------------------------------------------
+
+    /** Configure the OCR strategy without coupling Hybrid to a recognition vendor. */
+    public HybridParser ocrEngine(com.extractpdf4j.ocr.OcrEngine engine) { ocrstream.ocrEngine(engine); return this; }
+    public HybridParser ocrOptions(com.extractpdf4j.ocr.OcrOptions options) { ocrstream.ocrOptions(options); return this; }
+    public HybridParser retryEngines(java.util.List<com.extractpdf4j.ocr.OcrEngine> engines) { ocrstream.retryEngines(engines); return this; }
+    public java.util.List<com.extractpdf4j.ocr.OcrEvidence> ocrEvidence() { return java.util.List.copyOf(ocrEvidence.values()); }
+
+    private void collectOcrEvidence() {
+        for (var page : ocrstream.ocrEvidence()) ocrEvidence.put(page.page(), page);
+    }
+
+    @Override
+    public List<Table> parse() throws IOException {
+        ocrEvidence.clear();
+        return super.parse();
+    }
 
     /**
      * Sets DPI for image-based parsing (used by lattice + OCR strategies).
@@ -187,6 +204,7 @@ public class HybridParser extends BaseParser {
         TimedTables streamTimed = parseTimed(stream);
         TimedTables latticeTimed = parseTimed(lattice);
         TimedTables ocrTimed = parseTimed(ocrstream);
+        ocrEvidence.clear(); collectOcrEvidence();
 
         double streamScore = scoreAll(streamTimed.tables);
         double latticeScore = scoreAll(latticeTimed.tables);
@@ -273,6 +291,7 @@ public class HybridParser extends BaseParser {
             List<Table> a = stream.parse();
             List<Table> b = lattice.parse();
             List<Table> c = ocrstream.parse();
+            collectOcrEvidence();
 
             if (a.isEmpty() && b.isEmpty() && c.isEmpty()) {
                 return Collections.emptyList();
@@ -281,7 +300,7 @@ public class HybridParser extends BaseParser {
             double avgScore = Math.max(sa, Math.max(sb, sc));
             if (avgScore < minScore){
                 System.err.printf("Average score of tables (%f) is lower than minimum allowed(%f)", avgScore, minScore);
-                System.exit(1);
+                return Collections.emptyList();
             }
             return (sb >= sa && sb >= sc) ? b : (sc >= sa && sc >= sb) ? c : a;
         }
@@ -297,6 +316,7 @@ public class HybridParser extends BaseParser {
             List<Table> a = stream.parse();
             List<Table> b = lattice.parse();
             List<Table> c = ocrstream.parse();
+            collectOcrEvidence();
 
             if (a.isEmpty() && b.isEmpty() && c.isEmpty()) {
                 return Collections.emptyList();
@@ -317,10 +337,12 @@ public class HybridParser extends BaseParser {
     
     @Override
     public List<Table> parse(PDDocument document) throws IOException {
+        ocrEvidence.clear();
         // Run each strategy using the provided PDDocument
         List<Table> streamResults = stream.parse(document);
         List<Table> latticeResults = lattice.parse(document);
         List<Table> ocrResults = ocrstream.parse(document);
+        collectOcrEvidence();
 
         if (streamResults.isEmpty() && latticeResults.isEmpty() && ocrResults.isEmpty()) {
             return Collections.emptyList();

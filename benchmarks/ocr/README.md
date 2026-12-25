@@ -1,0 +1,97 @@
+# Paired OCR benchmark (unreleased)
+
+This harness does **not** claim parity with, or superiority over, ABBYY. No ABBYY
+engine or licence is bundled. Current checked-in scans are small synthetic printed
+smoke fixtures, not a representative benchmark and not handwriting. Their generated
+answers are deliberately **unreviewed**, not labelled as manually verified.
+
+## Prepare independent ground truth
+
+1. Inspect each scan visually, without looking at either engine's output. Correct
+   the manifest's `text` and optional `rows`/field IDs against the image.
+2. Have an independent reviewer check the labels. Record a reviewer identifier and
+   set `verification.status` to `human-verified` only after this review.
+3. Freeze image SHA-256 hashes and split train/tuning/evaluation by source/template.
+   Include held-out blur, skew, low contrast, phone photos, handwriting and mixed
+   content. Keep private customer statements outside Git; use documents only with
+   permission. Handwriting needs real, consented or appropriately licensed samples.
+4. Record each engine's actual product/version, settings, language, hardware and
+   model. Use the exact same hashed image input and comparable modes. Do not compare
+   field crops supplied to one engine against whole-page detection by another.
+
+The evaluation command refuses unreviewed labels. `--allow-unverified` is for
+harness development only and keeps `eligible_for_accuracy_claims` false.
+
+## Run engines and import ABBYY output
+
+```sh
+OMP_THREAD_LIMIT=1 python3 benchmarks/ocr/run_tesseract.py benchmarks/ocr/manifest.json \
+  --output /tmp/tesseract-results.json
+```
+
+For an installed local PaddleOCR environment, use `run_paddleocr.py` with the same
+manifest and `--output /tmp/paddleocr-results.json` (optionally `--python`). This
+records the installed package version and PP-OCRv5 model family. Keep exact model
+weight hashes/settings with the experiment. Each case starts a fresh adapter process;
+timing includes model initialization. No Paddle model is installed by this harness.
+
+Run an **authorised ABBYY FineReader Engine evaluation or FineReader PDF trial**
+on the exact manifest PNG files. Export each as UTF-8 text named `CASE_ID.txt`.
+No account, registration, licence bypass or document upload is performed here.
+Record the actual product/version; SDK and desktop exports are separate comparisons.
+
+```sh
+python3 benchmarks/ocr/import_abbyy_text.py benchmarks/ocr/manifest.json /private/abbyy-exports \
+  --product-version 'ACTUAL PRODUCT AND VERSION' --output /tmp/abbyy-results.json
+python3 benchmarks/ocr/benchmark.py benchmarks/ocr/manifest.json \
+  --engine tesseract=/tmp/tesseract-results.json --engine abbyy=/tmp/abbyy-results.json \
+  --output /tmp/comparison.json
+```
+
+An absent engine is reported as `not-run`, never given a made-up score. Plain-text
+exports support CER/WER/document comparison; they do not provide field geometry,
+confidence, speed or table structure. Add those actual measurements separately.
+The text importer records hash association supplied by the operator; it cannot
+prove which scan was opened in a desktop application. Keep original exports for audit.
+
+## Result JSON contract
+
+```json
+{
+  "engine": "provider-id",
+  "version": "actual-version",
+  "documents": {
+    "case-id": {
+      "input_sha256": "manifest-image-hash",
+      "mode": "full-page",
+      "text": "raw recognised text",
+      "runtime_seconds": 1.2,
+      "fields": {"amount-1": {"text": "12.50", "accepted": false}}
+    }
+  }
+}
+```
+
+Optional manifest `rows` are objects of field IDs and exact string answers.
+A missing document or field counts against coverage and correctness; no failed
+cases are silently dropped. Report review/acceptance coverage beside accepted-field
+accuracy. Confidence values are engine-specific scores, not correctness probabilities.
+Reports separate printed, handwritten and mixed content when labelled in the manifest.
+Missing timing is unknown, never zero-cost inference.
+CER/WER normalize whitespace only; digits, signs, case and punctuation are preserved.
+A paired comparison is complete only with at least two measured engines and full
+case coverage. Report uncertainty intervals on a sufficiently large held-out set;
+three synthetic scans cannot establish 99.9% accuracy.
+
+## Local smoke run (not publishable accuracy evidence)
+
+Add `--allow-unverified` to both commands above for the bundled smoke fixtures.
+Use only the Tesseract result if no ABBYY exports exist. The report then says ABBYY
+was not run and is ineligible for accuracy claims. No baseline report containing
+private documents should be committed.
+
+Regenerate fixtures only intentionally with Pillow installed:
+`python3 benchmarks/ocr/generate_cases.py`. The PNGs are the frozen benchmark inputs;
+the accompanying image-only PDFs are convenient for manual inspection. Never change
+hashes or answers to make an engine pass. To test the harness:
+`python3 -m unittest discover -s benchmarks/ocr -v`.

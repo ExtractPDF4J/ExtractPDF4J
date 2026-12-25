@@ -6,6 +6,20 @@ The project follows **Semantic Versioning** and this changelog format is inspire
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- Engine-neutral OCR SPI, optional local PaddleOCR command adapter and explicit printed/handwritten/mixed capabilities.
+- Opt-in deskew, financial-table region proposals, bounded recognition-region retries and JSON review evidence with source coordinates and disagreements.
+- Paired OCR benchmark harness with hashed scans, human-verification gates and explicit missing-engine/coverage reporting. ABBYY results require authorised external execution.
+
+### Fixed
+
+- Preserve fractional Tesseract TSV confidence; bound subprocess lifetime/output and keep diagnostics separate from recognition text.
+- Release OCR preprocessing native temporaries and retain raw evidence when retry engines disagree.
+- Make macOS CI language-data paths follow Homebrew's prefix and prevent matrix fail-fast cancellation.
+
 ## [2.3.2] - 2026-12-23
 
 ### Added
