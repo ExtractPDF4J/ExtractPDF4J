@@ -37,7 +37,7 @@ public final class OcrAdaptivePreparation {
                 turns=orientation.getAsInt();notes.add("Local Tesseract orientation probe selected rotation "+turns*90+" degrees");
             } else if(orientation.isEmpty())notes.add("Orientation probe unavailable or inconclusive; no rotation applied");
         }
-        return new Decision(new OcrImageOptions(turns,illumination,corners),notes);
+        return new Decision(new OcrImageOptions(turns,illumination,corners,explicit.dewarp()),notes);
     }
     static List<OcrImageOptions.Point> quadrilateral(BufferedImage image) {
         double scale=Math.min(1,400.0/Math.max(image.getWidth(),image.getHeight()));

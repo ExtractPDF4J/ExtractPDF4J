@@ -24,8 +24,8 @@ public class PdfExtractController {
     }
 
     /** Opt-in complete OCR endpoint. Existing CSV endpoint is unchanged. */
-    @PostMapping(value="/document", consumes=MediaType.MULTIPART_FORM_DATA_VALUE, produces={MediaType.APPLICATION_JSON_VALUE,"text/csv"})
-    public ResponseEntity<String> extractDocument(@RequestParam("file") MultipartFile file,
+    @PostMapping(value="/document", consumes=MediaType.MULTIPART_FORM_DATA_VALUE, produces={MediaType.APPLICATION_JSON_VALUE,"text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",MediaType.APPLICATION_PDF_VALUE})
+    public ResponseEntity<?> extractDocument(@RequestParam("file") MultipartFile file,
             @RequestParam(value="language", defaultValue="eng") String language,
             @RequestParam(value="dpi",defaultValue="300") int dpi,
             @RequestParam(value="pages",defaultValue="all") String pages,
@@ -36,11 +36,20 @@ public class PdfExtractController {
             @RequestParam(value="visualArtifacts",defaultValue="true") boolean visualArtifacts,
             @RequestParam(value="requiredKeys",defaultValue="") String requiredKeys,
             @RequestParam(value="uniqueKeys",defaultValue="") String uniqueKeys,
-            @RequestParam(value="format",defaultValue="json") String format) {
+            @RequestParam(value="format",defaultValue="json") String format,
+            @RequestParam(value="dewarp",defaultValue="false") boolean dewarp,
+            @RequestParam(value="content",defaultValue="PRINTED") String content,
+            @RequestParam(value="neuralRecovery",defaultValue="false") boolean neuralRecovery) {
         if (file.isEmpty() || !language.matches("[A-Za-z0-9_+]{1,64}"))
             return ResponseEntity.badRequest().header("Cache-Control","no-store").body("{\"error\":\"Invalid file or language\"}");
         try {
-            var request=new com.microservice.extractpdf4j.service.DocumentOcrRequest(language,dpi,pages,adaptive,autoOrientation,mrzRetry,pageRecovery,visualArtifacts,requiredKeys,uniqueKeys,format);
+            var request=new com.microservice.extractpdf4j.service.DocumentOcrRequest(language,dpi,pages,adaptive,autoOrientation,mrzRetry,pageRecovery,visualArtifacts,requiredKeys,uniqueKeys,format,dewarp,content,neuralRecovery);
+            if(format.equals("xlsx")||format.equals("pdf")){
+                byte[] bytes=pdfExtractService.exportDocument(file,request);
+                return ResponseEntity.ok().header("Cache-Control","no-store")
+                        .header("Content-Disposition","attachment; filename=\"document."+format+"\"")
+                        .contentType(format.equals("pdf")?MediaType.APPLICATION_PDF:MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).body(bytes);
+            }
             String result=pdfExtractService.extractDocument(file,request);
             return ResponseEntity.ok().header("Cache-Control","no-store").contentType(format.equals("csv")?MediaType.parseMediaType("text/csv; charset=UTF-8"):MediaType.APPLICATION_JSON).body(result);
         } catch (IllegalArgumentException invalid) {

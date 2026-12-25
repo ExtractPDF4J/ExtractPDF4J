@@ -146,6 +146,8 @@ public class Main implements Runnable {
     @Option(names = "--ocr-language", description = "OCR language(s), for example eng+hin (installed provider language models required)")
     private String ocrLanguage;
 
+    @Option(names="--ocr-dewarp",description="OCR: conservative curved-page rectification with source geometry")
+    private boolean dewarp;
     @Option(names="--ocr-adaptive",description="OCR: detect a prominent photographic page boundary and normalize its illumination")
     private boolean adaptivePreparation;
     @Option(names="--ocr-auto-orient",description="OCR: bounded local Tesseract orientation probe")
@@ -156,7 +158,7 @@ public class Main implements Runnable {
     private String calibrationProfile;
     @Option(names="--ocr-no-recovery",description="OCR: disable adaptive low-quality page recovery")
     private boolean noRecovery;
-    @Option(names="--ocr-neural-recovery",description="OCR: allow provisioned local PaddleOCR for weak-page recovery")
+    @Option(names="--ocr-neural-recovery",description="OCR: allow provisioned local PaddleOCR for weak-page and region recovery")
     private boolean neuralRecovery;
     @Option(names="--ocr-no-artifacts",description="OCR: skip local barcode and checkbox candidate detection")
     private boolean noArtifacts;
@@ -320,11 +322,11 @@ public class Main implements Runnable {
             if(parser instanceof IntelligentOcrParser ocr)ocr.language(ocrLanguage);
             else throw new CommandLine.ParameterException(spec.commandLine(), "--ocr-language requires OCR mode; legacy modes accept tess.lang");
         }
-        if(calibrationProfile!=null||adaptivePreparation||autoOrientation||mrzRetry||noArtifacts||noRecovery||neuralRecovery||documentFields||searchablePdf!=null||ocrFont!=null||requireFields!=null||uniqueFields!=null) {
+        if(calibrationProfile!=null||dewarp||adaptivePreparation||autoOrientation||mrzRetry||noArtifacts||noRecovery||neuralRecovery||documentFields||searchablePdf!=null||ocrFont!=null||requireFields!=null||uniqueFields!=null) {
             if(!(parser instanceof IntelligentOcrParser intelligent))
                 throw new CommandLine.ParameterException(spec.commandLine(),"Document OCR options require --mode OCR");
-            intelligent.adaptivePreparation(adaptivePreparation,autoOrientation).visualArtifacts(!noArtifacts).dedicatedMrzRetry(mrzRetry).pageRecovery(!noRecovery);
-            if(neuralRecovery)intelligent.neuralRecovery(new com.extractpdf4j.ocr.PaddleOcrEngine(true));
+            intelligent.adaptivePreparation(adaptivePreparation,autoOrientation).visualArtifacts(!noArtifacts).dedicatedMrzRetry(mrzRetry).pageRecovery(!noRecovery).curvedPageDewarp(dewarp);
+            if(neuralRecovery)intelligent.neuralRecovery(new com.extractpdf4j.ocr.PaddleOcrEngine(true)).neuralRegionRecovery(true);
             intelligent.fieldSchema(new com.extractpdf4j.ocr.OcrFieldSchema(new java.util.LinkedHashSet<>(parseHeaders(requireFields)),new java.util.LinkedHashSet<>(parseHeaders(uniqueFields))));
             if(documentFields&&(format==null||!(outputFormat==ExportFormat.CSV||outputFormat==ExportFormat.XLSX)))
                 throw new CommandLine.ParameterException(spec.commandLine(),"--document-fields requires --format csv or xlsx");

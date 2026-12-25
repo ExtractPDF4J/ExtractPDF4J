@@ -26,6 +26,9 @@ public final class IntelligentOcrParser extends BaseParser {
     private boolean visualArtifacts=true;
     private boolean autoBoundary=false,autoOrientation=false,mrzRetry=false,pageRecovery=true;
     private OcrEngine neuralRecovery;
+    private boolean neuralRegionRecovery;
+    private OcrTrainedDocumentClassifier documentClassifier;
+    private OcrTrainedFieldTagger fieldTagger;
     private long maxDocumentPixels=1_000_000_000L;
     private java.time.Duration timeBudget=java.time.Duration.ofMinutes(10);
     private OcrEngine engine;
@@ -63,6 +66,7 @@ public final class IntelligentOcrParser extends BaseParser {
     }
     public IntelligentOcrParser pageRecovery(boolean enabled){pageRecovery=enabled;return this;}
     public IntelligentOcrParser neuralRecovery(OcrEngine provider){if(!provider.supportedContent().contains(OcrEngine.Content.MIXED))throw new IllegalArgumentException("Neural recovery provider must support mixed content");neuralRecovery=provider;return this;}
+    public IntelligentOcrParser neuralRegionRecovery(boolean enabled){neuralRegionRecovery=enabled;return this;}
     public IntelligentOcrParser dedicatedMrzRetry(boolean enabled){mrzRetry=enabled;return this;}
     public IntelligentOcrParser adaptivePreparation(boolean boundary,boolean orientation){autoBoundary=boundary;autoOrientation=orientation;return this;}
     public IntelligentOcrParser maxDocumentPixels(long value){if(value<1)throw new IllegalArgumentException("Invalid document pixel budget");maxDocumentPixels=value;return this;}
@@ -74,10 +78,13 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser ocrEngine(OcrEngine value) {engine=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser retryEngines(List<OcrEngine> value) {retries=List.copyOf(value);return this;}
     public IntelligentOcrParser ocrOptions(OcrOptions value) {options=Objects.requireNonNull(value);return this;}
+    public IntelligentOcrParser curvedPageDewarp(boolean enabled){imageOptions=new OcrImageOptions(imageOptions.quarterTurnsClockwise(),imageOptions.normalizeIllumination(),imageOptions.documentCorners(),enabled);return this;}
     public IntelligentOcrParser imagePreparation(OcrImageOptions value) {imageOptions=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser layoutEngine(OcrLayoutEngine value) {layoutEngine=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser tableValidators(List<OcrTableValidator> value) {validators=List.copyOf(value);return this;}
     public IntelligentOcrParser fieldAliases(Map<String,String> value) {analyzer=new OcrDocumentAnalyzer(value);return this;}
+    public IntelligentOcrParser fieldTagger(OcrTrainedFieldTagger value){fieldTagger=Objects.requireNonNull(value);return this;}
+    public IntelligentOcrParser documentClassifier(OcrTrainedDocumentClassifier value){documentClassifier=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser fieldSchema(OcrFieldSchema value){fieldSchema=Objects.requireNonNull(value);return this;}
     public OcrDocument document() {return lastDocument;}
     public List<OcrEvidence> ocrEvidence() {return lastDocument.pages().stream().map(OcrDocument.Page::evidence).toList();}
@@ -167,6 +174,7 @@ public final class IntelligentOcrParser extends BaseParser {
             var notes=new ArrayList<>(preparationNotes);notes.addAll(recovered.notes());
             page=recovered.page().withRecovery(recovered.attempts()).withPreparation(notes);
         }
+        if(neuralRegionRecovery&&neuralRecovery!=null)page=OcrRegionRecovery.recover(image,dpi,page,neuralRecovery,selectedLanguage,analyzer,()->checkDeadline(started));
         if(visualArtifacts)page=page.withArtifacts(OcrVisualArtifacts.detect(image,dpi,page.evidence()));
         if(mrzRetry) {
             checkDeadline(started);
@@ -179,6 +187,8 @@ public final class IntelligentOcrParser extends BaseParser {
                 page=page.withPreparation(notes);
             }
         }
+        if(documentClassifier!=null)page=documentClassifier.suggest(page);
+        if(fieldTagger!=null)page=fieldTagger.suggest(page);
         checkDeadline(started);return page;
     }
     private void checkDeadline(long started)throws IOException {

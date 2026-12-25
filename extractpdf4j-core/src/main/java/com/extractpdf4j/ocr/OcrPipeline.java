@@ -51,6 +51,7 @@ public final class OcrPipeline {
         if(result.words().size()>20_000)throw new IOException("OCR token budget exceeded (20,000 tokens per page)");
         for(var w:result.words()){var b=w.box();if(b.x()<0||b.y()<0||!Double.isFinite(b.x()+b.width())||!Double.isFinite(b.y()+b.height())||b.x()+b.width()>image.getWidth()+1||b.y()+b.height()>image.getHeight()+1)throw new IOException("Engine returned out-of-image coordinates: "+primary.id());}
         List<String> warnings=new ArrayList<>();
+        if(prepared.dewarped())warnings.add("Curved-page rectification applied; source boxes enclose sampled inverse-mapped edges, polygons approximate curved boundaries");
         if(options.tableRegions()||imageOptions.normalizeIllumination())warnings.addAll(OcrImageQuality.assess(image).warnings());
         if (result.words().isEmpty()) warnings.add("No text recognized; page requires review");
         OcrLayout layout=layoutEngine==null?OcrLayout.empty():layoutEngine.analyze(image,result.words());

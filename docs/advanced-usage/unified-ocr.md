@@ -47,13 +47,17 @@ For neural handwriting recognition, install the optional PaddleOCR adapter and
 select `--ocr-engine paddleocr --ocr-content MIXED` (or HANDWRITTEN).
 The built-in Tesseract provider declares printed text only. When no provider
 is explicitly configured, declared PRINTED content routes to Tesseract and
-MIXED/HANDWRITTEN to the optional local PaddleOCR adapter. This is not automatic
-handwriting discovery; the adapter and models must be installed. To request
-neural alternate recognition of weak pages, use `--ocr-neural-recovery`
+MIXED/HANDWRITTEN to the optional local PaddleOCR adapter. The adapter and models must be installed. To request
+neural alternate recognition of weak pages and up to three weak/uncovered ink
+regions, use `--ocr-neural-recovery`
 with the provisioned model directories configured by JVM properties
 `extractpdf4j.paddle.detModel` and `extractpdf4j.paddle.recModel`. This
 explicitly supplies local weights rather than relying on implicit model
 acquisition; no general accuracy claim is made for the chosen weights.
+Crop-based results are always separate review candidates, with coordinates
+mapped to the original page; they do not overwrite primary text. Java callers
+can opt in via `neuralRecovery(provider).neuralRegionRecovery(true)`. Automatic
+region proposals are geometric, not a trained handwriting detector.
 
 ### Service
 
@@ -65,16 +69,25 @@ The source service adds `POST /api/extract/document` with multipart `file`
 | language | eng; installed Tesseract models joined by +, or auto |
 | dpi | 300; 100–300 |
 | pages | all; bounded page selection |
-| adaptive, autoOrientation, mrzRetry | false |
+| adaptive, autoOrientation, mrzRetry, dewarp | false |
 | pageRecovery, visualArtifacts | true |
 | requiredKeys, uniqueKeys | comma-separated canonical keys |
-| format | json or csv (semantic fields/records) |
+| format | json, csv, xlsx (semantic fields/records), pdf (searchable copy) |
+| content | PRINTED; MIXED or HANDWRITTEN when enabled by operator |
+| neuralRecovery | false; true requires operator-provisioned local models |
 
 The existing `POST /api/extract` CSV shape is unchanged. The document endpoint
 has two concurrent slots, a 20 MiB upload/50-page limit, document pixel/token
 budgets, a cooperative two-minute deadline, no-store response headers and
 generic error messages. Server-managed provider/model configuration remains
-separate from client parameters. This is not yet a production deployment of
+separate from client parameters. Binary exports have a 32 MiB output ceiling.
+Set JVM property `extractpdf4j.service.neural.enabled=true` only after local
+model directories and adapter are provisioned; explicit model language is
+required for neural requests. Configure `extractpdf4j.service.unicodeFont` to a
+server-managed font supporting the requested script for searchable PDFs.
+The Dockerfile installs English Tesseract, OSD and DejaVu fonts in a non-root
+runtime; additional language packs and neural models are operator-managed.
+This is not yet a production deployment of
 the separately maintained web demo.
 
 ```sh
@@ -128,9 +141,12 @@ For photos, explicit quarter rotation and document corners, illumination
 normalization, and deskew are supported by the shared pipeline. Opt in with
 `--ocr-adaptive` for prominent bright quadrilateral detection and
 `--ocr-auto-orient` for a bounded local Tesseract OSD probe. These heuristic
-options may fail on dark, curved, cluttered or ambiguous pages; no general
-dewarping, security background removal or trained semantic understanding is
-claimed. Source coordinates remain relative to the original page.
+options may fail on dark, curved, cluttered or ambiguous pages. `--ocr-dewarp` (Java:
+`curvedPageDewarp(true)`) estimates a common smooth horizontal text curvature
+from multiple independent ink projections and abstains on uncertain fits.
+Source boxes enclose sampled inverse-mapped edges; corner polygons approximate
+curved boundaries. Arbitrary curl, occlusion, security background removal and
+representative real-photograph quality remain unverified.
 
 ### Automatic weak-page recovery
 
@@ -154,6 +170,36 @@ printed subprocess defaults to one OpenMP thread (unless inherited settings
 override it) and distinguishes unavailable models/nonzero
 exit/timeouts from a successful blank page and bounds stdout before buffering
 more than 16 MB. These safeguards do not sandbox arbitrary provider code.
+
+### User-trained document and field intelligence (Java)
+
+Train a local classifier from annotated, representative OCR text:
+```java
+var classifier = OcrTrainedDocumentClassifier.train(labeledExamples, 0.36, 0.15);
+var tagger = OcrTrainedFieldTagger.train(annotatedPages, 0.65, 0.15);
+var parser = new IntelligentOcrParser()
+    .documentClassifier(classifier)
+    .fieldTagger(tagger);
+```
+
+The classifier learns word and character trigram TF-IDF centroids, rejects
+out-of-vocabulary and ambiguous inputs, and suggests a class only for
+UNKNOWN/FORM pages. The field tagger learns from annotated single-token
+values and surrounding observed context; it never replaces existing fields,
+extracts from table cells already accounted for, or generates text. All
+learned suggestions require review. Fit on representative training documents
+and select thresholds using a disjoint validation set; the example thresholds
+are not calibrated probabilities. No trained production model is distributed.
+Multi-token learned extraction, hierarchical/multilingual learned models and
+trained visual segmentation remain outside this implementation's coverage.
+
+### Visual region candidates
+
+When visual artifacts are enabled, substantial colored textured regions and
+isolated axis-like drawings also produce source-linked
+`VISUAL_REGION_CANDIDATE` artifacts, always marked for review. They do not
+suppress OCR observations or infer picture contents or chart data. This is a
+conservative geometric proposal system, not trained picture/chart recognition.
 
 ### Empirical confidence calibration
 
@@ -200,7 +246,7 @@ Use `--unique-fields` for keys whose observed values should agree. Java clients
 may configure `fieldSchema(new OcrFieldSchema(requiredKeys, uniqueKeys))`.
 A missing or conflicting value is a review issue, never synthesized content.
 Searchable PDF output is a separate source-preserving copy with invisible text;
-existing text pages are skipped. Supply `--ocr-font path/to/font.ttf` for
+pages containing existing text are skipped (mixed image/text pages are not augmented). The service accepts PDF, PNG and JPEG; image uploads are embedded at the declared DPI. Supply `--ocr-font path/to/font.ttf` for
 Unicode scripts covered by the font. This is a text-layer export, not a
 PDF/A or fully editable reconstruction. The original PDF cannot be overwritten.
 

@@ -6,6 +6,8 @@ import com.extractpdf4j.annotations.ExtractPdfConfig;
 import com.extractpdf4j.annotations.ParserMode;
 import com.extractpdf4j.helpers.Table;
 import com.extractpdf4j.parsers.BaseParser;
+import com.extractpdf4j.ocr.*;
+import java.io.*;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +15,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -70,6 +71,14 @@ public class PdfExtractService {
         return extractDocument(file,DocumentOcrRequest.defaults(language));
     }
     public String extractDocument(MultipartFile file,DocumentOcrRequest request)throws IOException{
+        if(!request.format().equals("json")&&!request.format().equals("csv"))throw new IllegalArgumentException("Binary format requires exportDocument");
+        return new String(processDocument(file,request),java.nio.charset.StandardCharsets.UTF_8);
+    }
+    public byte[] exportDocument(MultipartFile file,DocumentOcrRequest request)throws IOException{
+        if(!request.format().equals("xlsx")&&!request.format().equals("pdf"))throw new IllegalArgumentException("Invalid binary format");
+        return processDocument(file,request);
+    }
+    private byte[] processDocument(MultipartFile file,DocumentOcrRequest request)throws IOException {
         if(file==null||file.isEmpty()||file.getSize()>20*1024*1024L)throw new IOException("Invalid document size");
         if(!documentSlots.tryAcquire())throw new java.util.concurrent.RejectedExecutionException("OCR capacity reached");
         try(var input=new java.io.BufferedInputStream(file.getInputStream())){
@@ -77,11 +86,16 @@ public class PdfExtractService {
             var parser=new com.extractpdf4j.parsers.IntelligentOcrParser().language(request.language()).dpi(request.dpi()).pages(request.pages())
                     .maxPages(50).maxDocumentPixels(300_000_000).maxDocumentTokens(60_000).timeBudget(java.time.Duration.ofMinutes(2))
                     .adaptivePreparation(request.adaptive(),request.autoOrientation()).dedicatedMrzRetry(request.mrzRetry())
-                    .pageRecovery(request.pageRecovery()).visualArtifacts(request.visualArtifacts()).fieldSchema(request.schema());
+                    .pageRecovery(request.pageRecovery()).visualArtifacts(request.visualArtifacts()).fieldSchema(request.schema()).curvedPageDewarp(request.dewarp());
+            var content=OcrEngine.Content.valueOf(request.content());
+            parser.ocrOptions(OcrOptions.quality().withContent(content));
+            if(content!=OcrEngine.Content.PRINTED)parser.ocrEngine(new PaddleOcrEngine(true));
+            if(request.neuralRecovery())parser.neuralRecovery(new PaddleOcrEngine(true)).neuralRegionRecovery(true);
             com.extractpdf4j.ocr.OcrDocument result;
             if(magic.length>=5&&new String(magic,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")){
                 try(var document=PDDocument.load(input,org.apache.pdfbox.io.MemoryUsageSetting.setupMixed(16*1024*1024,256*1024*1024))){
                     result=parser.parseDocument(document);
+                    if(request.format().equals("pdf"))return pdfBytes(document,result);
                 }
             }else if(isSupportedImage(magic)){
                 // Probe dimensions before decoding raster data. Never trust the uploaded filename or MIME header.
@@ -92,13 +106,43 @@ public class PdfExtractService {
                     try{
                         reader.setInput(stream,true,true);
                         if((long)reader.getWidth(0)*reader.getHeight(0)>40_000_000L)throw new IOException("Image pixel budget exceeded");
-                        var image=reader.read(0);try{result=parser.parseDocument(image,request.dpi());}finally{image.flush();}
+                        var image=reader.read(0);try{
+                            result=parser.parseDocument(image,request.dpi());
+                            if(request.format().equals("pdf")){
+                                try(var pdf=new PDDocument()){
+                                    float width=image.getWidth()*72f/request.dpi(),height=image.getHeight()*72f/request.dpi();
+                                    var page=new org.apache.pdfbox.pdmodel.PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(width,height));pdf.addPage(page);
+                                    try(var streamOut=new org.apache.pdfbox.pdmodel.PDPageContentStream(pdf,page)){
+                                        streamOut.drawImage(org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(pdf,image),0,0,width,height);
+                                    }
+                                    return pdfBytes(pdf,result);
+                                }
+                            }
+                        }finally{image.flush();}
                     }finally{reader.dispose();}
                 }
             }else throw new IOException("Unsupported document; PDF, PNG or JPEG required");
-            if(request.format().equals("csv"))return com.extractpdf4j.ocr.OcrDocumentExports.spreadsheetSafeTable(result).toCSV(',');
-            return com.extractpdf4j.ocr.OcrDocumentJson.export(result);
+            if(request.format().equals("xlsx")){
+                var out=new LimitedOutput();OcrDocumentXlsx.write(result,out);return out.bytes();
+            }
+            String value=request.format().equals("csv")?OcrDocumentExports.spreadsheetSafeTable(result).toCSV(','):OcrDocumentJson.export(result);
+            byte[] bytes=value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if(bytes.length>32*1024*1024)throw new IOException("Output exceeds size budget");
+            return bytes;
         }finally{documentSlots.release();}
+    }
+    private byte[] pdfBytes(PDDocument pdf,OcrDocument recognized)throws IOException{
+        String font=System.getProperty("extractpdf4j.service.unicodeFont");
+        SearchablePdfExporter.overlay(pdf,recognized,font==null?null:java.nio.file.Path.of(font));
+        var out=new LimitedOutput();pdf.save(out);return out.bytes();
+    }
+    /** Never materialize arbitrarily large binary exports. */
+    private static final class LimitedOutput extends OutputStream {
+        private final ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+        private void reserve(int n)throws IOException{if(n<0||n>32*1024*1024-buffer.size())throw new IOException("Output exceeds size budget");}
+        @Override public void write(int b)throws IOException{reserve(1);buffer.write(b);}
+        @Override public void write(byte[] b,int off,int len)throws IOException{reserve(len);buffer.write(b,off,len);}
+        byte[] bytes(){return buffer.toByteArray();}
     }
     static boolean isSupportedImage(byte[] m){
         return m.length>=3&&(m[0]&255)==255&&(m[1]&255)==216&&(m[2]&255)==255

@@ -10,7 +10,7 @@ import static com.extractpdf4j.ocr.OcrEngine.Box;
 /** Bounded local detection of machine-readable codes and isolated square form-mark candidates. */
 public final class OcrVisualArtifacts {
     private OcrVisualArtifacts() {}
-    public enum Kind { BARCODE, CHECKBOX, MARK_CANDIDATE }
+    public enum Kind { BARCODE, CHECKBOX, MARK_CANDIDATE, VISUAL_REGION_CANDIDATE }
     public record Artifact(Kind kind,String subtype,String value,Box sourceBox,List<OcrImageOptions.Point> landmarks,
                            List<Integer> labelTokenIndices,boolean requiresReview) {
         public Artifact {landmarks=List.copyOf(landmarks);labelTokenIndices=List.copyOf(labelTokenIndices);}
@@ -31,6 +31,7 @@ public final class OcrVisualArtifacts {
         }
         checkboxes(image,scale,evidence,out);
         labelledMarks(image,scale,evidence,out);
+        out.addAll(OcrVisualRegions.detect(image,dpi,evidence));
         return List.copyOf(out);
     }
     private static void readBarcodes(BufferedImage image,int x,int y,int w,int h,double unit,List<Artifact> out) {

@@ -6,10 +6,16 @@ import java.util.stream.Collectors;
 
 /** Narrow public API options; model paths, commands and resource ceilings are controlled by the server. */
 public record DocumentOcrRequest(String language,int dpi,String pages,boolean adaptive,boolean autoOrientation,
-        boolean mrzRetry,boolean pageRecovery,boolean visualArtifacts,String requiredKeys,String uniqueKeys,String format) {
+        boolean mrzRetry,boolean pageRecovery,boolean visualArtifacts,String requiredKeys,String uniqueKeys,String format,
+        boolean dewarp,String content,boolean neuralRecovery) {
+    public DocumentOcrRequest(String language,int dpi,String pages,boolean adaptive,boolean autoOrientation,boolean mrzRetry,boolean pageRecovery,boolean visualArtifacts,String requiredKeys,String uniqueKeys,String format){
+        this(language,dpi,pages,adaptive,autoOrientation,mrzRetry,pageRecovery,visualArtifacts,requiredKeys,uniqueKeys,format,false,"PRINTED",false);
+    }
     public DocumentOcrRequest{
         if(language==null||!language.matches("[A-Za-z0-9_+]{1,64}")||dpi<100||dpi>300
-                ||pages==null||!pages.matches("all|[0-9, -]{1,128}")||!Set.of("json","csv").contains(format))
+                ||pages==null||!pages.matches("all|[0-9, -]{1,128}")||format==null||!Set.of("json","csv","xlsx","pdf").contains(format)
+                ||content==null||!Set.of("PRINTED","MIXED","HANDWRITTEN").contains(content)
+                ||(!content.equals("PRINTED")||neuralRecovery)&&(!Boolean.getBoolean("extractpdf4j.service.neural.enabled")||language.equalsIgnoreCase("auto")))
             throw new IllegalArgumentException("Invalid OCR request options");
         keys(requiredKeys);keys(uniqueKeys);
     }

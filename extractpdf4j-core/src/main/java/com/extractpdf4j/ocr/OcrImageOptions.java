@@ -3,7 +3,8 @@ package com.extractpdf4j.ocr;
 import java.util.List;
 
 /** Explicit image preparation. Corners are TL,TR,BR,BL in original rendered-image pixels. */
-public record OcrImageOptions(int quarterTurnsClockwise, boolean normalizeIllumination, List<Point> documentCorners) {
+public record OcrImageOptions(int quarterTurnsClockwise, boolean normalizeIllumination, List<Point> documentCorners,boolean dewarp) {
+    public OcrImageOptions(int quarterTurnsClockwise,boolean normalizeIllumination,List<Point> documentCorners){this(quarterTurnsClockwise,normalizeIllumination,documentCorners,false);}
     public record Point(double x,double y) {
         public Point {if(!Double.isFinite(x)||!Double.isFinite(y))throw new IllegalArgumentException("Invalid image coordinate");}
     }

@@ -86,7 +86,20 @@ public final class OcrDocumentAnalyzer {
         add(map,"discharge_date","discharge date","date discharged");
         add(map,"member_number","member number","membership number","insured member number");
         add(map,"insured_name","insured name","policyholder","policy holder");
-        add(map,"claim_date","claim date","date of claim");add(map,"benefit_amount","benefit amount","approved benefit");
+        add(map,"claim_date","claim date","date of claim");add(map,"benefit_amount","benefit amount","approved benefit","insurer payment","insurance paid");
+        add(map,"patient_contribution","patient contribution","patient responsibility","copay","co-pay","co payment","co-payment","out of pocket");
+        add(map,"deductible","deductible","excess amount","insurance excess");
+        add(map,"eligible_amount","eligible amount","covered amount","approved charge");
+        add(map,"service_code","service code","procedure code","item code","medicare item number");
+        add(map,"provider_registration","registration number","medical registration number");
+        add(map,"referral_number","referral number","referral id");
+        add(map,"specimen_identifier","specimen id","accession number","sample id");
+        add(map,"collection_time","collection time","specimen collection time");
+        add(map,"payment_currency","currency","payment currency","billing currency");
+        add(map,"tax_period","tax period","tax year","financial year");
+        add(map,"termination_clause","termination clause");add(map,"confidentiality_clause","confidentiality clause");
+        add(map,"liability_clause","limitation of liability","liability clause");
+        add(map,"dispute_resolution","dispute resolution","arbitration clause");
         add(map,"tax_identifier","tax file number","tax identification number","ird number","gst number","abn","vat number");
         add(map,"bank_identifier","iban");add(map,"swift_code","swift code","bic");
         add(map,"contract_number","contract number","agreement number");add(map,"effective_date","effective date","commencement date");
@@ -165,6 +178,7 @@ public final class OcrDocumentAnalyzer {
         List<Validation> validations=new ArrayList<>();
         validateMrz(words, source, fields, validations);
         reconcile(fields,validations);
+        OcrDomainValidation.validate(fields,validations);
         validateDates(fields,validations);
         for(Field f:fields)if(f.key().equals("bank_identifier")){
             String iban=f.value().replaceAll("\\s+","").toUpperCase(Locale.ROOT);

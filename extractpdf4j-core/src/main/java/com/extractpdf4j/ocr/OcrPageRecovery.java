@@ -51,7 +51,7 @@ public final class OcrPageRecovery {
             // Make upscale and its exact inverse explicit; corners refer to original pixels.
             try(var enhanced=tiny?OcrImageEnhancement.upscale(image,i==0?2:3,Math.min(options.maxPixels(),16_000_000L)):OcrImageEnhancement.enhance(image,strategy,i==1,Math.min(options.maxPixels(),16_000_000L))){
                 var corners=geometry.documentCorners().stream().map(p->new OcrImageOptions.Point(p.x()*enhanced.scaleX(),p.y()*enhanced.scaleY())).toList();
-                var transform=new OcrImageOptions(geometry.quarterTurnsClockwise(),geometry.normalizeIllumination(),corners);
+                var transform=new OcrImageOptions(geometry.quarterTurnsClockwise(),geometry.normalizeIllumination(),corners,geometry.dewarp());
                 var bounded=new OcrOptions(options.deskew(),false,options.tableRegions(),options.minimumConfidence(),0,options.retryPsm(),options.maxPixels(),content);
                 var evidence=new OcrPipeline(provider,List.of(),bounded,layout,transform,validators,false)
                         .recognize(enhanced.image(),baseline.number(),dpi*enhanced.scaleX(),language,alternatePsm).evidence();

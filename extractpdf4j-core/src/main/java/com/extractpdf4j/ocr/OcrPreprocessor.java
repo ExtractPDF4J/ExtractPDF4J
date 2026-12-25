@@ -11,23 +11,27 @@ public final class OcrPreprocessor {
         private final BufferedImage image;
         private final ProjectiveTransform mapping;
         private final double dpi,angle;
+        private final OcrDewarp.Warp warp;
         public Prepared(BufferedImage image,AffineTransform toOriginal,double dpi,double angle) {
-            this(image,ProjectiveTransform.affine(toOriginal),dpi,angle);
+            this(image,ProjectiveTransform.affine(toOriginal),dpi,angle,null);
         }
-        private Prepared(BufferedImage image,ProjectiveTransform mapping,double dpi,double angle) {
-            this.image=image;this.mapping=mapping;this.dpi=dpi;this.angle=angle;
+        private Prepared(BufferedImage image,ProjectiveTransform mapping,double dpi,double angle,OcrDewarp.Warp warp) {
+            this.image=image;this.mapping=mapping;this.dpi=dpi;this.angle=angle;this.warp=warp;
         }
         public BufferedImage image(){return image;}
         public double dpi(){return dpi;}
         public double angle(){return angle;}
-        public AffineTransform toOriginal(){return mapping.affine();}
+        public boolean dewarped(){return warp!=null;}
+        public AffineTransform toOriginal(){if(warp!=null)throw new IllegalStateException("Dewarp mapping is nonlinear; use source geometry");return mapping.affine();}
         public java.util.List<OcrImageOptions.Point> sourcePolygon(OcrEngine.Box box) {
             return java.util.List.of(point(box.x(),box.y()),point(box.x()+box.width(),box.y()),
                     point(box.x()+box.width(),box.y()+box.height()),point(box.x(),box.y()+box.height()));
         }
-        private OcrImageOptions.Point point(double x,double y) {var p=mapping.map(x,y);return new OcrImageOptions.Point(p.x()*72/dpi,p.y()*72/dpi);}
+        private OcrImageOptions.Point point(double x,double y) {var warped=warp==null?new OcrImageOptions.Point(x,y):warp.source(x,y);var p=mapping.map(warped.x(),warped.y());return new OcrImageOptions.Point(p.x()*72/dpi,p.y()*72/dpi);}
         public OcrEngine.Box sourceBox(OcrEngine.Box box) {
-            var points=sourcePolygon(box);double x=points.stream().mapToDouble(OcrImageOptions.Point::x).min().orElse(0),y=points.stream().mapToDouble(OcrImageOptions.Point::y).min().orElse(0);
+            var points=new java.util.ArrayList<>(sourcePolygon(box));
+            if(warp!=null)for(int i=1;i<8;i++){double px=box.x()+box.width()*i/8;points.add(point(px,box.y()));points.add(point(px,box.y()+box.height()));}
+            double x=points.stream().mapToDouble(OcrImageOptions.Point::x).min().orElse(0),y=points.stream().mapToDouble(OcrImageOptions.Point::y).min().orElse(0);
             return new OcrEngine.Box(x,y,points.stream().mapToDouble(OcrImageOptions.Point::x).max().orElse(x)-x,points.stream().mapToDouble(OcrImageOptions.Point::y).max().orElse(y)-y);
         }
     }
@@ -69,7 +73,9 @@ public final class OcrPreprocessor {
             try{mapping=mapping.multiply(ProjectiveTransform.affine(rotate.createInverse()));}catch(NoninvertibleTransformException e){throw new IllegalArgumentException(e);}
         }
         if(options.binarize()) {BufferedImage binary=new BufferedImage(output.getWidth(),output.getHeight(),BufferedImage.TYPE_BYTE_BINARY);Graphics2D g=binary.createGraphics();g.drawImage(output,0,0,null);g.dispose();output=binary;}
-        return new Prepared(output,mapping,dpi,angle);
+        OcrDewarp.Warp warp=null;
+        if(extra.dewarp()) {warp=OcrDewarp.detect(output).orElse(null);if(warp!=null)output=warp.rectify(output);}
+        return new Prepared(output,mapping,dpi,angle,warp);
     }
     private static void budget(int width,int height,long limit){if(width<1||height<1||(long)width*height>limit)throw new IllegalArgumentException("Rendered page exceeds OCR pixel budget");}
     private static double distance(OcrImageOptions.Point a,OcrImageOptions.Point b){return Math.hypot(a.x()-b.x(),a.y()-b.y());}

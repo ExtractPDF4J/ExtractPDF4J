@@ -85,4 +85,15 @@ class PdfExtractControllerTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"))
                 .andExpect(content().string("page,key,value"));
     }
+
+    @Test
+    void binaryExportHasCorrectMediaTypeAndNoStore() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        when(pdfExtractService.exportDocument(any(MockMultipartFile.class),any(com.microservice.extractpdf4j.service.DocumentOcrRequest.class))).thenReturn(new byte[]{80,75});
+        mockMvc.perform(multipart("/api/extract/document").file(file).param("format","xlsx").param("dewarp","true"))
+                .andExpect(status().isOk()).andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Disposition","attachment; filename=\"document.xlsx\""))
+                .andExpect(content().bytes(new byte[]{80,75}));
+    }
 }

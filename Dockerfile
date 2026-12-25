@@ -11,9 +11,12 @@ COPY extractpdf4j-service ./extractpdf4j-service
 
 RUN mvn -pl extractpdf4j-service -am clean package -DskipTests
 
-# ===== Stage 2: Final Distroless image =====
-FROM gcr.io/distroless/java17-debian11
+# ===== Stage 2: OCR-capable non-root runtime =====
+FROM eclipse-temurin:17-jre-jammy
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+RUN groupadd --gid 10001 extractpdf && useradd --uid 10001 --gid 10001 --no-create-home extractpdf
 WORKDIR /app
 # =====COPY --from=build /app/target/extractpdf4j-parser-0.1.1.jar ./app.jar=====
 COPY --from=build /app/extractpdf4j-service/target/*.jar ./app.jar
-ENTRYPOINT ["java","-jar","app.jar"]
+USER 10001:10001
+ENTRYPOINT ["java","-Djava.awt.headless=true","-Dextractpdf4j.service.unicodeFont=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","-jar","app.jar"]
