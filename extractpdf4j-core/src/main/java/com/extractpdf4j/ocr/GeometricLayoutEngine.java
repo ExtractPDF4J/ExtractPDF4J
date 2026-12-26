@@ -11,6 +11,20 @@ import static com.extractpdf4j.ocr.OcrLayout.*;
 public final class GeometricLayoutEngine implements OcrLayoutEngine {
     private record Segment(double fixed,double start,double end) {}
     private record Run(List<Integer> ids,Box box) {}
+    @Override public OcrLayout analyze(BufferedImage image,Result result) {
+        // TrOCR emits genuine detected lines in its orientation-corrected
+        // logical order with boxes mapped back to the original pixels. Re-cutting
+        // sideways original geometry would destroy that order. This specialized
+        // path intentionally does not infer tables from handwritten lines.
+        if(result.engine().equals("trocr")&&result.words().stream().allMatch(w->w.granularity()==Granularity.LINE)){
+            List<Block> blocks=new ArrayList<>();
+            for(int i=0;i<result.words().size();i++){
+                Word w=result.words().get(i);blocks.add(new Block(Kind.TEXT,w.box(),w.text(),List.of(i),i));
+            }
+            return new OcrLayout(blocks,List.of(),List.of("Handwriting line recognition: verify reading order and all values; table structure is not inferred"));
+        }
+        return analyze(image,result.words());
+    }
     public OcrLayout analyze(BufferedImage image,List<Word> inputWords) {
         Objects.requireNonNull(image);List<Word> words=List.copyOf(inputWords);
         List<String> warnings=new ArrayList<>();
@@ -18,7 +32,14 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         List<Grid> tables=ruled(image,words);
         Set<Integer> used=new HashSet<>();
         for(Grid t:tables) for(Cell c:t.cells())used.addAll(c.tokenIndices());
-        tables.addAll(borderless(words,used));
+        // Unassigned observations inside a ruled grid must not seed a second,
+        // fabricated borderless table. Keep them as independent text blocks.
+        Set<Integer> reserved=new HashSet<>(used);
+        for(int i=0;i<words.size();i++){
+            Box b=words.get(i).box();
+            if(tables.stream().anyMatch(t->t.box().contains(b.x()+b.width()/2,b.y()+b.height()/2)))reserved.add(i);
+        }
+        tables.addAll(borderless(words,reserved));
         for(Grid t:tables) { warnings.addAll(t.warnings());for(Cell c:t.cells())used.addAll(c.tokenIndices()); }
         List<Block> blocks=new ArrayList<>();
         for(Grid t:tables) {
@@ -27,13 +48,13 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         }
         List<Integer> remaining=IntStream.range(0,words.size()).filter(i->!used.contains(i)).boxed().toList();
         double height=medianHeight(words);
-        for(var region:cut(remaining,words,height,0)) {
+        for(var region:OcrReadingOrder.regions(remaining,words,height)) {
             String text=lines(region,words).stream().map(line->text(line,words)).collect(Collectors.joining("\n"));
             blocks.add(new Block(Kind.TEXT,bounds(region,words),text,region,0));
         }
         // Treat tables as indivisible blocks when determining the page reading order.
         List<Word> proxies=blocks.stream().map(b->new Word(b.text(),-1,b.box(),0,0,0,0)).toList();
-        List<Integer> order=cut(IntStream.range(0,blocks.size()).boxed().toList(),proxies,height,0).stream().flatMap(List::stream).toList();
+        List<Integer> order=OcrReadingOrder.regions(IntStream.range(0,blocks.size()).boxed().toList(),proxies,height).stream().flatMap(List::stream).toList();
         List<Block> ordered=new ArrayList<>();
         for(int i:order) {var b=blocks.get(i);ordered.add(new Block(b.kind(),b.box(),b.text(),b.tokenIndices(),ordered.size()));}
         return new OcrLayout(ordered,tables,warnings.stream().distinct().toList());
@@ -41,10 +62,26 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
     private List<Grid> ruled(BufferedImage source,List<Word> words) {
         int step=Math.max(1,(int)Math.ceil(Math.max(source.getWidth(),source.getHeight())/1400.0));
         int width=(source.getWidth()+step-1)/step,height=(source.getHeight()+step-1)/step;
-        boolean[][] ink=new boolean[height][width];
+        // Min-pool to the bounded grid so thin ruled lines survive downsampling.
+        // Estimate the paper tone locally, letting faint gray rules through
+        // only if they are genuinely darker than their own background.
+        int[][] gray=new int[height][width];for(int[] row:gray)Arrays.fill(row,255);
         for(int y=0;y<source.getHeight();y++)for(int x=0;x<source.getWidth();x++) {
-            int rgb=source.getRGB(x,y);int gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
-            if(gray<120)ink[y/step][x/step]=true;
+            int rgb=source.getRGB(x,y);int value=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
+            gray[y/step][x/step]=Math.min(gray[y/step][x/step],value);
+        }
+        boolean[][] ink=new boolean[height][width];
+        int tile=32;
+        for(int y0=0;y0<height;y0+=tile)for(int x0=0;x0<width;x0+=tile){
+            int y1=Math.min(height,y0+tile),x1=Math.min(width,x0+tile);
+            int[] histogram=new int[256];int pixels=(y1-y0)*(x1-x0);
+            for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++)histogram[gray[y][x]]++;
+            int paper=255,total=0;
+            for(int v=0;v<256;v++){total+=histogram[v];if(total>=pixels*.8){paper=v;break;}}
+            for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){
+                int value=gray[y][x];
+                ink[y][x]=value<120 || value<=180&&paper-value>=48;
+            }
         }
         List<Segment> horizontal=segments(ink,true,Math.max(30,width/8),step);
         List<Segment> vertical=segments(ink,false,Math.max(25,height/20),step);
@@ -74,7 +111,15 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
                 Box box=new Box(left,top,right-left,bottom-top);
                 if(result.stream().anyMatch(t->intersection(t.box(),box)>.9*box.width()*box.height()))continue;
                 Grid grid=grid(xs,ys,hs,vs,words,Kind.RULED_TABLE,step*3);
-                if(grid.cells().stream().mapToInt(c->c.tokenIndices().size()).sum()<2)continue;
+                int assigned=grid.cells().stream().mapToInt(c->c.tokenIndices().size()).sum();
+                // A genuinely ruled table may contain only ambiguous neural
+                // lines. Preserve its empty structural cells for independent
+                // cell recovery, but require at least two real in-grid lines.
+                if(assigned<2){
+                    long spanningLines=words.stream().filter(w->w.granularity()==Granularity.LINE
+                            &&grid.box().contains(w.box().x()+w.box().width()/2,w.box().y()+w.box().height()/2)).count();
+                    if(spanningLines<2||grid.warnings().stream().noneMatch(w->w.contains("unassigned to cells")))continue;
+                }
                 result.removeIf(t->intersection(t.box(),box)>.9*t.box().width()*t.box().height());result.add(grid);
             }
         }
@@ -140,7 +185,21 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
             if(entry.getValue().size()!=(r1-r0+1)*(c1-c0+1))warnings.add("Nonrectangular missing-border region; merged-cell span is ambiguous");
             var ids=tokens.getOrDefault(entry.getKey(),List.of());
             Box box=new Box(xs.get(c0),ys.get(r0),xs.get(c1+1)-xs.get(c0),ys.get(r1+1)-ys.get(r0));
-            if(ids.stream().anyMatch(i->intersection(words.get(i).box(),box)<words.get(i).box().width()*words.get(i).box().height()*.8))warnings.add("OCR token crosses a cell border; content was not split or guessed");
+            // A whole neural line straddling cells has no trustworthy cell
+            // assignment. Do not put an entire amount/description line into its
+            // midpoint cell; the original token remains in the page text graph.
+            List<Integer> assigned=new ArrayList<>();
+            for(int i:ids){
+                Word word=words.get(i);Box observed=word.box();
+                boolean crosses=intersection(observed,box)<observed.width()*observed.height()*.8;
+                if(crosses&&word.granularity()==Granularity.LINE){
+                    warnings.add("Line-level OCR crosses cell borders; kept as separate review text, unassigned to cells");
+                    continue;
+                }
+                if(crosses)warnings.add("OCR token crosses a cell border; content was not split or guessed");
+                assigned.add(i);
+            }
+            ids=assigned;
             cells.add(new Cell(r0,c0,r1-r0+1,c1-c0+1,box,multiline(ids,words),ids));
         }
         return new Grid(kind,outer,rows,cols,cells,warnings.stream().distinct().toList());
@@ -205,28 +264,6 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         }
         for(var line:lines)line.sort(Comparator.comparingDouble(i->words.get(i).box().x()));return lines;
     }
-    private static List<List<Integer>> cut(List<Integer> ids,List<Word> words,double height,int depth) {
-        if(ids.isEmpty())return List.of();if(depth>20)return List.of(ids);
-        double[] split=findGap(ids,words,true,height*2.5);
-        if(split!=null) {
-            double x=split[0];var left=ids.stream().filter(i->words.get(i).box().x()+words.get(i).box().width()<=x).toList();
-            var right=ids.stream().filter(i->words.get(i).box().x()>=x).toList();
-            if(left.size()+right.size()==ids.size()&&!left.isEmpty()&&!right.isEmpty())return OcrTextOrder.rtl(ids.stream().map(i->words.get(i).text()).collect(Collectors.joining(" ")))?concat(cut(right,words,height,depth+1),cut(left,words,height,depth+1)):concat(cut(left,words,height,depth+1),cut(right,words,height,depth+1));
-        }
-        split=findGap(ids,words,false,height*1.4);
-        if(split!=null) {
-            double y=split[0];var top=ids.stream().filter(i->words.get(i).box().y()+words.get(i).box().height()<=y).toList();
-            var bottom=ids.stream().filter(i->words.get(i).box().y()>=y).toList();
-            if(top.size()+bottom.size()==ids.size()&&!top.isEmpty()&&!bottom.isEmpty())return concat(cut(top,words,height,depth+1),cut(bottom,words,height,depth+1));
-        }return List.of(ids.stream().sorted(Comparator.comparingDouble((Integer i)->words.get(i).box().y()).thenComparingDouble(i->words.get(i).box().x())).toList());
-    }
-    private static double[] findGap(List<Integer> ids,List<Word> words,boolean x,double minimum) {
-        var boxes=ids.stream().map(i->words.get(i).box()).sorted(Comparator.comparingDouble(b->x?b.x():b.y())).toList();
-        double end=-Double.MAX_VALUE,best=minimum,split=0;
-        for(Box b:boxes) {double start=x?b.x():b.y();if(end!=-Double.MAX_VALUE&&start-end>best){best=start-end;split=(start+end)/2;}end=Math.max(end,start+(x?b.width():b.height()));}
-        return best>minimum?new double[]{split,best}:null;
-    }
-    private static List<List<Integer>> concat(List<List<Integer>> a,List<List<Integer>> b){List<List<Integer>> out=new ArrayList<>(a);out.addAll(b);return out;}
     private static String multiline(List<Integer> ids,List<Word> words){return lines(ids,words).stream().map(l->text(l,words)).collect(Collectors.joining("\n"));}
     private static String text(List<Integer> ids,List<Word> words){return OcrTextOrder.logical(ids,words).stream().map(i->words.get(i).text()).collect(Collectors.joining(" "));}
     private static Box bounds(List<Integer> ids,List<Word> words) {

@@ -148,3 +148,59 @@ table remained undetected. These synthetic results highlight a remaining
 layout/recognition robustness gap, not a representative or independent
 estimate. The separate three simple printed synthetic scans measured CER
 0.165% and WER 1.75%. Do not combine or generalize these small datasets.
+
+### Broader handwriting and complex AU/NZ validation
+
+See [handwriting and complex layout validation](HANDWRITING_COMPLEX_VALIDATION.md).
+The public GNHK test subset is prepared locally (12 pinned scans, source SHA-256
+guard, publisher labels, no photos or transcriptions committed). This does not
+satisfy the independent reviewer gate, and training-data overlap is unknown.
+
+```sh
+python benchmarks/ocr/prepare_gnhk_test.py --output /private/gnhk
+python benchmarks/ocr/run_tesseract.py /private/gnhk/manifest.json --allow-unverified --output /private/tess.json
+python benchmarks/ocr/run_paddleocr.py /private/gnhk/manifest.json --allow-unverified --python /local/neural/bin/python --det-model-dir /local/det --rec-model-dir /local/rec --id paddle960 --output /private/paddle960.json
+python benchmarks/ocr/run_paddleocr.py /private/gnhk/manifest.json --allow-unverified --python /local/neural/bin/python --det-model-dir /local/det --rec-model-dir /local/rec --id paddle1536 --det-limit 1536 --output /private/paddle1536.json
+python benchmarks/ocr/benchmark.py /private/gnhk/manifest.json --allow-unverified --engine tesseract=/private/tess.json --engine paddle960=/private/paddle960.json --engine paddle1536=/private/paddle1536.json --output /private/handwriting-comparison.json
+python benchmarks/ocr/generate_anz_complex_cases.py --output /private/anz
+python benchmarks/ocr/run_unified.py /private/anz/manifest.json --version COMMIT --allow-unverified --adaptive --output /private/anz-output.json --command java -jar path/to/cli.jar
+python benchmarks/ocr/benchmark.py /private/anz/manifest.json --allow-unverified --engine extractpdf4j=/private/anz-output.json --output /private/anz-report.json
+```
+
+The unified runner selects HANDWRITTEN/MIXED/PRINTED from the manifest rather
+than silently running PRINTED for handwritten content. Use `--engine paddleocr`
+and a compatible local provisioned model for handwriting. For an intentionally
+printed-only Tesseract comparison on the same scans, explicitly select
+`--content PRINTED`. An unavailable provider or timeout counts against
+coverage. Release comparisons still require separately verified labels,
+representative handwriting and complex layouts, and actual authorized ABBYY
+exports. No private medical/insurance records belong in the repository.
+
+### Handwriting-specific recognizer and corrected line-crop diagnostics
+
+[TrOCR validation](TROCR_VALIDATION.md) records the separate handwriting provider,
+reading-order regression, model hashes and experimental results.
+
+```sh
+python benchmarks/ocr/prepare_gnhk_lines.py --output /private/gnhk-lines
+OMP_THREAD_LIMIT=1 python benchmarks/ocr/run_tesseract.py /private/gnhk-lines/manifest.json --allow-unverified --psm 7 --output /private/tess-lines.json
+/path/to/htr-python benchmarks/ocr/run_trocr.py /private/gnhk-lines/manifest.json --allow-unverified --single-line --model-dir /local/trocr-base --output /private/trocr-lines.json
+python benchmarks/ocr/benchmark.py /private/gnhk-lines/manifest.json --allow-unverified --engine tesseract=/private/tess-lines.json --engine trocr=/private/trocr-lines.json --output /private/line-report.json
+/path/to/htr-python benchmarks/ocr/run_trocr.py /private/gnhk/manifest.json --allow-unverified --model-dir /local/trocr-base --det-model-dir /local/mobile-det --output /private/trocr-pages.json
+python benchmarks/ocr/benchmark.py /private/gnhk/manifest.json --allow-unverified --engine tesseract=/private/tess.json --engine trocr=/private/trocr-pages.json --output /private/page-report.json
+```
+
+The 12 disjoint line crops use publisher annotation geometry to isolate model
+recognition; three source images require documented rotations to match the
+annotation coordinates. Their source/image hashes are frozen. This is NOT a
+full-page OCR result, independent review or a clinical handwriting benchmark.
+Never compare oracle crops to full-page detection. The default runner starts
+a bounded isolated process per case. `--warm` is a development-only arm that
+loads the same models once and records warm per-case timing plus initialization;
+it does not enforce a per-page timeout, so use an outer session time budget.
+Report incomplete runs as missing outputs, not excluded cases.
+
+To reproduce the synthetic reading-order regression, compile
+`ReadingOrderBenchmark.java` against the core classes from each revision
+and run it on the same six pre-labelled token layouts. No OCR model, text
+recognition or independent document capture is involved in that regression.

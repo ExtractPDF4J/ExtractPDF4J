@@ -140,7 +140,7 @@ public class Main implements Runnable {
             "  bytedeco - Use Tesseract via Bytedeco native bindings")
     private String ocrMode;
 
-    @Option(names = "--ocr-engine", description = "OCR provider ID: tesseract, paddleocr, or an installed ServiceLoader provider")
+    @Option(names = "--ocr-engine", description = "OCR provider ID: tesseract, paddleocr, trocr (English handwriting), or an installed ServiceLoader provider")
     private String ocrEngineId;
 
     @Option(names = "--ocr-language", description = "OCR language(s), for example eng+hin (installed provider language models required)")

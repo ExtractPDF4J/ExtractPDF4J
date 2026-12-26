@@ -127,7 +127,13 @@ public final class OcrDocumentAnalyzer {
         List<OcrEvidence.Field> source=original.fields();
         List<Word> words=source.stream().map(f->new Word(f.rawText(),f.confidence(),f.sourceBox(),0,0,0,0,f.confidenceScope(),f.granularity())).toList();
         double height=medianHeight(words);
-        List<Line> lines=lines(words, height).stream().flatMap(l->splitInlineLabels(l,words).stream()).toList();
+        boolean handwriting=original.engine().equals("trocr")&&words.stream().allMatch(w->w.granularity()==Granularity.LINE);
+        // Provider lines are already ordered in upright orientation, while their
+        // evidence boxes are in source coordinates. Do not join arbitrary rotated
+        // lines or infer a spatial value in a different coordinate frame.
+        List<Line> sourceLines=handwriting?IntStream.range(0,words.size()).mapToObj(i->
+            new Line(List.of(i),words.get(i).box(),words.get(i).text())).toList():lines(words,height);
+        List<Line> lines=sourceLines.stream().flatMap(l->splitInlineLabels(l,words).stream()).toList();
         // Suppress form-like aligned grids, not actual tabular cells. Original tokens remain in evidence.
         Set<OcrLayout.Grid> rejected=new HashSet<>();
         for(var grid:original.layout().tables()) {
@@ -156,6 +162,9 @@ public final class OcrDocumentAnalyzer {
                 fields.add(field(label,label.value(),line.ids(),"inline",source,!line.text().contains(":")));
                 continue;
             }
+            // Handwriting has no independent word geometry and may be rotated.
+            // Inline observed values remain review-required; cross-line guesses are not emitted.
+            if(handwriting)continue;
             // A neighbouring value can be on the right or immediately below. Preserve uncertainty.
             List<Line> candidates=new ArrayList<>();
             for(int j=i+1;j<lines.size();j++) {
@@ -319,6 +328,10 @@ public final class OcrDocumentAnalyzer {
         if(validations.stream().anyMatch(v->Set.of("MRZ_TD1","MRZ_TD2").contains(v.code())) || keys.contains("identity_number") || keys.contains("licence_number"))return new Classification(Type.IDENTITY_DOCUMENT,List.of("Licence number label"));
         if(keys.contains("claim_number")||keys.contains("policy_number")&&t.contains("claim"))return new Classification(Type.INSURANCE_CLAIM,List.of("Claim/policy labels"));
         if((t.contains("reference range")||t.contains("reference interval")||t.contains("normal range"))&&(t.contains("result")||t.contains("laboratory")))return new Classification(Type.LAB_REPORT,List.of("Reference range and result/laboratory labels"));
+        if((t.contains("laboratory report")||t.contains("lab report"))&&keys.contains("patient_name")
+                &&(keys.contains("specimen")||keys.contains("medical_record_number")||keys.contains("specimen_identifier"))
+                &&t.contains("result")&&(t.contains("unit")||t.contains("reference")))
+            return new Classification(Type.LAB_REPORT,List.of("Observed laboratory report, patient/specimen and result labels"));
         if(keys.contains("patient_name")&&(t.contains("receipt")||t.contains("hospital bill")||t.contains("reçu")||t.contains("recibo")||keys.contains("amount_paid")||keys.contains("invoice_number")||keys.contains("receipt_number")))return new Classification(Type.MEDICAL_RECEIPT,List.of("Patient and payment labels"));
         if(t.contains("prescription")||keys.contains("medication")&&keys.contains("dosage")&&keys.contains("frequency"))return new Classification(Type.PRESCRIPTION,List.of("Prescription or medication/dose/instructions labels"));
         if(keys.contains("diagnosis")&&keys.contains("patient_name")||t.contains("clinical notes")||keys.contains("patient_name")&&(keys.contains("admission_date")||keys.contains("discharge_date")))return new Classification(Type.MEDICAL_RECORD,List.of("Clinical notes or patient and diagnosis labels"));

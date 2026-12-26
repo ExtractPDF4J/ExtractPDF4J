@@ -54,7 +54,7 @@ public final class OcrPipeline {
         if(prepared.dewarped())warnings.add("Curved-page rectification applied; source boxes enclose sampled inverse-mapped edges, polygons approximate curved boundaries");
         if(options.tableRegions()||imageOptions.normalizeIllumination())warnings.addAll(OcrImageQuality.assess(image).warnings());
         if (result.words().isEmpty()) warnings.add("No text recognized; page requires review");
-        OcrLayout layout=layoutEngine==null?OcrLayout.empty():layoutEngine.analyze(image,result.words());
+        OcrLayout layout=layoutEngine==null?OcrLayout.empty():layoutEngine.analyze(image,result);
         Set<Integer> validationTokens=new HashSet<>();List<OcrLayout.Grid> validated=new ArrayList<>();
         for(var table:layout.tables()) {
             List<OcrTableValidator.Issue> issues=new ArrayList<>();for(var validator:validators)issues.addAll(validator.validate(table));
@@ -78,7 +78,7 @@ public final class OcrPipeline {
             observations.add(new OcrEvidence.Observation(result.engine(),word.text(),word.confidence(),psm,word.confidenceScope()));
             boolean uncertain=semanticIssue || word.confidence()<options.minimumConfidence() || word.confidenceScope()!=ConfidenceScope.WORD;
             boolean disagreement=false, failed=false;
-            if (uncertain && retried<options.maxRetryRegions() && box.width()>0 && box.height()>0
+            if (uncertain && (!primary.id().equals("trocr") || !retries.isEmpty()) && retried<options.maxRetryRegions() && box.width()>0 && box.height()>0
                     && (semanticIssue || word.confidence()<options.minimumConfidence() || !retries.isEmpty())) {
                 retried++;
                 int x=Math.max(0,(int)Math.floor(box.x())-3), y=Math.max(0,(int)Math.floor(box.y())-3);
