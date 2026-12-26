@@ -175,3 +175,32 @@ printed-only Tesseract comparison on the same scans, explicitly select
 coverage. Release comparisons still require separately verified labels,
 representative handwriting and complex layouts, and actual authorized ABBYY
 exports. No private medical/insurance records belong in the repository.
+
+### Handwriting-specific recognizer and corrected line-crop diagnostics
+
+[TrOCR validation](TROCR_VALIDATION.md) records the separate handwriting provider,
+reading-order regression, model hashes and experimental results.
+
+```sh
+python benchmarks/ocr/prepare_gnhk_lines.py --output /private/gnhk-lines
+OMP_THREAD_LIMIT=1 python benchmarks/ocr/run_tesseract.py /private/gnhk-lines/manifest.json --allow-unverified --psm 7 --output /private/tess-lines.json
+/path/to/htr-python benchmarks/ocr/run_trocr.py /private/gnhk-lines/manifest.json --allow-unverified --single-line --model-dir /local/trocr-base --output /private/trocr-lines.json
+python benchmarks/ocr/benchmark.py /private/gnhk-lines/manifest.json --allow-unverified --engine tesseract=/private/tess-lines.json --engine trocr=/private/trocr-lines.json --output /private/line-report.json
+/path/to/htr-python benchmarks/ocr/run_trocr.py /private/gnhk/manifest.json --allow-unverified --model-dir /local/trocr-base --det-model-dir /local/mobile-det --output /private/trocr-pages.json
+python benchmarks/ocr/benchmark.py /private/gnhk/manifest.json --allow-unverified --engine tesseract=/private/tess.json --engine trocr=/private/trocr-pages.json --output /private/page-report.json
+```
+
+The 12 disjoint line crops use publisher annotation geometry to isolate model
+recognition; three source images require documented rotations to match the
+annotation coordinates. Their source/image hashes are frozen. This is NOT a
+full-page OCR result, independent review or a clinical handwriting benchmark.
+Never compare oracle crops to full-page detection. The default runner starts
+a bounded isolated process per case. `--warm` is a development-only arm that
+loads the same models once and records warm per-case timing plus initialization;
+it does not enforce a per-page timeout, so use an outer session time budget.
+Report incomplete runs as missing outputs, not excluded cases.
+
+To reproduce the synthetic reading-order regression, compile
+`ReadingOrderBenchmark.java` against the core classes from each revision
+and run it on the same six pre-labelled token layouts. No OCR model, text
+recognition or independent document capture is involved in that regression.

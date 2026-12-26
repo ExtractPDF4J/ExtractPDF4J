@@ -31,6 +31,8 @@ public final class OcrPageRecovery {
     public static Outcome recover(BufferedImage image,double dpi,Page baseline,OcrEngine primary,OcrEngine optionalNeural,
             OcrOptions options,OcrImageOptions geometry,OcrLayoutEngine layout,List<OcrTableValidator> validators,OcrDocumentAnalyzer analyzer,
             String language,int psm,Checkpoint checkpoint)throws IOException {
+        if(primary.id().equals("trocr")&&!baseline.evidence().fields().isEmpty())
+            return new Outcome(baseline,List.of(),List.of("TrOCR handwriting lines intentionally have unknown confidence; automatic full-page repetition would not verify values"));
         if(!needsRecovery(baseline))return new Outcome(baseline,List.of(),List.of());
         List<Attempt> attempts=new ArrayList<>();
         List<String> notes=new ArrayList<>();

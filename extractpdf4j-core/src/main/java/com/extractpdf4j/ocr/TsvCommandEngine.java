@@ -58,14 +58,21 @@ public final class TsvCommandEngine implements OcrEngine {
             List<String> args = command.stream().map(s -> s.replace("{image}",image.toString())
                     .replace("{language}",request.language()).replace("{psm}",String.valueOf(request.psm()))).toList();
             var builder=new ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD);
-            if(id.equals("tesseract")){
+            if(id.equals("tesseract")||id.equals("trocr")){
                 // Retain only runtime discovery/localization settings needed by built-in OCR,
                 // not application secrets or cloud credentials. Custom adapters remain trusted code.
                 var env=builder.environment();
                 Set<String> allowed=Set.of("PATH","SYSTEMROOT","WINDIR","SYSTEMDRIVE","TEMP","TMP","TMPDIR","LANG","LC_ALL","LC_CTYPE","TESSDATA_PREFIX","LD_LIBRARY_PATH","DYLD_LIBRARY_PATH","OMP_THREAD_LIMIT");
                 env.keySet().removeIf(k->!allowed.contains(k.toUpperCase(Locale.ROOT)));
                 env.putIfAbsent("OMP_THREAD_LIMIT","1");
-                builder.directory(directory.toFile());
+                if(id.equals("tesseract"))builder.directory(directory.toFile());
+                else {
+                    // Do not inherit cloud credentials or network proxy configuration.
+                    env.put("HF_HUB_OFFLINE","1");env.put("TRANSFORMERS_OFFLINE","1");
+                    env.put("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK","True");
+                    env.put("HOME",directory.toString());env.put("USERPROFILE",directory.toString());
+                    builder.directory(directory.toFile());
+                }
             }
             process=builder.start();
             process.getOutputStream().close();
@@ -108,7 +115,12 @@ public final class TsvCommandEngine implements OcrEngine {
                 try{process.getInputStream().close();}catch(IOException ignored){}
             }
             if(reader!=null&&reader.isAlive())reader.interrupt();
-            try{Files.deleteIfExists(image);}finally{Files.deleteIfExists(directory);}
+            try{Files.deleteIfExists(image);}finally{
+                if(id.equals("trocr")){
+                    // Local ML runtimes may create caches under the isolated HOME.
+                    try(var paths=Files.walk(directory)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}
+                }else Files.deleteIfExists(directory);
+            }
         }
     }
     private static byte[] readOutput(FutureTask<byte[]> output)throws IOException,InterruptedException{

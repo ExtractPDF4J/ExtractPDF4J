@@ -127,7 +127,13 @@ public final class OcrDocumentAnalyzer {
         List<OcrEvidence.Field> source=original.fields();
         List<Word> words=source.stream().map(f->new Word(f.rawText(),f.confidence(),f.sourceBox(),0,0,0,0,f.confidenceScope(),f.granularity())).toList();
         double height=medianHeight(words);
-        List<Line> lines=lines(words, height).stream().flatMap(l->splitInlineLabels(l,words).stream()).toList();
+        boolean handwriting=original.engine().equals("trocr")&&words.stream().allMatch(w->w.granularity()==Granularity.LINE);
+        // Provider lines are already ordered in upright orientation, while their
+        // evidence boxes are in source coordinates. Do not join arbitrary rotated
+        // lines or infer a spatial value in a different coordinate frame.
+        List<Line> sourceLines=handwriting?IntStream.range(0,words.size()).mapToObj(i->
+            new Line(List.of(i),words.get(i).box(),words.get(i).text())).toList():lines(words,height);
+        List<Line> lines=sourceLines.stream().flatMap(l->splitInlineLabels(l,words).stream()).toList();
         // Suppress form-like aligned grids, not actual tabular cells. Original tokens remain in evidence.
         Set<OcrLayout.Grid> rejected=new HashSet<>();
         for(var grid:original.layout().tables()) {
@@ -156,6 +162,9 @@ public final class OcrDocumentAnalyzer {
                 fields.add(field(label,label.value(),line.ids(),"inline",source,!line.text().contains(":")));
                 continue;
             }
+            // Handwriting has no independent word geometry and may be rotated.
+            // Inline observed values remain review-required; cross-line guesses are not emitted.
+            if(handwriting)continue;
             // A neighbouring value can be on the right or immediately below. Preserve uncertainty.
             List<Line> candidates=new ArrayList<>();
             for(int j=i+1;j<lines.size();j++) {

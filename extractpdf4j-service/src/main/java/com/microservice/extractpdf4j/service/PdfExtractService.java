@@ -98,7 +98,8 @@ public class PdfExtractService {
             var content=OcrEngine.Content.valueOf(request.content());
             parser.ocrOptions(new OcrOptions(true,false,true,75,4,7,PAGE_PIXELS,content));
             if(content==OcrEngine.Content.PRINTED)parser.ocrEngine(new TesseractOcrEngine());
-            if(content!=OcrEngine.Content.PRINTED)parser.ocrEngine(new PaddleOcrEngine(true));
+            if(content==OcrEngine.Content.HANDWRITTEN&&TrocrOcrEngine.provisioned())parser.ocrEngine(new TrocrOcrEngine());
+            else if(content!=OcrEngine.Content.PRINTED)parser.ocrEngine(new PaddleOcrEngine(true));
             if(request.neuralRecovery())parser.neuralRecovery(new PaddleOcrEngine(true)).neuralRegionRecovery(true);
             com.extractpdf4j.ocr.OcrDocument result;
             if(magic.length>=5&&new String(magic,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")){

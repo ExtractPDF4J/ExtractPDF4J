@@ -125,3 +125,57 @@ text, not invented cell values; enabling mixed-content region recovery proposes
 separate source-linked cell observations and never silently replaces primary
 values. See the handwriting/complex-layout validation notes in
 `benchmarks/ocr/HANDWRITING_COMPLEX_VALIDATION.md`.
+
+### Optional English handwriting-specific TrOCR provider
+
+The `trocr` provider uses a local, separately provisioned Paddle text detector
+for line polygons and a local TrOCR encoder/decoder checkpoint fine-tuned for
+English handwriting. It is an experimental provider, **not a certified
+accuracy improvement**. It is intentionally separate from general-purpose
+PaddleOCR recognition, but still uses the same single OCR extraction mode.
+The [Microsoft TrOCR base handwritten model card](https://huggingface.co/microsoft/trocr-base-handwritten)
+describes single text-line recognition, not full-page layout or clinical
+handwriting. It lists an MIT licence; confirm the intended model/data rights
+and deployment constraints separately. No model weights are distributed by
+ExtractPDF4J.
+
+Provision an isolated Python environment with the CPU PyTorch build and
+`tools/ocr_adapters/requirements-trocr.txt`. Download model assets independently,
+including the tokenizer and image processor, and verify their revision and
+hashes. The Java provider refuses missing local safetensors and will not fetch
+models or send document images to a hosted API. It accepts English
+`HANDWRITTEN` only; use the existing provider for printed or mixed pages.
+
+```bash
+java -Dextractpdf4j.trocr.python=/opt/htr/venv/bin/python \
+     -Dextractpdf4j.trocr.adapter=/opt/extractpdf4j/tools/ocr_adapters/trocr_tsv.py \
+     -Dextractpdf4j.trocr.model=/opt/models/trocr-base-handwritten \
+     -Dextractpdf4j.trocr.detModel=/opt/models/PP-OCRv5_mobile_det \
+     -jar extractpdf4j-cli.jar handwritten.pdf --mode OCR --ocr-engine trocr \
+     --ocr-content HANDWRITTEN --ocr-language eng --json
+```
+
+Both model-directory properties must be configured for automatic English
+handwritten routing; absent them, default PaddleOCR routing is unchanged.
+Explicit `--ocr-engine trocr` reports an error rather than silently falling
+back to another model. The service uses the same operator-controlled provisioned
+routing; callers cannot supply a model path. The existing printed and mixed
+content routes are unchanged. PSM 7 is a supplied single-line crop only, not a
+whole page. The adapter uses bounded crop counts (256), source pixel budget
+(40 million), local detection resolution (960–1920, default 1536), CPU threads
+and batch size (1–4, default 2), and a page process timeout (1–300 seconds,
+default 120). Configure trusted JVM properties `extractpdf4j.trocr.detLimit`,
+`extractpdf4j.trocr.threads`, `extractpdf4j.trocr.batch`,
+`extractpdf4j.trocr.timeout` when needed. The base checkpoint alone is about
+1.3 GB; do not enable it on a small-memory hosted VM without capacity tests.
+The service still has its own document-level time budget.
+
+Every handwritten observation is a line with unknown confidence, mapped to an
+original-page rectangle; decoder scores are used only for orientation routing.
+No word boxes or calibrated probabilities are invented. Handwritten table
+cells are not inferred from the line text: they require independent
+observations. Inline medical/claim values remain review-required and
+cross-line spatial associations are intentionally withheld. Nonempty TrOCR
+pages do not repeat neural inference solely because every line has unknown
+confidence. See [validation](../../benchmarks/ocr/TROCR_VALIDATION.md) for
+actual results and limits.
