@@ -99,3 +99,29 @@ an external OCR service automatically. Sidecar evidence is opt-in, not logged.
 See [the benchmark harness](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/benchmarks/ocr).
 Human-verified held-out labels and actual authorised ABBYY output are required for
 a real comparison. The bundled synthetic scans are development fixtures only.
+
+### Local handwriting: provisioned model selection and detector resolution
+
+When both `-Dextractpdf4j.paddle.detModel=/local/det` and
+`-Dextractpdf4j.paddle.recModel=/local/rec` are supplied, the adapter uses their
+actual `inference.yml` model names. This avoids a Paddle runtime defaulting to a
+different model family. It works both for explicitly selected Paddle OCR and
+opt-in mixed-content recovery. Both directories must exist.
+
+For small handwriting in large images, optionally add
+`-Dextractpdf4j.paddle.detLimit=1536` (range 960–1920; default 960). The larger
+detector input is not automatically selected: memory and runtime can increase
+substantially, and accuracy can worsen. On restricted hosts use a suitable
+locally provisioned mobile detector and benchmark representative scans first.
+If a local text-line orientation classifier is provisioned, set
+`-Dextractpdf4j.paddle.orientationModel=/local/orientation`; no classifier is
+enabled implicitly. The classifier option has not been validated on a real
+handwriting corpus.
+
+The adapter keeps the original neural line when word alignment would omit
+observed punctuation/digits. Line-level scores remain line-level and require
+review. Whole lines crossing a ruled table's cells are retained as separate
+text, not invented cell values; enabling mixed-content region recovery proposes
+separate source-linked cell observations and never silently replaces primary
+values. See the handwriting/complex-layout validation notes in
+`benchmarks/ocr/HANDWRITING_COMPLEX_VALIDATION.md`.

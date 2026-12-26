@@ -19,10 +19,25 @@ public final class PaddleOcrEngine implements OcrEngine {
         if (!Files.isRegularFile(adapter)) throw new IOException("Install the local PaddleOCR adapter and set extractpdf4j.paddle.adapter");
         var command=new java.util.ArrayList<>(List.of(System.getProperty("extractpdf4j.paddle.python", "python3"), adapter.toAbsolutePath().toString(),
                 "--image", "{image}", "--language", "{language}"));
-        if(provisionedOnly){
-            String det=System.getProperty("extractpdf4j.paddle.detModel"),rec=System.getProperty("extractpdf4j.paddle.recModel");
+        // Keep 960 as the memory-conscious default. A trusted operator may
+        // opt in to higher detector resolution and a local orientation model.
+        String limit=System.getProperty("extractpdf4j.paddle.detLimit");
+        if(limit!=null){
+            try {
+                int value=Integer.parseInt(limit);
+                if(value<960||value>1920)throw new NumberFormatException();
+                command.addAll(List.of("--det-limit",Integer.toString(value)));
+            }catch(NumberFormatException e){throw new IOException("Paddle detection limit must be 960..1920",e);}
+        }
+        String det=System.getProperty("extractpdf4j.paddle.detModel"),rec=System.getProperty("extractpdf4j.paddle.recModel");
+        if(provisionedOnly||det!=null||rec!=null){
             if(det==null||rec==null||!Files.isDirectory(Path.of(det))||!Files.isDirectory(Path.of(rec)))throw new IOException("Provision local Paddle detection and recognition model directories before enabling automatic neural recovery");
             command.addAll(List.of("--det-model-dir",Path.of(det).toAbsolutePath().toString(),"--rec-model-dir",Path.of(rec).toAbsolutePath().toString()));
+        }
+        String orientation=System.getProperty("extractpdf4j.paddle.orientationModel");
+        if(orientation!=null){
+            if(!Files.isDirectory(Path.of(orientation)))throw new IOException("Provision local Paddle text-line orientation model");
+            command.addAll(List.of("--textline-orientation","--orientation-model-dir",Path.of(orientation).toAbsolutePath().toString()));
         }
         return new TsvCommandEngine(id(),command,supportedContent(),Duration.ofSeconds(120)).recognize(request);
     }

@@ -148,3 +148,30 @@ table remained undetected. These synthetic results highlight a remaining
 layout/recognition robustness gap, not a representative or independent
 estimate. The separate three simple printed synthetic scans measured CER
 0.165% and WER 1.75%. Do not combine or generalize these small datasets.
+
+### Broader handwriting and complex AU/NZ validation
+
+See [handwriting and complex layout validation](HANDWRITING_COMPLEX_VALIDATION.md).
+The public GNHK test subset is prepared locally (12 pinned scans, source SHA-256
+guard, publisher labels, no photos or transcriptions committed). This does not
+satisfy the independent reviewer gate, and training-data overlap is unknown.
+
+```sh
+python benchmarks/ocr/prepare_gnhk_test.py --output /private/gnhk
+python benchmarks/ocr/run_tesseract.py /private/gnhk/manifest.json --allow-unverified --output /private/tess.json
+python benchmarks/ocr/run_paddleocr.py /private/gnhk/manifest.json --allow-unverified --python /local/neural/bin/python --det-model-dir /local/det --rec-model-dir /local/rec --id paddle960 --output /private/paddle960.json
+python benchmarks/ocr/run_paddleocr.py /private/gnhk/manifest.json --allow-unverified --python /local/neural/bin/python --det-model-dir /local/det --rec-model-dir /local/rec --id paddle1536 --det-limit 1536 --output /private/paddle1536.json
+python benchmarks/ocr/benchmark.py /private/gnhk/manifest.json --allow-unverified --engine tesseract=/private/tess.json --engine paddle960=/private/paddle960.json --engine paddle1536=/private/paddle1536.json --output /private/handwriting-comparison.json
+python benchmarks/ocr/generate_anz_complex_cases.py --output /private/anz
+python benchmarks/ocr/run_unified.py /private/anz/manifest.json --version COMMIT --allow-unverified --adaptive --output /private/anz-output.json --command java -jar path/to/cli.jar
+python benchmarks/ocr/benchmark.py /private/anz/manifest.json --allow-unverified --engine extractpdf4j=/private/anz-output.json --output /private/anz-report.json
+```
+
+The unified runner selects HANDWRITTEN/MIXED/PRINTED from the manifest rather
+than silently running PRINTED for handwritten content. Use `--engine paddleocr`
+and a compatible local provisioned model for handwriting. For an intentionally
+printed-only Tesseract comparison on the same scans, explicitly select
+`--content PRINTED`. An unavailable provider or timeout counts against
+coverage. Release comparisons still require separately verified labels,
+representative handwriting and complex layouts, and actual authorized ABBYY
+exports. No private medical/insurance records belong in the repository.

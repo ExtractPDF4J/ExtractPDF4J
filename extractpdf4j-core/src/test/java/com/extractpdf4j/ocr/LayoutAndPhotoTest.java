@@ -45,6 +45,40 @@ class LayoutAndPhotoTest {
         String tsv="level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\tconfidence_scope\tgranularity\n5\t1\t1\t1\t1\t1\t20\t20\t30\t12\t98.25\tValue\tLINE\tWORD\n";
         var result=TsvCommandEngine.parse("paddle",tsv);assertEquals(ConfidenceScope.LINE,result.words().get(0).confidenceScope());assertEquals(Granularity.WORD,result.words().get(0).granularity());assertEquals(98.25,result.words().get(0).confidence());
     }
+    @Test void spanningNeuralLineIsNotInventedAsOneCellsValue(){
+        var words=new java.util.ArrayList<>(tableWords().subList(0,3));
+        words.add(new Word("Tea 2 12.50",98,new Box(30,70,260,12),1,1,2,1,ConfidenceScope.LINE,Granularity.LINE));
+        var layout=new GeometricLayoutEngine().analyze(ruled(false),words);
+        assertEquals(1,layout.tables().size());
+        var grid=layout.tables().get(0);
+        for(int col=0;col<3;col++)assertEquals("",grid.asTable().cell(1,col));
+        assertTrue(layout.blocks().stream().anyMatch(b->b.kind()==OcrLayout.Kind.TEXT&&b.text().equals("Tea 2 12.50")));
+        assertTrue(layout.warnings().stream().anyMatch(w->w.contains("unassigned to cells")));
+    }
+    @Test void ruledStructureSurvivesWhenEveryNeuralRowCrossesCells(){
+        var layout=new GeometricLayoutEngine().analyze(ruled(false),List.of(
+                new Word("Item Qty Amount",99,new Box(30,30,260,12),1,1,1,1,ConfidenceScope.LINE,Granularity.LINE),
+                new Word("Tea 2 12.50",98,new Box(30,70,260,12),1,1,2,1,ConfidenceScope.LINE,Granularity.LINE)));
+        assertEquals(1,layout.tables().size());assertEquals(9,layout.tables().get(0).cells().size());
+        assertTrue(layout.tables().get(0).cells().stream().allMatch(c->c.text().isEmpty()));
+        assertEquals(2,layout.blocks().stream().filter(b->b.kind()==OcrLayout.Kind.TEXT).flatMap(b->b.tokenIndices().stream()).count());
+    }
+    @Test void faintRulingAgainstLightPaperRetainsActualGrid(){
+        var image=ruled(false);
+        for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++){
+            int gray=(image.getRGB(x,y)&255)<120?145:241;
+            image.setRGB(x,y,gray*0x010101);
+        }
+        var grid=new GeometricLayoutEngine().analyze(image,tableWords()).tables().get(0);
+        assertEquals(OcrLayout.Kind.RULED_TABLE,grid.kind());assertEquals(3,grid.rows());
+        assertEquals("12.50",grid.asTable().cell(1,2));
+    }
+    @Test void uniformGrayPageDoesNotBecomeARuledGrid(){
+        var image=white(340,180);
+        var g=image.createGraphics();g.setColor(new Color(150,150,150));g.fillRect(0,0,340,180);g.dispose();
+        var layout=new GeometricLayoutEngine().analyze(image,List.of(w("single",30,30,50),w("note",30,55,35)));
+        assertTrue(layout.tables().isEmpty());
+    }
     @Test void quarterTurnRoundTripMapsBackToTheSourcePage(){
         var prepared=OcrPreprocessor.prepare(white(200,100),144,OcrOptions.defaults(),new OcrImageOptions(1,false,List.of()));
         assertEquals(100,prepared.image().getWidth());assertEquals(200,prepared.image().getHeight());
