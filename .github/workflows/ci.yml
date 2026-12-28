@@ -86,34 +86,37 @@ jobs:
       - name: Build and test with Maven
         run: mvn -B verify --file pom.xml
 
-      - name: Validate OCR benchmark harness
-        if: runner.os == 'Linux'
-        run: python3 -m unittest discover -s benchmarks/ocr -v
-
       - uses: actions/setup-python@v5
         if: runner.os == 'Linux'
         with:
           python-version: '3.12'
 
+      - name: Install OCR benchmark dependencies
+        if: runner.os == 'Linux'
+        run: python -m pip install Pillow
+
+      - name: Validate OCR benchmark harness
+        if: runner.os == 'Linux'
+        run: python -m unittest discover -s benchmarks/ocr -v
+
       - name: Run actual unified OCR layout and domain development benchmarks
         if: runner.os == 'Linux'
         run: |
           set -euo pipefail
-          python3 -m pip install Pillow
           sudo apt-get install -y --no-install-recommends fonts-dejavu-core
           mkdir -p ocr-quality
           cli=$(find extractpdf4j-cli/target -maxdepth 1 -name 'extractpdf4j-cli-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-tests.jar' | head -1)
           test -n "$cli"
-          python3 benchmarks/ocr/run_unified.py benchmarks/ocr/layout-manifest.json --version "$GITHUB_SHA" --output ocr-quality/layout-baseline.json --allow-unverified --command java -jar "$cli"
-          python3 benchmarks/ocr/run_unified.py benchmarks/ocr/layout-manifest.json --version "$GITHUB_SHA" --output ocr-quality/layout-adaptive.json --allow-unverified --adaptive --command java -jar "$cli"
+          python benchmarks/ocr/run_unified.py benchmarks/ocr/layout-manifest.json --version "$GITHUB_SHA" --output ocr-quality/layout-baseline.json --allow-unverified --command java -jar "$cli"
+          python benchmarks/ocr/run_unified.py benchmarks/ocr/layout-manifest.json --version "$GITHUB_SHA" --output ocr-quality/layout-adaptive.json --allow-unverified --adaptive --command java -jar "$cli"
           for variant in baseline adaptive; do
-            python3 benchmarks/ocr/benchmark.py benchmarks/ocr/layout-manifest.json --engine extractpdf4j=ocr-quality/layout-$variant.json --allow-unverified --output ocr-quality/layout-$variant-report.json
+            python benchmarks/ocr/benchmark.py benchmarks/ocr/layout-manifest.json --engine extractpdf4j=ocr-quality/layout-$variant.json --allow-unverified --output ocr-quality/layout-$variant-report.json
           done
-          python3 benchmarks/ocr/smoke_document_domains.py -- java -jar "$cli" | tee ocr-quality/domains.jsonl
-          python3 benchmarks/ocr/generate_anz_complex_cases.py --output "$RUNNER_TEMP/anz-complex"
-          python3 benchmarks/ocr/run_unified.py "$RUNNER_TEMP/anz-complex/manifest.json" --version "$GITHUB_SHA" --allow-unverified --adaptive --output ocr-quality/anz-complex.json --command java -jar "$cli"
-          python3 benchmarks/ocr/benchmark.py "$RUNNER_TEMP/anz-complex/manifest.json" --allow-unverified --engine extractpdf4j=ocr-quality/anz-complex.json --output ocr-quality/anz-complex-report.json
-          python3 - <<'PY'
+          python benchmarks/ocr/smoke_document_domains.py -- java -jar "$cli" | tee ocr-quality/domains.jsonl
+          python benchmarks/ocr/generate_anz_complex_cases.py --output "$RUNNER_TEMP/anz-complex"
+          python benchmarks/ocr/run_unified.py "$RUNNER_TEMP/anz-complex/manifest.json" --version "$GITHUB_SHA" --allow-unverified --adaptive --output ocr-quality/anz-complex.json --command java -jar "$cli"
+          python benchmarks/ocr/benchmark.py "$RUNNER_TEMP/anz-complex/manifest.json" --allow-unverified --engine extractpdf4j=ocr-quality/anz-complex.json --output ocr-quality/anz-complex-report.json
+          python - <<'PY'
           import json
           from pathlib import Path
           for name in ("layout-baseline.json", "layout-adaptive.json"):

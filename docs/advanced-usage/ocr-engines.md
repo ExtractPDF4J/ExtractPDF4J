@@ -177,7 +177,7 @@ cells are not inferred from the line text: they require independent
 observations. Inline medical/claim values remain review-required and
 cross-line spatial associations are intentionally withheld. Nonempty TrOCR
 pages do not repeat neural inference solely because every line has unknown
-confidence. See [validation](../../benchmarks/ocr/TROCR_VALIDATION.md) for
+confidence. See [validation](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/TROCR_VALIDATION.md) for
 actual results and limits.
 
 ### Optional per-region routing, neural layout and multimodal extraction
@@ -242,7 +242,7 @@ paired OCR accuracy with `benchmarks/ocr/evaluate_trocr_onnx.py` before enabling
 Dynamic INT8 showed a large accuracy regression in a small labelled diagnostic;
 **do not enable the quantised arm in production**.
 
-See [intelligent model validation](../../benchmarks/ocr/INTELLIGENT_MODELS_VALIDATION.md)
+See [intelligent model validation](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/INTELLIGENT_MODELS_VALIDATION.md)
 for actual measured results, model revisions and remaining acceptance gates.
 
 ### Experimental learned routing, hierarchy and native semantics
