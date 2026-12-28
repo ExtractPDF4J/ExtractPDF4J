@@ -14,7 +14,7 @@ cp "$(find extractpdf4j-cli/target -maxdepth 1 -type f -name 'extractpdf4j-cli-*
 
 Use STREAM when the PDF has selectable text and the table columns are separated by spacing.
 
-![STREAM extracts the text-based statement into two CSVs](../../docs/images/statement-to-csv-demo.gif)
+![STREAM extracts the text-based statement into two CSVs](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/statement-to-csv-demo.gif)
 
 [Source PDF](../synthetic-bank-statement/synthetic_bank_statement_text.pdf) · [Expected page 1 CSV](../synthetic-bank-statement/bank_statement_hybrid-1.csv) · [Expected page 2 CSV](../synthetic-bank-statement/bank_statement_hybrid-2.csv)
 
@@ -28,7 +28,7 @@ java -jar extractpdf4j-cli.jar \
 
 Use LATTICE when visible horizontal and vertical lines form a grid around the cells.
 
-![LATTICE extracts four columns from the ruled invoice](../../docs/images/lattice-parsing-demo.gif)
+![LATTICE extracts four columns from the ruled invoice](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/lattice-parsing-demo.gif)
 
 [Source PDF](ruled-invoice.pdf) · [Expected CSV](ruled-invoice.csv)
 
@@ -42,7 +42,7 @@ java -jar extractpdf4j-cli.jar \
 
 Use OCRSTREAM when the page is an image. Tesseract reads the text in this sample, and the CSV contains five data rows. The parser uses the recognized header to locate columns and omits it from the CSV.
 
-![OCRSTREAM extracts five transactions from an image-only statement](../../docs/images/ocrstream-parsing-demo.gif)
+![OCRSTREAM extracts five transactions from an image-only statement](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/ocrstream-parsing-demo.gif)
 
 [Source PDF](scanned-statement.pdf) · [Expected CSV](scanned-statement.csv)
 
@@ -56,7 +56,7 @@ java -jar extractpdf4j-cli.jar \
 
 Use HYBRID when you want ExtractPDF4J to compare extraction strategies. On this text-based sample, HYBRID and STREAM generate identical CSVs.
 
-![HYBRID extracts the two-page bank statement](../../docs/images/hybrid-parsing-demo.gif)
+![HYBRID extracts the two-page bank statement](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/hybrid-parsing-demo.gif)
 
 [Source PDF](../synthetic-bank-statement/synthetic_bank_statement_text.pdf) · [Expected page 1 CSV](../synthetic-bank-statement/bank_statement_hybrid-1.csv) · [Expected page 2 CSV](../synthetic-bank-statement/bank_statement_hybrid-2.csv)
 

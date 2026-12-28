@@ -5,8 +5,8 @@ Extract tables from selectable text, ruled grids, and scanned PDFs in Java. Expo
 <div class="extract-home">
   <div class="extract-hero">
     <video controls playsinline preload="none" poster="images/extractpdf4j-banner-light.png" aria-label="ExtractPDF4J PDF-to-CSV walkthrough and Java tool comparison">
-      <source src="images/extractpdf4j-banner-motion.mp4" type="video/mp4">
-      <a href="images/extractpdf4j-banner-motion.mp4">Download the banner video</a>
+      <source src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/extractpdf4j-banner-motion.mp4" type="video/mp4">
+      <a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/extractpdf4j-banner-motion.mp4">Download the banner video</a>
     </video>
     <div class="extract-actions">
       <a class="md-button md-button--primary" href="#watch-the-four-parsing-demos">Watch the parsing demos</a>
@@ -26,35 +26,35 @@ Each demo shows the source PDF, the CLI command, and rows from the generated CSV
 <div class="extract-home">
   <div class="extract-gallery">
     <article class="extract-demo">
-      <a href="images/statement-to-csv-demo.gif"><img src="images/statement-to-csv-demo.gif" width="1440" height="530" loading="lazy" alt="STREAM exports the text-based bank statement into two CSVs"></a>
+      <a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/statement-to-csv-demo.gif"><img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/statement-to-csv-demo.gif" width="1440" height="530" loading="lazy" alt="STREAM exports the text-based bank statement into two CSVs"></a>
       <div class="extract-demo-body">
         <h3>STREAM</h3>
         <p>Group selectable text into columns. The two-page example exports 29 transactions.</p>
-        <p class="extract-media-link"><a href="images/statement-to-csv-demo.gif">Open animation</a> · <a href="how-it-works/stream/">How STREAM works</a></p>
+        <p class="extract-media-link"><a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/statement-to-csv-demo.gif">Open animation</a> · <a href="how-it-works/stream/">How STREAM works</a></p>
       </div>
     </article>
     <article class="extract-demo">
-      <a href="images/lattice-parsing-demo.gif"><img src="images/lattice-parsing-demo.gif" width="1440" height="530" loading="lazy" alt="LATTICE extracts four columns from a ruled invoice"></a>
+      <a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/lattice-parsing-demo.gif"><img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/lattice-parsing-demo.gif" width="1440" height="530" loading="lazy" alt="LATTICE extracts four columns from a ruled invoice"></a>
       <div class="extract-demo-body">
         <h3>LATTICE</h3>
         <p>Follow visible grid lines to recover the cells of an invoice table.</p>
-        <p class="extract-media-link"><a href="images/lattice-parsing-demo.gif">Open animation</a> · <a href="how-it-works/lattice/">How LATTICE works</a></p>
+        <p class="extract-media-link"><a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/lattice-parsing-demo.gif">Open animation</a> · <a href="how-it-works/lattice/">How LATTICE works</a></p>
       </div>
     </article>
     <article class="extract-demo">
-      <a href="images/ocrstream-parsing-demo.gif"><img src="images/ocrstream-parsing-demo.gif" width="1440" height="530" loading="lazy" alt="OCRSTREAM reads five transactions from an image-only statement"></a>
+      <a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/ocrstream-parsing-demo.gif"><img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/ocrstream-parsing-demo.gif" width="1440" height="530" loading="lazy" alt="OCRSTREAM reads five transactions from an image-only statement"></a>
       <div class="extract-demo-body">
         <h3>OCRSTREAM</h3>
         <p>Use Tesseract to recognize text and recover columns from an image-only PDF.</p>
-        <p class="extract-media-link"><a href="images/ocrstream-parsing-demo.gif">Open animation</a> · <a href="how-it-works/ocr-stream/">How OCRSTREAM works</a></p>
+        <p class="extract-media-link"><a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/ocrstream-parsing-demo.gif">Open animation</a> · <a href="how-it-works/ocr-stream/">How OCRSTREAM works</a></p>
       </div>
     </article>
     <article class="extract-demo">
-      <a href="images/hybrid-parsing-demo.gif"><img src="images/hybrid-parsing-demo.gif" width="1440" height="530" loading="lazy" alt="HYBRID exports the same verified bank statement transactions as STREAM"></a>
+      <a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/hybrid-parsing-demo.gif"><img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/hybrid-parsing-demo.gif" width="1440" height="530" loading="lazy" alt="HYBRID exports the same verified bank statement transactions as STREAM"></a>
       <div class="extract-demo-body">
         <h3>HYBRID</h3>
         <p>Compare extraction strategies when you are unsure how the PDF represents its table.</p>
-        <p class="extract-media-link"><a href="images/hybrid-parsing-demo.gif">Open animation</a> · <a href="how-it-works/hybrid/">How HYBRID works</a></p>
+        <p class="extract-media-link"><a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/hybrid-parsing-demo.gif">Open animation</a> · <a href="how-it-works/hybrid/">How HYBRID works</a></p>
       </div>
     </article>
   </div>

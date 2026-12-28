@@ -8,11 +8,11 @@
     <picture>
       <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="./docs/images/extractpdf4j-banner-dark.png">
       <source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/extractpdf4j-banner-light.png">
-      <source media="(prefers-color-scheme: dark)" srcset="./docs/images/extractpdf4j-banner-dark-motion.gif">
+      <source media="(prefers-color-scheme: dark)" srcset="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/extractpdf4j-banner-dark-motion.gif">
       <img
         alt="Open the ExtractPDF4J website. Animated banner: A ₹10,000 ATM withdrawal from a synthetic PDF appears in the Debit column of the exported CSV, followed by a comparison of ExtractPDF4J, Tabula Java, Apache PDFBox, and Aspose.PDF for Java."
         width="100%"
-        src="./docs/images/extractpdf4j-banner-light-motion.gif"
+        src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/extractpdf4j-banner-light-motion.gif"
       />
     </picture>
   </a>
@@ -21,7 +21,7 @@
 <p align="center">
   <a href="https://extractpdf4j.github.io/ExtractPDF4J/" target="_blank">→ extractpdf4j.github.io/ExtractPDF4J ←</a>
   ·
-  <a href="./docs/images/extractpdf4j-banner-motion.mp4">Watch the banner video</a>
+  <a href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/extractpdf4j-banner-motion.mp4">Watch the banner video</a>
   ·
   <a href="#compare-java-pdf-tools">Compare Java PDF tools</a>
 </p>
@@ -85,6 +85,14 @@ remains available for existing scanned-table integrations. See the
 [ABBYY scope and remaining gaps](benchmarks/ocr/ABBYY_GAP_REGISTER.md).
 The new semantic and layout heuristics are experimental; no ABBYY parity is claimed.
 
+## Lightweight deployment packages
+
+Use the portable Maven artifacts for cross-platform Java applications,
+or build a smaller runnable JAR for the target OS and architecture.
+See [platform-specific packaging](docs/installation.md#smaller-platform-specific-builds).
+The demonstration videos and animations are hosted by the existing web
+demo rather than stored with the Java release source.
+
 ## Web interface and documentation
 
 - [Official ExtractPDF4J documentation](https://extractpdf4j.github.io/ExtractPDF4J/)
@@ -107,7 +115,7 @@ cp "$(find extractpdf4j-cli/target -maxdepth 1 -type f -name 'extractpdf4j-cli-*
 
 Use STREAM when the PDF has selectable text and the table columns are separated by spacing.
 
-<img src="docs/images/statement-to-csv-demo.gif" alt="STREAM extracts the text-based statement into two CSVs" width="100%" />
+<img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/statement-to-csv-demo.gif" alt="STREAM extracts the text-based statement into two CSVs" width="100%" />
 
 [Source PDF](examples/synthetic-bank-statement/synthetic_bank_statement_text.pdf) · [Expected page 1 CSV](examples/synthetic-bank-statement/bank_statement_hybrid-1.csv) · [Expected page 2 CSV](examples/synthetic-bank-statement/bank_statement_hybrid-2.csv)
 
@@ -121,7 +129,7 @@ java -jar extractpdf4j-cli.jar \
 
 Use LATTICE when visible horizontal and vertical lines form a grid around the cells.
 
-<img src="docs/images/lattice-parsing-demo.gif" alt="LATTICE extracts four columns from the ruled invoice" width="100%" />
+<img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/lattice-parsing-demo.gif" alt="LATTICE extracts four columns from the ruled invoice" width="100%" />
 
 [Source PDF](examples/parsing-modes/ruled-invoice.pdf) · [Expected CSV](examples/parsing-modes/ruled-invoice.csv)
 
@@ -135,7 +143,7 @@ java -jar extractpdf4j-cli.jar \
 
 Use OCRSTREAM when the page is an image. Tesseract reads the text in this sample, and the CSV contains five data rows. The parser uses the recognized header to locate columns and omits it from the CSV.
 
-<img src="docs/images/ocrstream-parsing-demo.gif" alt="OCRSTREAM extracts five transactions from an image-only statement" width="100%" />
+<img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/ocrstream-parsing-demo.gif" alt="OCRSTREAM extracts five transactions from an image-only statement" width="100%" />
 
 [Source PDF](examples/parsing-modes/scanned-statement.pdf) · [Expected CSV](examples/parsing-modes/scanned-statement.csv)
 
@@ -149,7 +157,7 @@ java -jar extractpdf4j-cli.jar \
 
 Use HYBRID when you want ExtractPDF4J to compare extraction strategies. On this text-based sample, HYBRID and STREAM generate identical CSVs.
 
-<img src="docs/images/hybrid-parsing-demo.gif" alt="HYBRID extracts the two-page bank statement" width="100%" />
+<img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/hybrid-parsing-demo.gif" alt="HYBRID extracts the two-page bank statement" width="100%" />
 
 [Source PDF](examples/synthetic-bank-statement/synthetic_bank_statement_text.pdf) · [Expected page 1 CSV](examples/synthetic-bank-statement/bank_statement_hybrid-1.csv) · [Expected page 2 CSV](examples/synthetic-bank-statement/bank_statement_hybrid-2.csv)
 
