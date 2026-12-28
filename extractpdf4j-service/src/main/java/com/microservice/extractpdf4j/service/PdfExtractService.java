@@ -100,6 +100,9 @@ public class PdfExtractService {
             if(content==OcrEngine.Content.PRINTED)parser.ocrEngine(new TesseractOcrEngine());
             if(content==OcrEngine.Content.HANDWRITTEN&&TrocrOcrEngine.provisioned())parser.ocrEngine(new TrocrOcrEngine());
             else if(content!=OcrEngine.Content.PRINTED)parser.ocrEngine(new PaddleOcrEngine(true));
+            if(Boolean.getBoolean("extractpdf4j.regionRouting.enabled"))parser.regionRouting(OcrRegionRouter.configured());
+            if(Boolean.getBoolean("extractpdf4j.neuralLayout.enabled"))parser.layoutEngine(NeuralLayoutEngine.configured());
+            if(Boolean.getBoolean("extractpdf4j.multimodal.enabled"))parser.multimodalTagger(OcrMultimodalTagger.configured());
             if(request.neuralRecovery())parser.neuralRecovery(new PaddleOcrEngine(true)).neuralRegionRecovery(true);
             com.extractpdf4j.ocr.OcrDocument result;
             if(magic.length>=5&&new String(magic,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")){

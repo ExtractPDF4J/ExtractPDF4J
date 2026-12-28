@@ -53,3 +53,15 @@ strict paired release comparison, input/export integrity checks and a unified
 CLI benchmark runner. All independent corpus and actual ABBYY comparison
 gates remain open. A successful text comparison would not establish semantic,
 layout, handwriting or enterprise product parity.
+
+## Intelligent models follow-up
+
+See [INTELLIGENT_MODELS_VALIDATION.md](INTELLIGENT_MODELS_VALIDATION.md) for
+measured development evidence and outstanding acceptance gates. Region
+routing, persistent TrOCR, optional trained layout/table and multimodal
+token-classification adapters are integrated but not independently accuracy
+validated. FP32 ONNX is experimental and dynamic INT8 failed the paired
+diagnostic. Neural layout matched rather than improved the six synthetic
+AU/NZ cases; TATR missed a merged footer in a separate crop diagnostic.
+OmniDocBench research-only import and direct baseline were exercised; no
+ABBYY export or independently reviewed ANZ corpus was available.

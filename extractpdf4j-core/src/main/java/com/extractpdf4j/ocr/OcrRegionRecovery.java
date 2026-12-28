@@ -10,7 +10,7 @@ import static com.extractpdf4j.ocr.OcrEngine.*;
  */
 public final class OcrRegionRecovery {
     private OcrRegionRecovery(){}
-    private record Crop(int x,int y,int w,int h){}
+    record Crop(int x,int y,int w,int h){}
     private static final int MAX_CROPS=6;
     public static OcrDocument.Page recover(BufferedImage image,double dpi,OcrDocument.Page page,OcrEngine provider,
             String language,OcrDocumentAnalyzer analyzer,OcrPageRecovery.Checkpoint checkpoint)throws IOException{
@@ -41,7 +41,7 @@ public final class OcrRegionRecovery {
         if(completed>0)notes.add("Independent mixed-content crop observations available for review ("+completed+")");
         return page.withRecovery(attempts).withPreparation(notes);
     }
-    private static List<Crop> candidates(BufferedImage image,double dpi,OcrEvidence evidence){
+    static List<Crop> candidates(BufferedImage image,double dpi,OcrEvidence evidence){
         var out=new ArrayList<Crop>();double scale=dpi/72;
         // First take weak existing OCR lines, preserving their surrounding context.
         var fields=evidence.fields();

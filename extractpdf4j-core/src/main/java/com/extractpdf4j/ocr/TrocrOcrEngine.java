@@ -10,6 +10,18 @@ import java.util.Set;
 
 /** Optional offline English handwriting provider. Detection and recognition models are separately provisioned. */
 public final class TrocrOcrEngine implements OcrEngine {
+    // One process per JVM configuration, not one heavyweight model per page.
+    private static PersistentTsvWorker worker;
+    private static List<String> workerCommand=List.of();
+    private static Duration workerTimeout;
+    static {Runtime.getRuntime().addShutdownHook(new Thread(TrocrOcrEngine::closeSharedWorker,"extractpdf4j-trocr-shutdown"));}
+    public static synchronized void closeSharedWorker(){if(worker!=null){worker.close();worker=null;workerCommand=List.of();workerTimeout=null;}}
+    private static synchronized PersistentTsvWorker worker(List<String> command,Duration timeout){
+        if(worker==null||!workerCommand.equals(command)||!timeout.equals(workerTimeout)){
+            closeSharedWorker();worker=new PersistentTsvWorker(command,timeout);workerCommand=List.copyOf(command);workerTimeout=timeout;
+        }
+        return worker;
+    }
     public String id(){return "trocr";}
     public Set<Content> supportedContent(){return Set.of(Content.HANDWRITTEN);}
     /** Only a trusted operator's explicit model configuration enables automatic handwriting routing. */
@@ -41,15 +53,23 @@ public final class TrocrOcrEngine implements OcrEngine {
                 "--model-dir",model.toString(),"--threads",Integer.toString(bounded("extractpdf4j.trocr.threads",2,1,4)),
                 "--batch-size",Integer.toString(bounded("extractpdf4j.trocr.batch",2,1,4)),
                 "--det-limit",Integer.toString(bounded("extractpdf4j.trocr.detLimit",1536,960,1920))));
-        if(request.psm()==7)command.add("--single-line");
-        else{
+        boolean persistent=Boolean.getBoolean("extractpdf4j.trocr.persistent");
+        String onnx=System.getProperty("extractpdf4j.trocr.encoderOnnx");
+        if(onnx!=null){if(!Boolean.getBoolean("extractpdf4j.trocr.experimentalOnnx"))throw new IOException("ONNX encoder requires explicit experimental opt-in after validation");Path path=Path.of(onnx).toAbsolutePath();if(!Files.isRegularFile(path))throw new IOException("Provision local ONNX encoder");command.addAll(List.of("--encoder-onnx",path.toString()));}
+        if(request.psm()==7&&!persistent)command.add("--single-line");
+        else if(request.psm()!=7||TrocrOcrEngine.provisioned()){
             Path det=file("extractpdf4j.trocr.detModel",null,"local handwriting detection model");
             if(!Files.isRegularFile(det.resolve("inference.yml"))||!Files.isRegularFile(det.resolve("inference.pdiparams")))
                 throw new IOException("Provision local handwriting detection model");
             command.addAll(List.of("--det-model-dir",det.toString()));
         }
-        Result result=new TsvCommandEngine(id(),command,supportedContent(),
-                Duration.ofSeconds(bounded("extractpdf4j.trocr.timeout",120,1,300))).recognize(request);
+        Duration timeout=Duration.ofSeconds(bounded("extractpdf4j.trocr.timeout",120,1,300));
+        Result result;
+        if(persistent){
+            // Request paths live under the worker's private root, never in command arguments.
+            var stable=new ArrayList<>(command);int imageArg=stable.indexOf("--image");stable.remove(imageArg+1);stable.remove(imageArg);
+            result=worker(stable,timeout).recognize(id(),request);
+        }else result=new TsvCommandEngine(id(),command,supportedContent(),timeout).recognize(request);
         if(result.words().stream().anyMatch(w->w.granularity()!=Granularity.LINE||w.confidenceScope()!=ConfidenceScope.UNKNOWN||w.confidence()!=-1))
             throw new IOException("TrOCR must return actual line geometry and unknown confidence");
         return result;

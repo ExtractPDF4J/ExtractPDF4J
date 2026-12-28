@@ -45,7 +45,7 @@ public final class OcrEvidenceJson {
         s.append("{\"blocks\":[");
         for(int i=0;i<layout.blocks().size();i++) {
             if(i>0)s.append(',');var b=layout.blocks().get(i);
-            s.append("{\"kind\":").append(quote(b.kind().name())).append(",\"order\":").append(b.readingOrder())
+            s.append("{\"kind\":").append(quote(b.kind().name())).append(",\"role\":").append(quote(b.role())).append(",\"order\":").append(b.readingOrder())
                 .append(",\"text\":").append(quote(b.text())).append(",\"box\":");box(s,b.box());s.append(",\"tokens\":").append(b.tokenIndices()).append('}');
         }
         s.append("],\"tables\":[");

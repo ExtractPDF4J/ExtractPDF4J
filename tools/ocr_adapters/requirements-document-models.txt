@@ -1,0 +1,7 @@
+# CPU torch and torchvision should be installed together from the official PyTorch CPU index.
+# Model weights must be separately provisioned and appropriately licensed.
+-r requirements-trocr.txt
+torchvision>=0.21,<1
+timm>=1.0,<2
+onnx==1.20.1
+onnxruntime==1.24.3

@@ -204,3 +204,11 @@ To reproduce the synthetic reading-order regression, compile
 `ReadingOrderBenchmark.java` against the core classes from each revision
 and run it on the same six pre-labelled token layouts. No OCR model, text
 recognition or independent document capture is involved in that regression.
+
+### Intelligent OCR models
+
+See [Intelligent model validation](INTELLIGENT_MODELS_VALIDATION.md) for
+trained layout/table model integration, persistent TrOCR and ONNX experiment,
+multimodal token-classification adapter, OmniDocBench research-only importer
+and actual paired AU/NZ development diagnostics. These features are opt-in;
+the reported tests do not certify real-world or ABBYY accuracy.

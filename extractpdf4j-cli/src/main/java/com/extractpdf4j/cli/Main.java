@@ -160,6 +160,9 @@ public class Main implements Runnable {
     private boolean noRecovery;
     @Option(names="--ocr-neural-recovery",description="OCR: allow provisioned local PaddleOCR for weak-page and region recovery")
     private boolean neuralRecovery;
+    @Option(names="--ocr-region-routing",description="OCR: bounded per-region provisioned provider routing") private boolean regionRouting;
+    @Option(names="--ocr-neural-layout",description="OCR: provisioned neural layout and optional table structure proposals") private boolean neuralLayout;
+    @Option(names="--ocr-multimodal",description="OCR: provisioned multimodal semantic token classifier (review-only)") private boolean multimodal;
     @Option(names="--ocr-no-artifacts",description="OCR: skip local barcode and checkbox candidate detection")
     private boolean noArtifacts;
     @Option(names="--document-fields",description="OCR: export semantic fields/records/artifacts as a long-form CSV or XLSX instead of detected tables")
@@ -322,10 +325,13 @@ public class Main implements Runnable {
             if(parser instanceof IntelligentOcrParser ocr)ocr.language(ocrLanguage);
             else throw new CommandLine.ParameterException(spec.commandLine(), "--ocr-language requires OCR mode; legacy modes accept tess.lang");
         }
-        if(calibrationProfile!=null||dewarp||adaptivePreparation||autoOrientation||mrzRetry||noArtifacts||noRecovery||neuralRecovery||documentFields||searchablePdf!=null||ocrFont!=null||requireFields!=null||uniqueFields!=null) {
+        if(calibrationProfile!=null||dewarp||adaptivePreparation||autoOrientation||mrzRetry||noArtifacts||noRecovery||neuralRecovery||regionRouting||neuralLayout||multimodal||documentFields||searchablePdf!=null||ocrFont!=null||requireFields!=null||uniqueFields!=null) {
             if(!(parser instanceof IntelligentOcrParser intelligent))
                 throw new CommandLine.ParameterException(spec.commandLine(),"Document OCR options require --mode OCR");
             intelligent.adaptivePreparation(adaptivePreparation,autoOrientation).visualArtifacts(!noArtifacts).dedicatedMrzRetry(mrzRetry).pageRecovery(!noRecovery).curvedPageDewarp(dewarp);
+            if(regionRouting)intelligent.regionRouting(com.extractpdf4j.ocr.OcrRegionRouter.configured());
+            if(neuralLayout)intelligent.layoutEngine(com.extractpdf4j.ocr.NeuralLayoutEngine.configured());
+            if(multimodal)intelligent.multimodalTagger(com.extractpdf4j.ocr.OcrMultimodalTagger.configured());
             if(neuralRecovery)intelligent.neuralRecovery(new com.extractpdf4j.ocr.PaddleOcrEngine(true)).neuralRegionRecovery(true);
             intelligent.fieldSchema(new com.extractpdf4j.ocr.OcrFieldSchema(new java.util.LinkedHashSet<>(parseHeaders(requireFields)),new java.util.LinkedHashSet<>(parseHeaders(uniqueFields))));
             if(documentFields&&(format==null||!(outputFormat==ExportFormat.CSV||outputFormat==ExportFormat.XLSX)))

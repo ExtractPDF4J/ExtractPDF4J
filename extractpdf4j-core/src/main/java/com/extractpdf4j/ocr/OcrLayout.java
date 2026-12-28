@@ -9,8 +9,9 @@ import static com.extractpdf4j.ocr.OcrEngine.*;
 public record OcrLayout(List<Block> blocks, List<Grid> tables, List<String> warnings) {
     public OcrLayout { blocks=List.copyOf(blocks);tables=List.copyOf(tables);warnings=List.copyOf(warnings); }
     public enum Kind { TEXT, RULED_TABLE, BORDERLESS_TABLE }
-    public record Block(Kind kind, Box box, String text, List<Integer> tokenIndices, int readingOrder) {
-        public Block {if(kind==null||box==null||text==null||readingOrder<0)throw new IllegalArgumentException("Invalid layout block");tokenIndices=List.copyOf(tokenIndices); }
+    public record Block(Kind kind, Box box, String text, List<Integer> tokenIndices, int readingOrder,String role) {
+        public Block(Kind kind,Box box,String text,List<Integer> tokenIndices,int readingOrder){this(kind,box,text,tokenIndices,readingOrder,kind==null?"TEXT":kind.name());}
+        public Block {if(kind==null||box==null||text==null||readingOrder<0||role==null||role.isBlank()||role.length()>80)throw new IllegalArgumentException("Invalid layout block");tokenIndices=List.copyOf(tokenIndices); }
     }
     public record Cell(int row, int column, int rowSpan, int columnSpan, Box box, String text, List<Integer> tokenIndices, List<OcrImageOptions.Point> sourcePolygon) {
         public Cell(int row,int column,int rowSpan,int columnSpan,Box box,String text,List<Integer> tokenIndices) {
@@ -36,7 +37,7 @@ public record OcrLayout(List<Block> blocks, List<Grid> tables, List<String> warn
     }
     public static OcrLayout empty() { return new OcrLayout(List.of(),List.of(),List.of()); }
     public OcrLayout mapGeometry(Function<Box,Box> mapper,Function<Box,List<OcrImageOptions.Point>> polygons) {
-        return new OcrLayout(blocks.stream().map(b->new Block(b.kind(),mapper.apply(b.box()),b.text(),b.tokenIndices(),b.readingOrder())).toList(),
+        return new OcrLayout(blocks.stream().map(b->new Block(b.kind(),mapper.apply(b.box()),b.text(),b.tokenIndices(),b.readingOrder(),b.role())).toList(),
             tables.stream().map(t->new Grid(t.kind(),mapper.apply(t.box()),t.rows(),t.columns(),
                 t.cells().stream().map(c->new Cell(c.row(),c.column(),c.rowSpan(),c.columnSpan(),mapper.apply(c.box()),c.text(),c.tokenIndices(),polygons.apply(c.box()))).toList(),t.warnings(),t.issues())).toList(),warnings);
     }

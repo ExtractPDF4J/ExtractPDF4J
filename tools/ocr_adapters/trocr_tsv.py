@@ -202,7 +202,7 @@ def line_crop(image, polygon):
 
 
 class Recognizer:
-    def __init__(self, directory, threads, batch):
+    def __init__(self, directory, threads, batch, encoder_onnx=None):
         import torch
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
         torch.set_num_threads(threads)
@@ -211,6 +211,11 @@ class Recognizer:
         self.model=VisionEncoderDecoderModel.from_pretrained(str(directory),local_files_only=True,
                     use_safetensors=True,trust_remote_code=False).eval().to('cpu')
         self.batch=batch
+        self.encoder_session=None
+        if encoder_onnx is not None:
+            import onnxruntime as ort
+            config=ort.SessionOptions();config.intra_op_num_threads=threads;config.inter_op_num_threads=1
+            self.encoder_session=ort.InferenceSession(str(encoder_onnx),sess_options=config,providers=['CPUExecutionProvider'])
 
     def run(self, crops, scores=False):
         out=[]
@@ -218,7 +223,14 @@ class Recognizer:
             images=crops[start:start+self.batch]
             pixels=self.processor(images=images,return_tensors='pt').pixel_values
             with self.torch.inference_mode():
-                generation=self.model.generate(pixels,max_new_tokens=128,num_beams=1,do_sample=False,use_cache=True,
+                args={}
+                if self.encoder_session is not None:
+                    from transformers.modeling_outputs import BaseModelOutput
+                    hidden=self.encoder_session.run(['last_hidden_state'],{'pixel_values':pixels.cpu().numpy()})[0]
+                    args['encoder_outputs']=BaseModelOutput(last_hidden_state=self.torch.from_numpy(hidden))
+                else:
+                    args['pixel_values']=pixels
+                generation=self.model.generate(**args,max_new_tokens=128,num_beams=1,do_sample=False,use_cache=True,
                                                 return_dict_in_generate=scores,output_scores=scores)
             seq=generation.sequences if scores else generation
             text=self.processor.batch_decode(seq,skip_special_tokens=True)
@@ -316,7 +328,10 @@ def rows(image, model, detector=None):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--image',type=Path,required=True)
+    p.add_argument('--image',type=Path)
+    p.add_argument('--worker',action='store_true')
+    p.add_argument('--worker-root',type=Path)
+    p.add_argument('--encoder-onnx',type=Path)
     p.add_argument('--model-dir',type=Path,required=True)
     p.add_argument('--det-model-dir',type=Path)
     p.add_argument('--single-line',action='store_true')
@@ -329,23 +344,52 @@ def main():
         p.error('Bounded detector size 960..1920, threads and batch 1..4 required')
     if not (a.model_dir/'model.safetensors').is_file():
         p.error('Provide locally provisioned TrOCR safetensors (no remote downloads or pickle weights)')
-    if not a.single_line and (a.det_model_dir is None or not (a.det_model_dir/'inference.yml').is_file()):
+    if not a.worker and a.image is None:p.error('Image is required for isolated inference')
+    if a.worker and (a.worker_root is None or a.image is not None or a.single_line):p.error('Worker requires private root and per-request mode')
+    if not a.worker and not a.single_line and (a.det_model_dir is None or not (a.det_model_dir/'inference.yml').is_file()):
         p.error('Provide local detector model directory for full-page recognition')
     os.environ.update(HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK='True',
                       OMP_NUM_THREADS=str(a.threads),MKL_NUM_THREADS=str(a.threads),TOKENIZERS_PARALLELISM='false')
     from PIL import Image
-    with Image.open(a.image) as image:
-        if image.width*image.height>MAX_PIXELS:
-            raise ValueError('Input pixel budget exceeded')
-        with contextlib.redirect_stdout(sys.stderr):
-            detector=None if a.single_line else Detector(a.det_model_dir,a.det_limit,a.threads)
-            recognizer=Recognizer(a.model_dir,a.threads,a.batch_size)
-            observed=rows(image,recognizer,detector)
-    print(HEADER)
-    for line,(text,(x0,y0,x1,y1)) in enumerate(observed,1):
-        text=str(text).replace('\t',' ').replace('\r',' ').replace('\n',' ').strip()
-        if text and x1>x0 and y1>y0:
-            print(f"5\t1\t1\t1\t{line}\t1\t{x0}\t{y0}\t{x1-x0}\t{y1-y0}\t-1\t{text}\tUNKNOWN\tLINE")
+    def encode(observed):
+        lines=[HEADER]
+        for line,(text,(x0,y0,x1,y1)) in enumerate(observed,1):
+            text=str(text).replace('\t',' ').replace('\r',' ').replace('\n',' ').strip()
+            if text and x1>x0 and y1>y0:
+                lines.append(f"5\t1\t1\t1\t{line}\t1\t{x0}\t{y0}\t{x1-x0}\t{y1-y0}\t-1\t{text}\tUNKNOWN\tLINE")
+        return ('\n'.join(lines)+'\n').encode('utf-8')
+    detector=None
+    with contextlib.redirect_stdout(sys.stderr):
+        recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,a.encoder_onnx)
+    def process(path,mode):
+        nonlocal detector
+        with Image.open(path) as image:
+            if image.width*image.height>MAX_PIXELS:raise ValueError('Input pixel budget exceeded')
+            with contextlib.redirect_stdout(sys.stderr):
+                if mode=='PAGE' and detector is None:
+                    if a.det_model_dir is None:raise ValueError('Missing provisioned detector')
+                    detector=Detector(a.det_model_dir,a.det_limit,a.threads)
+                return encode(rows(image,recognizer,detector if mode=='PAGE' else None))
+    if a.worker:
+        import base64
+        root=a.worker_root.resolve()
+        # Binary byte-count framing; one request in flight, one loaded model.
+        while True:
+            request=sys.stdin.buffer.readline(4097)
+            if not request:break
+            try:
+                if len(request)>4096 or not request.endswith(b'\n'):raise ValueError('Invalid request frame')
+                verb,encoded,mode=request.decode('ascii').strip().split('\t')
+                path=Path(base64.b64decode(encoded,validate=True).decode('utf-8')).resolve()
+                if verb!='OCR' or mode not in ('PAGE','LINE') or path.parent!=root or not path.is_file():raise ValueError('Invalid request')
+                response=process(path,mode)
+                if len(response)>16_000_000:raise ValueError('Output budget')
+                sys.stdout.buffer.write(f'OK\t{len(response)}\n'.encode('ascii')+response);sys.stdout.buffer.flush()
+            except (ValueError,RuntimeError,OSError):
+                sys.stdout.buffer.write(b'ERR\n');sys.stdout.buffer.flush()
+                break
+    else:
+        sys.stdout.buffer.write(process(a.image,'LINE' if a.single_line else 'PAGE'))
 
 
 if __name__=='__main__':
