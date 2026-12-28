@@ -212,3 +212,8 @@ trained layout/table model integration, persistent TrOCR and ONNX experiment,
 multimodal token-classification adapter, OmniDocBench research-only importer
 and actual paired AU/NZ development diagnostics. These features are opt-in;
 the reported tests do not certify real-world or ABBYY accuracy.
+
+- [Learned region models, handwriting adaptation, native semantics,
+  hierarchy and review pipeline](LEARNED_MODELS_VALIDATION.md): measured
+  development results and explicit limitations. Candidate weights are
+  opt-in under `models/ocr/`.

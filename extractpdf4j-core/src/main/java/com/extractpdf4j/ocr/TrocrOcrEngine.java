@@ -11,14 +11,19 @@ import java.util.Set;
 /** Optional offline English handwriting provider. Detection and recognition models are separately provisioned. */
 public final class TrocrOcrEngine implements OcrEngine {
     // One process per JVM configuration, not one heavyweight model per page.
-    private static PersistentTsvWorker worker;
+    private static OcrWorkerPool worker;
     private static List<String> workerCommand=List.of();
     private static Duration workerTimeout;
+    private static List<Integer> workerBudget=List.of();
     static {Runtime.getRuntime().addShutdownHook(new Thread(TrocrOcrEngine::closeSharedWorker,"extractpdf4j-trocr-shutdown"));}
-    public static synchronized void closeSharedWorker(){if(worker!=null){worker.close();worker=null;workerCommand=List.of();workerTimeout=null;}}
-    private static synchronized PersistentTsvWorker worker(List<String> command,Duration timeout){
-        if(worker==null||!workerCommand.equals(command)||!timeout.equals(workerTimeout)){
-            closeSharedWorker();worker=new PersistentTsvWorker(command,timeout);workerCommand=List.copyOf(command);workerTimeout=timeout;
+    public static synchronized void closeSharedWorker(){if(worker!=null){worker.close();worker=null;workerCommand=List.of();workerTimeout=null;workerBudget=List.of();}}
+    public static synchronized OcrWorkerPool.Metrics sharedWorkerMetrics(){return worker==null?new OcrWorkerPool.Metrics(0,0,0,0,0,0,0):worker.metrics();}
+    private static synchronized OcrWorkerPool worker(List<String> command,Duration timeout)throws IOException{
+        int workers=bounded("extractpdf4j.trocr.workers",1,1,2),queued=bounded("extractpdf4j.trocr.queue",4,0,32),
+                maxPixels=bounded("extractpdf4j.trocr.inflightPixels",40_000_000,10_000,160_000_000),idle=bounded("extractpdf4j.trocr.idleSeconds",120,1,1800);
+        List<Integer> budget=List.of(workers,queued,maxPixels,idle);
+        if(worker==null||!workerCommand.equals(command)||!timeout.equals(workerTimeout)||!workerBudget.equals(budget)){
+            closeSharedWorker();worker=new OcrWorkerPool(command,timeout,workers,queued,maxPixels,Duration.ofSeconds(idle));workerCommand=List.copyOf(command);workerTimeout=timeout;workerBudget=budget;
         }
         return worker;
     }
@@ -52,7 +57,8 @@ public final class TrocrOcrEngine implements OcrEngine {
                 adapter.toString(),"--image","{image}","--language",request.language().toLowerCase(java.util.Locale.ROOT),
                 "--model-dir",model.toString(),"--threads",Integer.toString(bounded("extractpdf4j.trocr.threads",2,1,4)),
                 "--batch-size",Integer.toString(bounded("extractpdf4j.trocr.batch",2,1,4)),
-                "--det-limit",Integer.toString(bounded("extractpdf4j.trocr.detLimit",1536,960,1920))));
+                "--det-limit",Integer.toString(bounded("extractpdf4j.trocr.detLimit",1536,960,1920)),
+                "--beams",Integer.toString(bounded("extractpdf4j.trocr.beams",1,1,4))));
         boolean persistent=Boolean.getBoolean("extractpdf4j.trocr.persistent");
         String onnx=System.getProperty("extractpdf4j.trocr.encoderOnnx");
         if(onnx!=null){if(!Boolean.getBoolean("extractpdf4j.trocr.experimentalOnnx"))throw new IOException("ONNX encoder requires explicit experimental opt-in after validation");Path path=Path.of(onnx).toAbsolutePath();if(!Files.isRegularFile(path))throw new IOException("Provision local ONNX encoder");command.addAll(List.of("--encoder-onnx",path.toString()));}

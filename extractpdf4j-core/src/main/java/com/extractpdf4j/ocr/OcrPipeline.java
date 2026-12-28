@@ -65,7 +65,7 @@ public final class OcrPipeline {
             }
             validated.add(new OcrLayout.Grid(table.kind(),table.box(),table.rows(),table.columns(),table.cells(),table.warnings(),issues));
         }
-        layout=new OcrLayout(layout.blocks(),validated,layout.warnings());
+        layout=new OcrLayout(layout.blocks(),validated,layout.warnings(),layout.nestedTables());
         List<OcrEvidence.Field> fields=new ArrayList<>();
         int retried=0;
         for (int tokenIndex=0;tokenIndex<result.words().size();tokenIndex++) {

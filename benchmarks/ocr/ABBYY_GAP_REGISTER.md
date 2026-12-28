@@ -65,3 +65,12 @@ diagnostic. Neural layout matched rather than improved the six synthetic
 AU/NZ cases; TATR missed a merged footer in a separate crop diagnostic.
 OmniDocBench research-only import and direct baseline were exercised; no
 ABBYY export or independently reviewed ANZ corpus was available.
+
+## Learned model follow-up (29 December 2026)
+
+See [LEARNED_MODELS_VALIDATION.md](LEARNED_MODELS_VALIDATION.md) for actual
+held-out region/handwriting and real-OCR fictional-form semantic diagnostics,
+hierarchical candidates, private review-based training and inference controls.
+All seven engineering areas advanced; all seven release-level accuracy,
+independent evaluation or workload gates stay open. Model candidates are
+opt-in, not production defaults; absent paired ABBYY results remain not-run.

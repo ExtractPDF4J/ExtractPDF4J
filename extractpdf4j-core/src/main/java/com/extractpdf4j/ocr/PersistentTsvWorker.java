@@ -21,13 +21,17 @@ public final class PersistentTsvWorker implements AutoCloseable {
     private BufferedInputStream input;
     private BufferedOutputStream output;
     private boolean closed;
+    private long lastUsed=System.nanoTime();
     public PersistentTsvWorker(List<String> command,Duration timeout){
         if(command==null||command.isEmpty()||timeout==null||timeout.isZero()||timeout.isNegative()||timeout.compareTo(Duration.ofMinutes(5))>0)
             throw new IllegalArgumentException("Invalid worker configuration");
         this.command=List.copyOf(command);this.timeout=timeout;
     }
     public OcrEngine.Result recognize(String id,OcrEngine.Request request)throws IOException{
-        long start=System.nanoTime(),budget=timeout.toNanos();boolean acquired=false;
+        return recognize(id,request,timeout);
+    }
+    OcrEngine.Result recognize(String id,OcrEngine.Request request,Duration remaining)throws IOException{
+        long start=System.nanoTime(),budget=Math.min(timeout.toNanos(),remaining.toNanos());boolean acquired=false;
         Path image=null;
         try{
             acquired=lock.tryLock(budget,TimeUnit.NANOSECONDS);
@@ -60,7 +64,7 @@ public final class PersistentTsvWorker implements AutoCloseable {
         }catch(InterruptedException e){
             if(acquired)destroy();Thread.currentThread().interrupt();throw new InterruptedIOException("Model worker interrupted");
         }catch(IOException|RuntimeException e){if(acquired)destroy();throw e;}
-        finally{try{if(image!=null)Files.deleteIfExists(image);}finally{if(acquired)lock.unlock();}}
+        finally{try{if(image!=null)Files.deleteIfExists(image);}finally{if(acquired){lastUsed=System.nanoTime();lock.unlock();}}}
     }
     private static String asciiLine(InputStream in,int max)throws IOException{
         var b=new ByteArrayOutputStream();int c;
@@ -84,5 +88,10 @@ public final class PersistentTsvWorker implements AutoCloseable {
         if(home!=null){try(var paths=Files.walk(home)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}catch(IOException ignored){}home=null;}
         input=null;output=null;
     }
+    /** Reap only an unused worker; never interrupt an active request. */
+    void reapIdle(Duration idle){
+        if(lock.tryLock())try{if(process!=null&&System.nanoTime()-lastUsed>=idle.toNanos())destroy();}finally{lock.unlock();}
+    }
+    boolean running(){if(!lock.tryLock())return true;try{return process!=null&&process.isAlive();}finally{lock.unlock();}}
     @Override public void close(){lock.lock();try{closed=true;destroy();}finally{lock.unlock();}}
 }

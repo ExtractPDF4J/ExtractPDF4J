@@ -58,6 +58,7 @@ public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
     }
     public List<OcrPageZones.Zone> repeatedMarginCandidates(){return OcrPageZones.detect(pages);}
     public List<OcrTableSequences.Sequence> tableSequences() {return OcrTableSequences.link(pages);}
+    public List<OcrStructureGraph.Link> structureLinks(){return OcrStructureGraph.infer(this);}
     public record FieldRef(int page,String key,List<Integer> tokenIndices) {
         public FieldRef {tokenIndices=List.copyOf(tokenIndices);}
     }

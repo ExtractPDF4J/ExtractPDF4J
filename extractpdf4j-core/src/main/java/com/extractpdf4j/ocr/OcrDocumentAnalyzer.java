@@ -149,7 +149,7 @@ public final class OcrDocumentAnalyzer {
         List<String> warnings=new ArrayList<>(original.warnings());
         if(!rejected.isEmpty())warnings.add("Form-like borderless grid retained as text, not a table");
         var evidence=new OcrEvidence(original.page(),original.dpi(),original.engine(),source,
-                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings()));
+                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->tables.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()));
         List<Field> fields=new ArrayList<>();
         Set<Integer> consumed=new HashSet<>();
         Set<Integer> tableTokens=tables.stream().flatMap(t->t.cells().stream()).flatMap(c->c.tokenIndices().stream()).collect(Collectors.toSet());

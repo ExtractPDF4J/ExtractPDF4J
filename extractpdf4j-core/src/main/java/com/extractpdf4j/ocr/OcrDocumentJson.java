@@ -113,9 +113,15 @@ public final class OcrDocumentJson {
         var schema=document.schemaIssues();
         for(int j=0;j<schema.size();j++){if(j>0)out.append(',');var issue=schema.get(j);out.append("{\"code\":").append(quote(issue.code())).append(",\"message\":").append(quote(issue.message())).append(",\"sources\":[");
             for(int k=0;k<issue.sources().size();k++){if(k>0)out.append(',');var source=issue.sources().get(k);out.append("{\"page\":").append(source.page()).append(",\"key\":").append(quote(source.key())).append(",\"tokenIndices\":").append(source.tokenIndices()).append('}');}out.append("]}");}
+        out.append("],\"structureLinks\":[");
+        var links=document.structureLinks();
+        for(int i=0;i<links.size();i++){
+            if(i>0)out.append(',');var link=links.get(i);out.append("{\"kind\":").append(quote(link.kind().name())).append(",\"requiresReview\":true,\"from\":");ref(out,link.from());out.append(",\"to\":");ref(out,link.to());out.append('}');
+        }
         out.append("],\"evidence\":").append(OcrEvidenceJson.export(document.pages().stream().map(OcrDocument.Page::evidence).toList()));
         return out.append('}').toString();
     }
+    private static void ref(StringBuilder out,OcrStructureGraph.Ref r){out.append("{\"page\":").append(r.page()).append(",\"source\":").append(quote(r.source().name())).append(",\"index\":").append(r.index()).append('}');}
     private static void box(StringBuilder out,OcrEngine.Box b) {out.append('[').append(b.x()).append(',').append(b.y()).append(',').append(b.width()).append(',').append(b.height()).append(']');}
     private static void validation(StringBuilder out,OcrDocument.Validation v) {out.append("{\"code\":").append(quote(v.code())).append(",\"status\":").append(quote(v.status().name())).append(",\"message\":").append(quote(v.message())).append(",\"tokenIndices\":").append(v.tokenIndices()).append('}');}
     private static void strings(StringBuilder out,List<String> values) {

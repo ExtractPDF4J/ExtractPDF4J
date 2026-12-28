@@ -11,7 +11,7 @@ import static com.extractpdf4j.ocr.OcrEngine.*;
  * confidence scores. Competing observations stay auditable and review-only.
  */
 public final class OcrRegionRouter {
-    public enum RegionKind { WEAK_PRINTED, HANDWRITING, UNKNOWN_INK, MIXED }
+    public enum RegionKind { WEAK_PRINTED, HANDWRITING, UNKNOWN_INK, MIXED, TABLE, DEGRADED }
     public record Route(OcrEngine engine,Content content,int psm) {
         public Route {
             Objects.requireNonNull(engine);Objects.requireNonNull(content);
@@ -48,9 +48,15 @@ public final class OcrRegionRouter {
         var ambiguous=new ArrayList<Route>();ambiguous.add(mixed);
         if(TrocrOcrEngine.provisioned())ambiguous.add(new Route(new TrocrOcrEngine(),Content.HANDWRITTEN,7));
         ambiguous.add(printed);
+        Classifier classifier=OcrRegionRouter::conservative;
+        String model=System.getProperty("extractpdf4j.routing.model","");
+        if(!model.isBlank())try{classifier=OcrLearnedRegionClassifier.load(java.nio.file.Path.of(model));}
+        catch(IOException ex){throw new IllegalArgumentException("Cannot load local learned OCR region model",ex);}
         return new OcrRegionRouter(Map.of(RegionKind.WEAK_PRINTED,List.of(printed,mixed),
                 RegionKind.UNKNOWN_INK,ambiguous,RegionKind.MIXED,ambiguous,
-                RegionKind.HANDWRITING,htr),OcrRegionRouter::conservative,6);
+                RegionKind.HANDWRITING,htr,
+                RegionKind.TABLE,List.of(new Route(new TesseractOcrEngine(),Content.PRINTED,6),mixed),
+                RegionKind.DEGRADED,ambiguous),classifier,6);
     }
     public OcrDocument.Page recover(BufferedImage source,double dpi,OcrDocument.Page baseline,
                     Content content,String language,OcrDocumentAnalyzer analyzer,OcrPageRecovery.Checkpoint checkpoint)throws IOException{
@@ -126,7 +132,7 @@ public final class OcrRegionRouter {
         var old=baseline.evidence();var warnings=new ArrayList<>(old.warnings());
         warnings.add("Additional region-routed observations require source review");
         var evidence=new OcrEvidence(old.page(),dpi,old.engine(),tokens,old.tableRegions(),warnings,
-                new OcrLayout(ordered,old.layout().tables(),old.layout().warnings()));
+                new OcrLayout(ordered,old.layout().tables(),old.layout().warnings(),old.layout().nestedTables()));
         notes.add("Region routing added "+recovered+" disjoint observed tokens for review");
         return analyzer.analyze(evidence).withRecovery(attempts).withPreparation(notes).withArtifacts(baseline.artifacts()).withMrzRetry(baseline.mrzRetry());
     }

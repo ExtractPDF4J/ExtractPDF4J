@@ -58,6 +58,14 @@ public final class OcrEvidenceJson {
                     .append(",\"text\":").append(quote(c.text())).append(",\"box\":");box(s,c.box());s.append(",\"sourcePolygon\":");polygon(s,c.sourcePolygon());s.append(",\"tokens\":").append(c.tokenIndices()).append('}');
             }s.append("],\"issues\":[");
             for(int j=0;j<t.issues().size();j++){if(j>0)s.append(',');var issue=t.issues().get(j);s.append("{\"row\":").append(issue.row()).append(",\"column\":").append(issue.column()).append(",\"code\":").append(quote(issue.code())).append(",\"message\":").append(quote(issue.message())).append('}');}s.append("]}");
+        }s.append("],\"nestedTables\":[");
+        for(int i=0;i<layout.nestedTables().size();i++){
+            if(i>0)s.append(',');var n=layout.nestedTables().get(i);var t=n.grid();
+            s.append("{\"requiresReview\":true,\"parentTable\":");box(s,n.parentTable());s.append(",\"parentCell\":");box(s,n.parentCell());
+            s.append(",\"box\":");box(s,t.box());s.append(",\"rows\":").append(t.rows()).append(",\"columns\":").append(t.columns()).append(",\"cells\":[");
+            for(int j=0;j<t.cells().size();j++){
+                if(j>0)s.append(',');var c=t.cells().get(j);s.append("{\"row\":").append(c.row()).append(",\"column\":").append(c.column()).append(",\"rowSpan\":").append(c.rowSpan()).append(",\"columnSpan\":").append(c.columnSpan()).append(",\"text\":").append(quote(c.text())).append(",\"box\":");box(s,c.box());s.append(",\"sourcePolygon\":");polygon(s,c.sourcePolygon());s.append(",\"tokens\":").append(c.tokenIndices()).append('}');
+            }s.append("]}");
         }s.append("]}");
     }
     private static void polygon(StringBuilder s,List<OcrImageOptions.Point> points) {

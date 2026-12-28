@@ -85,6 +85,7 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser curvedPageDewarp(boolean enabled){imageOptions=new OcrImageOptions(imageOptions.quarterTurnsClockwise(),imageOptions.normalizeIllumination(),imageOptions.documentCorners(),enabled);return this;}
     public IntelligentOcrParser imagePreparation(OcrImageOptions value) {imageOptions=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser layoutEngine(OcrLayoutEngine value) {layoutEngine=Objects.requireNonNull(value);return this;}
+    public IntelligentOcrParser hierarchicalLayout(){layoutEngine=new OcrHierarchicalLayoutEngine(layoutEngine);return this;}
     public IntelligentOcrParser tableValidators(List<OcrTableValidator> value) {validators=List.copyOf(value);return this;}
     public IntelligentOcrParser fieldAliases(Map<String,String> value) {analyzer=new OcrDocumentAnalyzer(value);return this;}
     public IntelligentOcrParser fieldTagger(OcrTrainedFieldTagger value){fieldTagger=Objects.requireNonNull(value);return this;}

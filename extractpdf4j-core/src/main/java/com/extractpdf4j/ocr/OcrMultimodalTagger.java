@@ -21,6 +21,12 @@ public final class OcrMultimodalTagger {
     }
     public static OcrMultimodalTagger configured(){
         String path=System.getProperty("extractpdf4j.semantic.model",""),license=System.getProperty("extractpdf4j.semantic.license","");
+        String nativePath=System.getProperty("extractpdf4j.semantic.nativeModel","");
+        if(!nativePath.isBlank()){
+            if(license.isBlank())throw new IllegalArgumentException("Document local semantic model training/rights basis");
+            try{var model=OcrNativeMultimodalModel.load(Path.of(nativePath));return new OcrMultimodalTagger(model,model.labelMap());}
+            catch(IOException e){throw new IllegalArgumentException("Cannot load native semantic coefficient model",e);}
+        }
         if(path.isBlank()||license.isBlank())throw new IllegalArgumentException("Provision a local fine-tuned multimodal model and document the operator's license basis");
         Map<String,String> labels=new HashMap<>();
         for(String entry:System.getProperty("extractpdf4j.semantic.labels","").split(",")){

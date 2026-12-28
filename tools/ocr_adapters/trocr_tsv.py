@@ -202,7 +202,7 @@ def line_crop(image, polygon):
 
 
 class Recognizer:
-    def __init__(self, directory, threads, batch, encoder_onnx=None):
+    def __init__(self, directory, threads, batch, encoder_onnx=None, beams=1):
         import torch
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
         torch.set_num_threads(threads)
@@ -211,6 +211,8 @@ class Recognizer:
         self.model=VisionEncoderDecoderModel.from_pretrained(str(directory),local_files_only=True,
                     use_safetensors=True,trust_remote_code=False).eval().to('cpu')
         self.batch=batch
+        if not 1<=beams<=4:raise ValueError("Beam size must be 1..4")
+        self.beams=beams
         self.encoder_session=None
         if encoder_onnx is not None:
             import onnxruntime as ort
@@ -230,14 +232,14 @@ class Recognizer:
                     args['encoder_outputs']=BaseModelOutput(last_hidden_state=self.torch.from_numpy(hidden))
                 else:
                     args['pixel_values']=pixels
-                generation=self.model.generate(**args,max_new_tokens=128,num_beams=1,do_sample=False,use_cache=True,
+                generation=self.model.generate(**args,max_new_tokens=128,num_beams=self.beams,do_sample=False,use_cache=True,
                                                 return_dict_in_generate=scores,output_scores=scores)
             seq=generation.sequences if scores else generation
             text=self.processor.batch_decode(seq,skip_special_tokens=True)
             if not scores:
                 out.extend(text)
                 continue
-            transitions=self.model.compute_transition_scores(seq,generation.scores,normalize_logits=True)
+            transitions=self.model.compute_transition_scores(seq,generation.scores,beam_indices=getattr(generation,"beam_indices",None),normalize_logits=True)
             for i,t in enumerate(text):
                 observed=transitions[i]
                 # Padded/finished positions carry zero transition scores. Use
@@ -332,6 +334,7 @@ def main():
     p.add_argument('--worker',action='store_true')
     p.add_argument('--worker-root',type=Path)
     p.add_argument('--encoder-onnx',type=Path)
+    p.add_argument('--beams',type=int,choices=range(1,5),default=1)
     p.add_argument('--model-dir',type=Path,required=True)
     p.add_argument('--det-model-dir',type=Path)
     p.add_argument('--single-line',action='store_true')
@@ -360,7 +363,7 @@ def main():
         return ('\n'.join(lines)+'\n').encode('utf-8')
     detector=None
     with contextlib.redirect_stdout(sys.stderr):
-        recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,a.encoder_onnx)
+        recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,a.encoder_onnx,a.beams)
     def process(path,mode):
         nonlocal detector
         with Image.open(path) as image:

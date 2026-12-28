@@ -244,3 +244,18 @@ Dynamic INT8 showed a large accuracy regression in a small labelled diagnostic;
 
 See [intelligent model validation](../../benchmarks/ocr/INTELLIGENT_MODELS_VALIDATION.md)
 for actual measured results, model revisions and remaining acceptance gates.
+
+### Experimental learned routing, hierarchy and native semantics
+
+Region routing can opt into `-Dextractpdf4j.routing.model=/path/region-development.tsv`.
+`IntelligentOcrParser.hierarchicalLayout()` (CLI `--ocr-hierarchical-layout`)
+adds review-only nested ruled-grid evidence without duplicating primary table
+cells. Native multimodal semantics can opt into
+`-Dextractpdf4j.semantic.nativeModel=/path/semantic-oracle-development.tsv`
+with an explicit `-Dextractpdf4j.semantic.license=Apache-2.0`. All emitted
+semantic suggestions require review. See the repository's
+`models/ocr/README.md` and `benchmarks/ocr/LEARNED_MODELS_VALIDATION.md`.
+Persistent TrOCR accepts bounded `extractpdf4j.trocr.workers`,
+`extractpdf4j.trocr.queue`, `extractpdf4j.trocr.inflightPixels`,
+`extractpdf4j.trocr.idleSeconds` and `extractpdf4j.trocr.beams` properties.
+A second worker duplicates model memory; measure available RAM first.
