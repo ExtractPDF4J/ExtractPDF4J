@@ -8,4 +8,6 @@ import static com.extractpdf4j.ocr.OcrEngine.*;
 @FunctionalInterface
 public interface OcrLayoutEngine {
     OcrLayout analyze(BufferedImage image, List<Word> words);
+    /** Provider-aware analysis; existing custom layout lambdas keep their contract. */
+    default OcrLayout analyze(BufferedImage image,Result result){return analyze(image,result.words());}
 }

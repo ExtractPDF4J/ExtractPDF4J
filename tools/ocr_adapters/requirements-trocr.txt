@@ -1,0 +1,8 @@
+# Install torch CPU from the official PyTorch CPU index before these packages.
+# Model weights are provisioned separately; only local safetensors are loaded.
+torch>=2.6,<3
+transformers==4.57.3
+paddlepaddle==3.3.1
+paddleocr==3.8.0
+Pillow>=10,<13
+safetensors>=0.4,<1

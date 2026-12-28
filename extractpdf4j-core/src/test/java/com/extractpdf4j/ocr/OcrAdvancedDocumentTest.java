@@ -98,6 +98,25 @@ class OcrAdvancedDocumentTest {
         assertEquals("2–20",record.values().get("reference_range").text());
         assertTrue(record.validations().isEmpty());
     }
+    @Test void abbreviatedLabReportRequiresObservedPatientSpecimenAndResult(){
+        var page=new OcrDocumentAnalyzer().analyze(evidence("LABORATORY REPORT","Patient name: TEST PERSON",
+                "Specimen: SAMPLE","Test Result Unit Reference"));
+        assertEquals(Type.LAB_REPORT,page.classification().type());
+        var unrelated=new OcrDocumentAnalyzer().analyze(evidence("Laboratory report template","Reference: 123","Notes: EMPTY"));
+        assertNotEquals(Type.LAB_REPORT,unrelated.classification().type());
+        var lab=tablePage(1,Type.LAB_REPORT,List.of(List.of("Test","Result","Unit","Reference"),List.of("TEST A","7.2","U","5.0 - 9.0")));
+        assertEquals("5.0 - 9.0",lab.records().get(0).values().get("reference_range").text());
+        var other=tablePage(1,Type.FORM,List.of(List.of("Test","Result","Unit","Reference"),List.of("TEST A","7.2","U","X01")));
+        assertFalse(other.records().get(0).values().containsKey("reference_range"));
+    }
+    @Test void abbreviatedClaimHeaderUsesOnlyActualClaimedValue(){
+        var page=tablePage(1,Type.INSURANCE_CLAIM,List.of(List.of("Date","Service","Claimed","Paid"),List.of("12/12/26","Consultation","$90.00","$80.00")));
+        var record=page.records().get(0);
+        assertEquals(OcrSemanticRecords.Kind.CLAIM_LINE,record.kind());
+        assertEquals("$90.00",record.values().get("claimed_amount").text());
+        assertEquals("$80.00",record.values().get("paid").text());
+        assertFalse(record.values().containsKey("benefit"));
+    }
     @Test void linksExplicitRxGroupsWithoutInventingDoseOrFrequency() {
         var p=new OcrDocumentAnalyzer().analyze(evidence("Prescription","Medication: FICTIONAL A","Dosage: SAMPLE DOSE","Frequency: SAMPLE FREQUENCY","Medication: FICTIONAL B","Dosage: OTHER DOSE"));
         assertEquals(2,p.records().size());

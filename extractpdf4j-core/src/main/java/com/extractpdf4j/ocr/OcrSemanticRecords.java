@@ -36,7 +36,13 @@ public final class OcrSemanticRecords {
             Map<Integer,String> columns=new LinkedHashMap<>();
             Set<String> duplicate=new HashSet<>();
             for(var cell:grid.cells())if(cell.row()==0&&cell.columnSpan()==1&&cell.rowSpan()==1) {
-                String name=HEADERS.get(normalize(cell.text()));if(name==null)continue;
+                String label=normalize(cell.text());String name=HEADERS.get(label);
+                // A generic "Reference" is not a lab interval outside an
+                // observed lab context. Only recognize this abbreviated header
+                // on a classified lab report; record still requires test/result.
+                if(name==null&&label.equals("reference")&&page.classification().type()==Type.LAB_REPORT)name="reference_range";
+                if(name==null&&label.equals("claimed")&&page.classification().type()==Type.INSURANCE_CLAIM)name="claimed_amount";
+                if(name==null)continue;
                 if(columns.containsValue(name))duplicate.add(name);
                 columns.put(cell.column(),name);
             }

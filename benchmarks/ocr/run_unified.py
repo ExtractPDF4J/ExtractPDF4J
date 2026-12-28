@@ -41,19 +41,26 @@ def main():
     p.add_argument("manifest",type=Path);p.add_argument("--version",required=True)
     p.add_argument("--output",type=Path,required=True);p.add_argument("--allow-unverified",action="store_true")
     p.add_argument("--engine",default="tesseract",choices=["tesseract","paddleocr"])
+    p.add_argument("--content",choices=["manifest","PRINTED","HANDWRITTEN","MIXED"],default="manifest",
+                   help="Declare content from manifest or use one explicit mode for every input")
     p.add_argument("--language",default="eng");p.add_argument("--dewarp",action="store_true");p.add_argument("--adaptive",action="store_true")
     p.add_argument("--command",nargs=argparse.REMAINDER,required=True)
     a=p.parse_args();m=load_manifest(a.manifest,a.allow_unverified)
     if not a.command:p.error("Supply the exact Java CLI invocation after --command")
     r={"engine":"extractpdf4j","version":a.version,
-       "settings":{"mode":"OCR","provider":a.engine,"language":a.language,"dewarp":a.dewarp,"adaptive":a.adaptive,"per_case_dpi":True},
+       "settings":{"mode":"OCR","provider":a.engine,"language":a.language,"dewarp":a.dewarp,"adaptive":a.adaptive,"per_case_dpi":True,"content":a.content},
        "hardware":{"os":platform.platform(),"machine":platform.machine(),"logical_cpus":os.cpu_count()},
        "documents":{}}
     for case in m["cases"]:
         source=(a.manifest.parent/case["pdf"]) if case.get("input_kind")=="image-pdf" else (a.manifest.parent/case["image"])
         with tempfile.TemporaryDirectory(prefix="epdf-bench-") as tmp:
             dest=Path(tmp)/"out.json";dpi=case.get("dpi",150)
-            cmd=[*a.command,str(source),"--mode","OCR","--dpi",str(dpi),"--ocr-engine",a.engine,"--ocr-language",a.language,"--out",str(dest)]
+            declared = case.get("content", "printed").upper() if a.content == "manifest" else a.content
+            if declared not in ("PRINTED","HANDWRITTEN","MIXED"):
+                raise ValueError("Unsupported content declaration for "+case["id"])
+            # Tesseract is the deliberately printed-only baseline on handwriting;
+            # use --content PRINTED explicitly to request that comparison.
+            cmd=[*a.command,str(source),"--mode","OCR","--dpi",str(dpi),"--ocr-engine",a.engine,"--ocr-content",declared,"--ocr-language",a.language,"--out",str(dest)]
             if a.dewarp:cmd.append("--ocr-dewarp")
             if a.adaptive:cmd.append("--ocr-adaptive")
             started=time.monotonic()
@@ -72,7 +79,7 @@ def main():
                 if isinstance(occurrence,int) and 1<=occurrence<=len(candidates):
                     f=candidates[occurrence-1];fields[field_id]={"text":f["value"],"accepted":not f["requiresReview"]}
             result={"input_sha256":case["sha256"],"input_kind":case.get("input_kind","image"),
-                    "mode":case.get("mode","full-page"),"text":doc["text"],"fields":fields,
+                    "mode":case.get("mode","full-page"),"declared_content":declared,"text":doc["text"],"fields":fields,
                     "runtime_seconds":round(time.monotonic()-started,6),"document_type":doc["documentType"]}
             if case.get("pdf_sha256"):result["pdf_sha256"]=case["pdf_sha256"]
             layout=extract_layout(doc,case)

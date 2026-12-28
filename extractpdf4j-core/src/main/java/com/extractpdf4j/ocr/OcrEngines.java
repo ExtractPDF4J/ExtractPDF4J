@@ -11,6 +11,7 @@ public final class OcrEngines {
         Map<String, OcrEngine> engines = new LinkedHashMap<>();
         engines.put("tesseract", new TesseractOcrEngine());
         engines.put("paddleocr", new PaddleOcrEngine());
+        engines.put("trocr", new TrocrOcrEngine());
         for (OcrEngine engine : ServiceLoader.load(OcrEngine.class)) {
             if (engines.putIfAbsent(engine.id(), engine) != null)
                 throw new IllegalArgumentException("Duplicate OCR engine: " + engine.id());
@@ -22,7 +23,8 @@ public final class OcrEngines {
         String configured=System.getProperty("extractpdf4j.ocr.engine");
         if(configured!=null&&!configured.isBlank())return configured();
         var engines=discover();
-        String id=content==OcrEngine.Content.PRINTED?"tesseract":"paddleocr";
+        String id=content==OcrEngine.Content.PRINTED?"tesseract":
+                content==OcrEngine.Content.HANDWRITTEN&&TrocrOcrEngine.provisioned()?"trocr":"paddleocr";
         return engines.get(id);
     }
     public static OcrEngine configured() {

@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default}#source{min-height:340px;padding:18px
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let result=null,imageUrl=null,imagePage=null,selected=null;
+let result=null,sourceSha256=null,imageUrl=null,imagePage=null,selected=null;
 const decisions=new Map();
 const text=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=String(value??"");if(cls)el.className=cls;return el};
 const pageData=()=>result?.pages?.[Number($("page").value)];
@@ -52,11 +52,15 @@ $("json").addEventListener("change",async()=>{
   const file=$("json").files[0];if(!file)return;
   try{
     if(file.size>30_000_000)throw Error("Result exceeds local review size limit.");
-    const parsed=JSON.parse(await file.text());
+    const bytes=await file.arrayBuffer();
+    if(!globalThis.crypto?.subtle)throw Error("A secure local browser context is required for hash-bound review exports.");
+    const hash=await crypto.subtle.digest("SHA-256",bytes);
+    const sourceHash=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+    const parsed=JSON.parse(new TextDecoder().decode(bytes));
     if(parsed.schemaVersion!==1||parsed.mode!=="OCR"||!Array.isArray(parsed.pages)||!parsed.pages.length||parsed.pages.length>200||
       parsed.pages.some(p=>!Number.isInteger(p.page)||!Array.isArray(p.fields)||p.fields.length>20000||p.fields.some(f=>typeof f.key!=="string"||typeof f.value!=="string"||!Array.isArray(f.sourceBox)||f.sourceBox.length!==4||!f.sourceBox.every(Number.isFinite))))
       throw Error("Unsupported or malformed unified OCR result.");
-    resetImage();result=parsed;decisions.clear();$("page").replaceChildren();
+    resetImage();result=parsed;sourceSha256=sourceHash;decisions.clear();$("page").replaceChildren();
     parsed.pages.forEach((p,i)=>{const option=text("option","Page "+p.page);option.value=String(i);$("page").append(option)});
     $("page").disabled=false;$("image").disabled=false;$("export").disabled=false;render();
   }catch(e){showError(e.message)}
@@ -102,7 +106,7 @@ function render(){
 $("sourceImage").addEventListener("load",()=>{if(selected!==null)highlight(pageData().fields[selected])});
 $("export").addEventListener("click",()=>{
   if(!result)return;
-  const data={reviewSchemaVersion:1,sourceMode:"OCR",documentType:result.documentType,decisions:[...decisions.values()]};
+  const data={reviewSchemaVersion:2,sourceSha256,sourceMode:"OCR",documentType:result.documentType,decisions:[...decisions.values()]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download="ocr-review-decisions.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });

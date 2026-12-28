@@ -27,6 +27,8 @@ public final class IntelligentOcrParser extends BaseParser {
     private boolean autoBoundary=false,autoOrientation=false,mrzRetry=false,pageRecovery=true;
     private OcrEngine neuralRecovery;
     private boolean neuralRegionRecovery;
+    private OcrRegionRouter regionRouter;
+    private OcrMultimodalTagger multimodalTagger;
     private OcrTrainedDocumentClassifier documentClassifier;
     private OcrTrainedFieldTagger fieldTagger;
     private long maxDocumentPixels=1_000_000_000L;
@@ -66,6 +68,8 @@ public final class IntelligentOcrParser extends BaseParser {
     }
     public IntelligentOcrParser pageRecovery(boolean enabled){pageRecovery=enabled;return this;}
     public IntelligentOcrParser neuralRecovery(OcrEngine provider){if(!provider.supportedContent().contains(OcrEngine.Content.MIXED))throw new IllegalArgumentException("Neural recovery provider must support mixed content");neuralRecovery=provider;return this;}
+    public IntelligentOcrParser regionRouting(OcrRegionRouter value){regionRouter=Objects.requireNonNull(value);return this;}
+    public IntelligentOcrParser multimodalTagger(OcrMultimodalTagger value){multimodalTagger=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser neuralRegionRecovery(boolean enabled){neuralRegionRecovery=enabled;return this;}
     public IntelligentOcrParser dedicatedMrzRetry(boolean enabled){mrzRetry=enabled;return this;}
     public IntelligentOcrParser adaptivePreparation(boolean boundary,boolean orientation){autoBoundary=boundary;autoOrientation=orientation;return this;}
@@ -81,6 +85,7 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser curvedPageDewarp(boolean enabled){imageOptions=new OcrImageOptions(imageOptions.quarterTurnsClockwise(),imageOptions.normalizeIllumination(),imageOptions.documentCorners(),enabled);return this;}
     public IntelligentOcrParser imagePreparation(OcrImageOptions value) {imageOptions=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser layoutEngine(OcrLayoutEngine value) {layoutEngine=Objects.requireNonNull(value);return this;}
+    public IntelligentOcrParser hierarchicalLayout(){layoutEngine=new OcrHierarchicalLayoutEngine(layoutEngine);return this;}
     public IntelligentOcrParser tableValidators(List<OcrTableValidator> value) {validators=List.copyOf(value);return this;}
     public IntelligentOcrParser fieldAliases(Map<String,String> value) {analyzer=new OcrDocumentAnalyzer(value);return this;}
     public IntelligentOcrParser fieldTagger(OcrTrainedFieldTagger value){fieldTagger=Objects.requireNonNull(value);return this;}
@@ -174,7 +179,8 @@ public final class IntelligentOcrParser extends BaseParser {
             var notes=new ArrayList<>(preparationNotes);notes.addAll(recovered.notes());
             page=recovered.page().withRecovery(recovered.attempts()).withPreparation(notes);
         }
-        if(neuralRegionRecovery&&neuralRecovery!=null)page=OcrRegionRecovery.recover(image,dpi,page,neuralRecovery,selectedLanguage,analyzer,()->checkDeadline(started));
+        if(regionRouter!=null)page=regionRouter.recover(image,dpi,page,options.content(),selectedLanguage,analyzer,()->checkDeadline(started));
+        else if(neuralRegionRecovery&&neuralRecovery!=null)page=OcrRegionRecovery.recover(image,dpi,page,neuralRecovery,selectedLanguage,analyzer,()->checkDeadline(started));
         if(visualArtifacts)page=page.withArtifacts(OcrVisualArtifacts.detect(image,dpi,page.evidence()));
         if(mrzRetry) {
             checkDeadline(started);
@@ -189,6 +195,7 @@ public final class IntelligentOcrParser extends BaseParser {
         }
         if(documentClassifier!=null)page=documentClassifier.suggest(page);
         if(fieldTagger!=null)page=fieldTagger.suggest(page);
+        if(multimodalTagger!=null){checkDeadline(started);page=multimodalTagger.suggest(image,dpi,page);}
         checkDeadline(started);return page;
     }
     private void checkDeadline(long started)throws IOException {

@@ -110,11 +110,15 @@ jobs:
             python3 benchmarks/ocr/benchmark.py benchmarks/ocr/layout-manifest.json --engine extractpdf4j=ocr-quality/layout-$variant.json --allow-unverified --output ocr-quality/layout-$variant-report.json
           done
           python3 benchmarks/ocr/smoke_document_domains.py -- java -jar "$cli" | tee ocr-quality/domains.jsonl
+          python3 benchmarks/ocr/generate_anz_complex_cases.py --output "$RUNNER_TEMP/anz-complex"
+          python3 benchmarks/ocr/run_unified.py "$RUNNER_TEMP/anz-complex/manifest.json" --version "$GITHUB_SHA" --allow-unverified --adaptive --output ocr-quality/anz-complex.json --command java -jar "$cli"
+          python3 benchmarks/ocr/benchmark.py "$RUNNER_TEMP/anz-complex/manifest.json" --allow-unverified --engine extractpdf4j=ocr-quality/anz-complex.json --output ocr-quality/anz-complex-report.json
           python3 - <<'PY'
           import json
           from pathlib import Path
           for name in ("layout-baseline.json", "layout-adaptive.json"):
               assert len(json.loads((Path("ocr-quality") / name).read_text())["documents"]) == 3, name
+          assert len(json.loads(Path("ocr-quality/anz-complex.json").read_text())["documents"]) == 6
           base=json.loads(Path("ocr-quality/layout-baseline-report.json").read_text())["engines"]["extractpdf4j"]["layout"]
           adaptive=json.loads(Path("ocr-quality/layout-adaptive-report.json").read_text())["engines"]["extractpdf4j"]["layout"]
           # The held-out-real-world gate is separate. This is a fixed synthetic
