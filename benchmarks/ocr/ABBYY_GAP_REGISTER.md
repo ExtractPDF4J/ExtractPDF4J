@@ -91,3 +91,23 @@ This closes integration and deployment-health checks only. Independent accuracy,
 actual ABBYY exports, provisioned production neural inference, target-host
 endurance and independent security review remain open. Maven Central publication
 of 2.4.0 is pending. See the [live demo guide](../../docs/live-demo.md).
+
+## Distorted, fictional GP receipt follow-up (29 December 2026)
+
+The reported shadowed phone-scan failure is addressed by robust edge-supported
+quadrilateral refinement, upright semantic geometry with original-page token
+provenance, explicit label/value row pairing, and bounded description/amount
+table reconstruction. The library's photographic correction remains opt-in
+(`IntelligentOcrParser.adaptivePreparation(true, false)`); the separate
+bounded web API enables it for OCR uploads. Weak or inconsistent edges are
+rejected rather than forcing a crop. Source boxes/polygons remain in the
+original page coordinate frame; inferred form associations and borderless
+receipt records remain eligible for review.
+
+The exact fictional receipt is a test-only regression fixture in the web API
+repository: seven labels and values, two correctly paired line items, receipt
+classification and observed NZD 57.50 paid / NZD 0.00 balance. This is a
+specific synthetic acceptance case, not representative evidence of general
+photographic, medical, multilingual or ABBYY-level accuracy. Broader real
+photos, obscured edges, multiple documents in a photograph and independent
+head-to-head evaluation remain open.

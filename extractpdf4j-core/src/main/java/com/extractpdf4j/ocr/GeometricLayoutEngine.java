@@ -217,13 +217,18 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         double height=medianHeight(words);List<Grid> tables=new ArrayList<>();
         for(int start=0;start<rows.size();start++) {
             var seed=runs(rows.get(start),words,height);if(seed.size()<2||seed.size()>12)continue;
+            boolean itemAmounts=explicitItemAmountHeader(seed,words);
+            // A receipt's item table may have generous line spacing. Only use
+            // the relaxed spacing/numeric rule after observing both headers.
             List<List<Run>> bands=new ArrayList<>();bands.add(seed);int last=start;
             for(int next=start+1;next<rows.size();next++) {
                 var candidate=runs(rows.get(next),words,height);
                 double gap=bounds(rows.get(next),words).y()-bounds(rows.get(next-1),words).y();
-                if(gap>height*3.5||candidate.size()!=seed.size())break;
-                long aligned=IntStream.range(0,seed.size()).filter(i->Math.min(Math.abs(seed.get(i).box.x()-candidate.get(i).box.x()),
-                    Math.abs(seed.get(i).box.x()+seed.get(i).box.width()-candidate.get(i).box.x()-candidate.get(i).box.width()))<height*1.2).count();
+                if(gap>height*(itemAmounts?5.5:3.5)||candidate.size()!=seed.size())break;
+                if(itemAmounts&&!itemAmountRow(candidate,words))break;
+                var reference=itemAmounts?bands.get(bands.size()-1):seed;
+                long aligned=IntStream.range(0,seed.size()).filter(i->Math.min(Math.abs(reference.get(i).box.x()-candidate.get(i).box.x()),
+                    Math.abs(reference.get(i).box.x()+reference.get(i).box.width()-candidate.get(i).box.x()-candidate.get(i).box.width()))<height*1.2).count();
                 if(aligned<2)break;bands.add(candidate);last=next;
             }
             if(bands.size()<3)continue;
@@ -246,6 +251,20 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
             tables.add(new Grid(Kind.BORDERLESS_TABLE,outer,bands.size(),seed.size(),cells,List.of("Borderless table inferred from repeated alignment; verify cells and headers")));
             used.addAll(all);start=last;
         }return tables;
+    }
+    private static boolean explicitItemAmountHeader(List<Run> row,List<Word> words){
+        return row.size()==2&&Set.of("description","item","service","procedure").contains(
+                OcrSemanticRecords.normalize(text(row.get(0).ids,words)))
+                &&Set.of("amount","charge","line total","price").contains(
+                OcrSemanticRecords.normalize(text(row.get(1).ids,words)));
+    }
+    private static boolean itemAmountRow(List<Run> row,List<Word> words){
+        String description=text(row.get(0).ids,words).strip();
+        String normalized=OcrSemanticRecords.normalize(description);
+        // A footer or payment summary must never become another service line.
+        if(description.endsWith(":")||normalized.matches("(?i)(?:grand total|sub ?total|total(?: paid| due| amount| charge)?|amount (?:paid|due)|balance(?: due)?|tax|gst|vat|discount|shipping|payment(?: method)?)(?: .*)?"))return false;
+        String amount=text(row.get(1).ids,words).strip();
+        return !normalized.isBlank()&&amount.matches("(?i)(?:[A-Z]{3}\\s*)?[$£€₹]?\\s*-?[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{2})?");
     }
     private static List<Run> runs(List<Integer> ids,List<Word> words,double height) {
         List<Run> runs=new ArrayList<>();List<Integer> run=new ArrayList<>();double right=-Double.MAX_VALUE;

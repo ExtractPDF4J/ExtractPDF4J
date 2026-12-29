@@ -96,6 +96,7 @@ public final class OcrDocumentAnalyzer {
         add(map,"specimen_identifier","specimen id","accession number","sample id");
         add(map,"collection_time","collection time","specimen collection time");
         add(map,"payment_currency","currency","payment currency","billing currency");
+        add(map,"payment_method","payment method","method of payment","payment type");
         add(map,"tax_period","tax period","tax year","financial year");
         add(map,"termination_clause","termination clause");add(map,"confidentiality_clause","confidentiality clause");
         add(map,"liability_clause","limitation of liability","liability clause");
@@ -125,7 +126,11 @@ public final class OcrDocumentAnalyzer {
 
     public Page analyze(OcrEvidence original) {
         List<OcrEvidence.Field> source=original.fields();
-        List<Word> words=source.stream().map(f->new Word(f.rawText(),f.confidence(),f.sourceBox(),0,0,0,0,f.confidenceScope(),f.granularity())).toList();
+        List<Word> words=IntStream.range(0,source.size()).mapToObj(i->{
+            var f=source.get(i);
+            Box box=original.analysisBoxes().isEmpty()?f.sourceBox():original.analysisBoxes().get(i);
+            return new Word(f.rawText(),f.confidence(),box,0,0,0,0,f.confidenceScope(),f.granularity());
+        }).toList();
         double height=medianHeight(words);
         boolean handwriting=original.engine().equals("trocr")&&words.stream().allMatch(w->w.granularity()==Granularity.LINE);
         // Provider lines are already ordered in upright orientation, while their
@@ -149,7 +154,7 @@ public final class OcrDocumentAnalyzer {
         List<String> warnings=new ArrayList<>(original.warnings());
         if(!rejected.isEmpty())warnings.add("Form-like borderless grid retained as text, not a table");
         var evidence=new OcrEvidence(original.page(),original.dpi(),original.engine(),source,
-                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->tables.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()));
+                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->tables.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()),original.analysisBoxes());
         List<Field> fields=new ArrayList<>();
         Set<Integer> consumed=new HashSet<>();
         Set<Integer> tableTokens=tables.stream().flatMap(t->t.cells().stream()).flatMap(c->c.tokenIndices().stream()).collect(Collectors.toSet());
@@ -165,18 +170,29 @@ public final class OcrDocumentAnalyzer {
             // Handwriting has no independent word geometry and may be rotated.
             // Inline observed values remain review-required; cross-line guesses are not emitted.
             if(handwriting)continue;
-            // A neighbouring value can be on the right or immediately below. Preserve uncertainty.
-            List<Line> candidates=new ArrayList<>();
-            for(int j=i+1;j<lines.size();j++) {
+            // Prefer an unambiguous same-row value before looking below.
+            // A value can start slightly higher than its label after recognition.
+            List<Line> sameRow=new ArrayList<>(),below=new ArrayList<>();
+            int first=i;
+            while(first>0&&line.box().y()-lines.get(first-1).box().y()<=height*2)first--;
+            for(int j=first;j<lines.size();j++) {
+                if(j==i)continue;
                 Line candidate=lines.get(j);Box a=line.box(),b=candidate.box();
                 if(b.y()-a.y()>height*3)break;
                 if(candidate.ids().stream().anyMatch(consumed::contains)||candidate.ids().stream().anyMatch(tableTokens::contains)||label(candidate.text())!=null)continue;
-                boolean right=b.x()>=a.x()+a.width() && Math.abs(b.y()-a.y())<=height*.6 && b.x()-a.x()-a.width()<=height*15;
-                boolean below=b.y()>=a.y()+a.height()*.65 && b.y()-a.y()-a.height()<=height*1.6
-                        && Math.abs(b.x()-a.x())<=height*1.5;
-                boolean left=OcrTextOrder.rtl(line.text())&&b.x()+b.width()<=a.x()&&a.x()-b.x()-b.width()<=height*15&&Math.abs(b.y()-a.y())<=height*.6;
-                if((right&&!OcrTextOrder.rtl(line.text()))||left||below)candidates.add(candidate);
+                double centerDifference=Math.abs((a.y()+a.height()/2)-(b.y()+b.height()/2));
+                double verticalOverlap=Math.min(a.y()+a.height(),b.y()+b.height())-Math.max(a.y(),b.y());
+                boolean aligned=centerDifference<=height*.65&&verticalOverlap>=Math.min(a.height(),b.height())*.35;
+                // Explicit delimiters permit wider form fields such as payment totals;
+                // an unlabelled phrase retains the previous tighter distance limit.
+                double gapLimit=height*(line.text().endsWith(":")?30:15);
+                boolean right=b.x()>=a.x()+a.width()&&b.x()-a.x()-a.width()<=gapLimit;
+                boolean left=b.x()+b.width()<=a.x()&&a.x()-b.x()-b.width()<=gapLimit;
+                if(aligned&&(OcrTextOrder.rtl(line.text())?left:right))sameRow.add(candidate);
+                else if(b.y()>=a.y()+a.height()*.65&&b.y()-a.y()-a.height()<=height*1.6
+                        &&Math.abs(b.x()-a.x())<=height*1.5)below.add(candidate);
             }
+            List<Line> candidates=sameRow.isEmpty()?below:sameRow;
             if(candidates.size()==1) {
                 Line candidate=candidates.get(0);
                 var ids=new ArrayList<>(line.ids());ids.addAll(candidate.ids());

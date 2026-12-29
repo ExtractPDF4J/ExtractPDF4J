@@ -116,7 +116,13 @@ public final class OcrPipeline {
         List<Box> regions=!layout.tables().isEmpty()?layout.tables().stream().map(OcrLayout.Grid::box).toList()
                 :legacyTableFallback&&options.tableRegions()?TableRegionDetector.detect(result.words()):List.of();
         if (legacyTableFallback && options.tableRegions() && regions.isEmpty()) warnings.add("No supported table region detected; full-page reconstruction retained");
+        boolean transformed=!imageOptions.documentCorners().isEmpty()||imageOptions.quarterTurnsClockwise()!=0
+                ||prepared.angle()!=0||prepared.dewarped();
+        double pointScale=72/dpi;
+        List<Box> analysisBoxes=transformed?result.words().stream().map(w->{
+            Box b=w.box();return new Box(b.x()*pointScale,b.y()*pointScale,b.width()*pointScale,b.height()*pointScale);
+        }).toList():List.of();
         return new Output(result.words(),regions,new OcrEvidence(page,dpi,result.engine(),fields,
-                regions.stream().map(prepared::sourceBox).toList(),warnings,layout.mapGeometry(prepared::sourceBox,prepared::sourcePolygon)),layout);
+                regions.stream().map(prepared::sourceBox).toList(),warnings,layout.mapGeometry(prepared::sourceBox,prepared::sourcePolygon),analysisBoxes),layout);
     }
 }

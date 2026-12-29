@@ -31,6 +31,35 @@ class LayoutAndPhotoTest {
         var layout=new GeometricLayoutEngine().analyze(white(340,180),tableWords());
         assertEquals(1,layout.tables().size());assertEquals(OcrLayout.Kind.BORDERLESS_TABLE,layout.tables().get(0).kind());assertFalse(layout.warnings().isEmpty());
     }
+    @Test void generouslySpacedReceiptRowsKeepChargesAndExcludePaymentSummary(){
+        List<Word> words=List.of(w("Description",25,20,90),w("Amount",270,20,55),
+                w("GP consultation",25,70,110),w("50.00",292,70,37),
+                w("Administration",25,120,105),w("7.50",292,120,29),
+                w("Total paid:",25,170,80),w("57.50",292,170,37));
+        var layout=new GeometricLayoutEngine().analyze(white(350,220),words);
+        assertEquals(1,layout.tables().size());
+        assertEquals(List.of(List.of("Description","Amount"),List.of("GP consultation","50.00"),
+                List.of("Administration","7.50")),layout.tables().get(0).asTable().asList());
+        assertTrue(layout.blocks().stream().anyMatch(b->b.kind()==OcrLayout.Kind.TEXT&&b.text().contains("Total paid:")));
+    }
+    @Test void semanticAnalysisUsesUprightGeometryButExportsSourceCoordinates(){
+        var source=List.of(
+                new OcrEvidence.Field("Patient:",new Box(10,30,60,14),95,OcrEvidence.Status.SINGLE_PASS,List.of(),"fixture"),
+                new OcrEvidence.Field("SAMPLE PERSON",new Box(190,55,110,14),95,OcrEvidence.Status.SINGLE_PASS,List.of(),"fixture"),
+                new OcrEvidence.Field("Total paid:",new Box(10,70,80,14),95,OcrEvidence.Status.SINGLE_PASS,List.of(),"fixture"),
+                new OcrEvidence.Field("NZD 57.50",new Box(190,95,90,14),95,OcrEvidence.Status.SINGLE_PASS,List.of(),"fixture"));
+        var upright=List.of(new Box(10,30,60,14),new Box(190,29,110,14),new Box(10,70,80,14),new Box(190,69,90,14));
+        var evidence=new OcrEvidence(1,72,"fixture",source,List.of(),List.of(),OcrLayout.empty(),upright);
+        var page=new OcrDocumentAnalyzer().analyze(evidence);
+        var patient=page.fields().stream().filter(f->f.key().equals("patient_name")).findFirst().orElseThrow();
+        assertEquals("SAMPLE PERSON",patient.value());
+        assertEquals(new Box(10,30,290,39),patient.sourceBox());
+        assertEquals(List.of(0,1),patient.tokenIndices());
+        assertTrue(patient.requiresReview()); // spatial association remains review-required
+        assertEquals("NZD 57.50",page.fields().stream().filter(f->f.key().equals("amount_paid")).findFirst().orElseThrow().value());
+        assertEquals(upright,page.evidence().analysisBoxes());
+        assertThrows(IllegalArgumentException.class,()->new OcrEvidence(1,72,"fixture",source,List.of(),List.of(),OcrLayout.empty(),upright.subList(0,2)));
+    }
     @Test void twoColumnsReadDownTheLeftBeforeTheRightEvenWhenRightStartsHigher(){
         List<Word> words=List.of(w("right-one",210,20,75),w("left-one",20,30,70),w("left-two",20,47,70),w("right-two",210,37,75));
         var layout=new GeometricLayoutEngine().analyze(white(340,180),words);assertTrue(layout.tables().isEmpty());assertEquals(2,layout.blocks().size());
