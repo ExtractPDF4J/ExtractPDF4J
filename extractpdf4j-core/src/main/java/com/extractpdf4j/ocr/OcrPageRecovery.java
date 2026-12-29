@@ -28,12 +28,47 @@ public final class OcrPageRecovery {
         double[] heights=tokens.stream().mapToDouble(f->f.sourceBox().height()*page.evidence().dpi()/72.0).filter(v->v>0).sorted().toArray();
         return heights.length>=3&&heights[heights.length/2]<14;
     }
+    private static boolean missingPayment(Page page) {
+        return Set.of(Type.RECEIPT,Type.MEDICAL_RECEIPT).contains(page.classification().type())
+                && page.fields().stream().noneMatch(f->f.key().equals("amount_paid"))
+                && page.validations().stream().anyMatch(v->v.code().equals("RECEIPT_ITEMS_VS_PAID"))
+                && page.records().size()>=2;
+    }
+
+    // A single alternate segmentation may supply a missing label only if
+    // both passes agree on the items and all existing semantic values.
+    static boolean agreesOnReceipt(Page base,Page next) {
+        if(!missingPayment(base)||base.classification().type()!=next.classification().type()
+                ||next.validations().stream().noneMatch(v->v.code().equals("RECEIPT_ITEMS_VS_PAID")
+                    && v.status()==ValidationStatus.PASSED))return false;
+        var fields=unique(next.fields());
+        if(fields==null||unique(base.fields())==null||!fields.containsKey("amount_paid"))return false;
+        for(var old:base.fields()) {
+            var replacement=fields.get(old.key());
+            if(replacement==null || !replacement.value().equals(old.value())
+                    || !overlapping(old.sourceBox(),replacement.sourceBox()))return false;
+        }
+        var a=base.records();
+        var b=next.records();
+        if(a.size()!=b.size())return false;
+        for(int i=0;i<a.size();i++) {
+            if(a.get(i).kind()!=OcrSemanticRecords.Kind.RECEIPT_LINE||b.get(i).kind()!=a.get(i).kind())return false;
+            for(var entry:a.get(i).values().entrySet()) {
+                var v=b.get(i).values().get(entry.getKey());
+                if(v==null||!v.text().equalsIgnoreCase(entry.getValue().text())||
+                        !overlapping(v.sourceBox(),entry.getValue().sourceBox()))return false;
+            }
+        }
+        return true;
+    }
+
     public static Outcome recover(BufferedImage image,double dpi,Page baseline,OcrEngine primary,OcrEngine optionalNeural,
             OcrOptions options,OcrImageOptions geometry,OcrLayoutEngine layout,List<OcrTableValidator> validators,OcrDocumentAnalyzer analyzer,
             String language,int psm,Checkpoint checkpoint)throws IOException {
         if(primary.id().equals("trocr")&&!baseline.evidence().fields().isEmpty())
             return new Outcome(baseline,List.of(),List.of("TrOCR handwriting lines intentionally have unknown confidence; automatic full-page repetition would not verify values"));
-        if(!needsRecovery(baseline))return new Outcome(baseline,List.of(),List.of());
+        boolean retryPayment=psm!=6 && primary instanceof TesseractOcrEngine && missingPayment(baseline);
+        if(!retryPayment&&!needsRecovery(baseline))return new Outcome(baseline,List.of(),List.of());
         List<Attempt> attempts=new ArrayList<>();
         List<String> notes=new ArrayList<>();
         List<Page> candidates=new ArrayList<>();
@@ -42,7 +77,23 @@ public final class OcrPageRecovery {
         // At most two additional page OCR passes. Avoid repeated full-page passes on large scans.
         long pixels=(long)image.getWidth()*image.getHeight();
         if(pixels>Math.min(options.maxPixels(),12_000_000L))return new Outcome(baseline,List.of(),List.of("Page recovery skipped above 12M source pixels; select lower DPI"));
-        for(int i=0;i<2;i++){
+        if(retryPayment) {
+            checkpoint.run();
+            try {
+                var bounded=new OcrOptions(options.deskew(),options.binarize(),options.tableRegions(),
+                        options.minimumConfidence(),0,options.retryPsm(),options.maxPixels(),options.content());
+                var evidence=new OcrPipeline(primary,List.of(),bounded,layout,geometry,validators,false)
+                        .recognize(image,baseline.number(),dpi,language,6).evidence();
+                var candidate=analyzer.analyze(evidence);
+                boolean choose=agreesOnReceipt(baseline,candidate);
+                attempts.add(new Attempt("PAYMENT_PSM_6",choose,candidate.evidence(),candidate.fields(),candidate.classification()));
+                if(choose)selected=candidate;
+            }catch(IOException e){
+                if(Thread.currentThread().isInterrupted())throw e;
+                notes.add("Payment retry unavailable, original retained");
+            }
+        }
+        for(int i=0;!retryPayment && i<2;i++){
             checkpoint.run();
             OcrEngine provider=i==1&&optionalNeural!=null?optionalNeural:primary;
             Content content=provider==primary?options.content():Content.MIXED;
@@ -76,7 +127,7 @@ public final class OcrPageRecovery {
         }
         if(selected!=baseline){
             attempts.add(0,new Attempt(empty?"ORIGINAL_EMPTY":"ORIGINAL_PRIMARY",false,baseline.evidence(),baseline.fields(),baseline.classification()));
-            notes.add(empty?"Blank primary result recovered from alternate image/segmentation; verify recovered values":"Two alternative recognitions agree on additional or corrected low-confidence fields; review original and recovered page");
+            notes.add(retryPayment?"Alternate segmentation recovered a payment matching observed items. Verify against original.":empty?"Blank primary result recovered from alternate image/segmentation; verify recovered values":"Two alternative recognitions agree on additional or corrected low-confidence fields; review original and recovered page");
             // Retain conservative review status on all recovered fields and their original token observations.
             List<Field> fields=selected.fields().stream().map(f->new Field(f.key(),f.label(),f.value(),f.sourceBox(),f.tokenIndices(),f.minimumOcrConfidence(),true,f.association())).toList();
             selected=new Page(selected.number(),selected.classification(),selected.text(),fields,selected.validations(),selected.evidence());
