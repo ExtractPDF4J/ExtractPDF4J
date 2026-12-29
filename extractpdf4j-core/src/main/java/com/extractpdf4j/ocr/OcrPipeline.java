@@ -67,7 +67,7 @@ public final class OcrPipeline {
         }
         layout=new OcrLayout(layout.blocks(),validated,layout.warnings(),layout.nestedTables());
         List<OcrEvidence.Field> fields=new ArrayList<>();
-        Map<Integer,Result> batched=batchRetries(result,image,validationTokens,page,dpi,language,warnings);
+        Map<Integer,Optional<Result>> batched=batchRetries(result,image,validationTokens,page,dpi,language,warnings);
         int retried=0;
         for (int tokenIndex=0;tokenIndex<result.words().size();tokenIndex++) {
             if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("OCR cancelled");
@@ -87,7 +87,9 @@ public final class OcrPipeline {
                 for (OcrEngine engine:engines) {
                     if (!engine.supportedContent().contains(options.content())) { failed=true; continue; }
                     try {
-                        Result retry=batched.get(tokenIndex);
+                        var entry=batched.get(tokenIndex);
+                        if(entry!=null && entry.isEmpty()){failed=true;continue;}
+                        Result retry=entry==null?null:entry.get();
                         if(retry==null)retry=engine.recognize(new Request(crop,page,dpi,language,options.retryPsm(),options.content()));
                         if (retry.words().stream().anyMatch(w -> w.box().x()<0 || w.box().y()<0
                                 || w.box().x()+w.box().width()>crop.getWidth()+1
@@ -134,7 +136,7 @@ public final class OcrPipeline {
 
     // Only group same-page, same-provider retries. Keep the original retry
     // count and retain per-token boundaries, including empty OCR pages.
-    private Map<Integer,Result> batchRetries(Result result,BufferedImage image,Set<Integer> flagged,
+    private Map<Integer,Optional<Result>> batchRetries(Result result,BufferedImage image,Set<Integer> flagged,
             int page,double dpi,String language,List<String> warnings) throws IOException {
         int limit=options.maxRetryRegions();
         if(!(primary instanceof TesseractOcrEngine tess)||!retries.isEmpty()||limit<2||limit>32||
@@ -156,14 +158,14 @@ public final class OcrPipeline {
         try {
             var req=new Request(crops.get(0),page,dpi,language,7,options.content());
             var pages=tess.retryBatch(req,crops);
-            Map<Integer,Result> out=new HashMap<>();
-            for(int i=0;i<pages.size();i++)out.put(indices.get(i),pages.get(i));
+            Map<Integer,Optional<Result>> out=new HashMap<>();
+            for(int i=0;i<pages.size();i++)out.put(indices.get(i),Optional.of(pages.get(i)));
             return out;
         } catch(IOException e) {
             if(Thread.currentThread().isInterrupted())throw e;
             warnings.add("Batch unavailable. Keeping primary evidence for review");
-            Map<Integer,Result> unavailable=new HashMap<>();
-            for(int i:indices)unavailable.put(i,new Result(tess.id(),List.of()));
+            Map<Integer,Optional<Result>> unavailable=new HashMap<>();
+            for(int i:indices)unavailable.put(i,Optional.empty());
             return unavailable;
         }
     }

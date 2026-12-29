@@ -41,4 +41,26 @@ class ResourceUpgradeTest {
         assertThrows(IOException.class,()->ModelAdmission.check(1L<<30,1,1024L<<20));
         assertThrows(IOException.class,()->ModelAdmission.check(0,1,0));
     }
+
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
+    void failedBatchDoesNotInventObservations(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)throws Exception{
+        var script=dir.resolve("provider");
+        var marker=dir.resolve("location");
+        var input=HEADER+FIRST+WORD.replace("5\t2","5\t1").replace("87","37")+"One\n"+
+                WORD.replace("5\t2","5\t1").replace("87","32")+"Two\n";
+        java.nio.file.Files.writeString(script,"#!/bin/sh\ncase \"$1\" in *.txt) pwd > '"+marker+"'; exit 1;; esac\ncat <<'END'\n"+input+"END\n");
+        assertTrue(script.toFile().setExecutable(true));
+        var old=System.setProperty("tesseract.bin",script.toString());
+        try{
+            var opts=new OcrOptions(false,false,false,75,2,7,10000,OcrEngine.Content.PRINTED);
+            var evidence=new OcrPipeline(new TesseractOcrEngine(),java.util.List.of(),opts)
+                    .recognize(new java.awt.image.BufferedImage(100,30,1),1,72,"eng",6).evidence();
+            assertEquals(2,evidence.fields().size());
+            for(var f:evidence.fields()){
+                assertEquals(1,f.observations().size());
+                assertEquals(OcrEvidence.Status.REVIEW_REQUIRED,f.status());
+            }
+            assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of(java.nio.file.Files.readString(marker).strip())));
+        }finally{if(old==null)System.clearProperty("tesseract.bin");else System.setProperty("tesseract.bin",old);}
+    }
 }
