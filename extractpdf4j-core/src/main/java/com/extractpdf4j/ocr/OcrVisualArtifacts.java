@@ -104,7 +104,11 @@ public final class OcrVisualArtifacts {
         BufferedImage small=new BufferedImage(sw,sh,BufferedImage.TYPE_BYTE_GRAY);
         var g=small.createGraphics();g.drawImage(image,0,0,sw,sh,null);g.dispose();
         int size=sw*sh;byte[] state=new byte[size];
-        for(int yy=0;yy<sh;yy++)for(int xx=0;xx<sw;xx++)if((small.getRGB(xx,yy)&255)<115)state[yy*sw+xx]=1;
+        var scan=new LuminanceRows(small);
+        for(int yy=0;yy<sh;yy++) {
+            int[] row=scan.read(yy);
+            for(int xx=0;xx<sw;xx++)if(row[xx]<115)state[yy*sw+xx]=1;
+        }
         small.flush();
         int[] queue=new int[size];
         double pointsPerPixel=unit/factor;

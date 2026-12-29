@@ -66,9 +66,11 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         // Estimate the paper tone locally, letting faint gray rules through
         // only if they are genuinely darker than their own background.
         int[][] gray=new int[height][width];for(int[] row:gray)Arrays.fill(row,255);
-        for(int y=0;y<source.getHeight();y++)for(int x=0;x<source.getWidth();x++) {
-            int rgb=source.getRGB(x,y);int value=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
-            gray[y/step][x/step]=Math.min(gray[y/step][x/step],value);
+        var scan=new LuminanceRows(source);
+        for(int y=0;y<source.getHeight();y++) {
+            int[] row=scan.read(y),dest=gray[y/step];
+            if(step==1)System.arraycopy(row,0,dest,0,width);
+            else for(int x=0;x<row.length;x++)dest[x/step]=Math.min(dest[x/step],row[x]);
         }
         boolean[][] ink=new boolean[height][width];
         int tile=32;
