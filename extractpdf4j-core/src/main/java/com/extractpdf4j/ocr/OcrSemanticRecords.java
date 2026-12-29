@@ -8,7 +8,7 @@ import static com.extractpdf4j.ocr.OcrDocument.*;
 /** Records inferred from observed table headers or explicit repeated medication labels, not clinical interpretation. */
 public final class OcrSemanticRecords {
     private OcrSemanticRecords() {}
-    public enum Kind { LAB_RESULT, MEDICATION, INVOICE_LINE, BANK_TRANSACTION, CLAIM_LINE }
+    public enum Kind { LAB_RESULT, MEDICATION, INVOICE_LINE, BANK_TRANSACTION, CLAIM_LINE, RECEIPT_LINE }
     public record Value(String text,OcrEngine.Box sourceBox,List<Integer> tokenIndices) {
         public Value {tokenIndices=List.copyOf(tokenIndices);}
     }
@@ -52,6 +52,8 @@ public final class OcrSemanticRecords {
             else if(keys.contains("medication")&&(keys.contains("dose")||keys.contains("frequency")||keys.contains("strength")))kind=Kind.MEDICATION;
             else if(keys.containsAll(Set.of("date","balance"))&&(keys.contains("debit")||keys.contains("credit")))kind=Kind.BANK_TRANSACTION;
             else if(keys.contains("claimed_amount")&&(keys.contains("item")||keys.contains("description")))kind=Kind.CLAIM_LINE;
+            else if(keys.contains("amount")&&(keys.contains("item")||keys.contains("description"))
+                    &&Set.of(Type.MEDICAL_RECEIPT,Type.RECEIPT).contains(page.classification().type()))kind=Kind.RECEIPT_LINE;
             else if(keys.contains("amount")&&(keys.contains("item")||keys.contains("description"))&&keys.contains("unit_price"))kind=Kind.INVOICE_LINE;
             else continue;
             for(int row=1;row<grid.rows();row++) {
@@ -66,11 +68,11 @@ public final class OcrSemanticRecords {
                     case MEDICATION -> values.containsKey("medication");
                     case BANK_TRANSACTION -> values.containsKey("date")&&values.containsKey("balance");
                     case CLAIM_LINE -> values.containsKey("claimed_amount")&&(values.containsKey("item")||values.containsKey("description"));
-                    case INVOICE_LINE -> values.containsKey("amount")&&(values.containsKey("item")||values.containsKey("description"));
+                    case INVOICE_LINE, RECEIPT_LINE -> values.containsKey("amount")&&(values.containsKey("item")||values.containsKey("description"));
                 };
                 if(!meaningful)continue;
                 List<Validation> validations=new ArrayList<>();
-                if(kind==Kind.INVOICE_LINE)lineTotal(values,validations);
+                if(kind==Kind.INVOICE_LINE||kind==Kind.RECEIPT_LINE)lineTotal(values,validations);
                 records.add(new Record(kind,t,row,values,uncertain||grid.kind()==OcrLayout.Kind.BORDERLESS_TABLE||
                         !grid.issues().isEmpty()||validations.stream().anyMatch(v->v.status()!=ValidationStatus.PASSED),validations));
             }

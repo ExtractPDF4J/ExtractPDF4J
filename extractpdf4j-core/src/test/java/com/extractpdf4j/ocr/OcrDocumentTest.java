@@ -160,8 +160,8 @@ class OcrDocumentTest {
                 content.drawImage(embedded,0,0,360,240);
             } finally {raster.flush();}
             OcrEngine geometryCheckingEngine=new OcrEngine(){
-                public String id(){return "fixture";}
-                public Result recognize(Request request) throws IOException {
+                @Override public String id(){return "fixture";}
+                @Override public Result recognize(Request request) throws IOException {
                     assertEquals(360,request.image().getWidth());
                     assertEquals(240,request.image().getHeight());
                     return fakeEngine().recognize(request);
