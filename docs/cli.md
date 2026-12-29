@@ -1,6 +1,10 @@
 # CLI
 
-ExtractPDF4J includes CLI support for table extraction and, from the [2.4.0 source candidate](release-status.md), unified document OCR. The published 2.3.2 CLI supports the existing table modes.
+ExtractPDF4J includes CLI support for running table extraction from the terminal.
+For the `java -jar` examples below, use the executable CLI from
+[GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases)
+or build it from source using the default Maven profile. The thin Maven Central
+CLI artifact from 2.4.0 requires its transitive runtime classpath.
 
 ## Default behavior
 

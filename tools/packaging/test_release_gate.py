@@ -62,6 +62,14 @@ class ReleaseGateTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Verified", result.stdout)
 
+    def test_central_specific_immutable_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.fixture(directory, tag="central-v2.4.0")
+            result = self.run_gate(directory, tag="central-v2.4.0")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("POM: 2.4.0", result.stdout)
+
     def test_root_and_module_version_mismatch(self):
         for kwargs, expected in [
             ({"root_version": "2.4.1"}, "Root POM version"),

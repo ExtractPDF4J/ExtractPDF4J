@@ -32,16 +32,29 @@ def fetch(url, timeout=60):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--cli", required=True, type=Path)
-    p.add_argument("--service", required=True, type=Path)
+    p.add_argument("--cli", type=Path)
+    p.add_argument("--service", type=Path)
+    p.add_argument("--classpath-file", type=Path, help="External Maven consumer runtime classpath")
     p.add_argument("--output", required=True, type=Path)
     a = p.parse_args()
     fixture = Path("examples/parsing-modes").resolve()
-    cli, service = a.cli.resolve(), a.service.resolve()
+    if a.classpath_file:
+        if a.cli or a.service:
+            p.error("Use either --classpath-file or both executable JAR arguments")
+        classpath = a.classpath_file.read_text(encoding="utf-8").strip()
+        if not classpath:
+            p.error("Empty Maven consumer classpath")
+        cli = ["java", "-cp", classpath, "com.extractpdf4j.cli.Main"]
+        service = ["java", "-cp", classpath, "com.microservice.extractpdf4j.Main"]
+    else:
+        if not a.cli or not a.service:
+            p.error("Supply --cli and --service, or --classpath-file")
+        cli = ["java", "-jar", str(a.cli.resolve())]
+        service = ["java", "-jar", str(a.service.resolve())]
     with tempfile.TemporaryDirectory(prefix="extractpdf4j-package-smoke-") as tmp:
         work = Path(tmp)
         lattice = work / "lattice.csv"
-        subprocess.run(["java", "-jar", str(cli), str(fixture/"ruled-invoice.pdf"),
+        subprocess.run([*cli, str(fixture/"ruled-invoice.pdf"),
                         "--mode", "LATTICE", "--pages", "1", "--out", str(lattice)],
                        check=True, timeout=90)
         outputs = sorted(work.glob("lattice*.csv"))
@@ -49,7 +62,7 @@ def main():
             raise ValueError("Packaged LATTICE output did not match the golden CSV")
         scan = fixture/"scanned-statement.pdf"
         cli_json = work/"ocr.json"
-        subprocess.run(["java", "-jar", str(cli), str(scan), "--mode", "OCR",
+        subprocess.run([*cli, str(scan), "--mode", "OCR",
                         "--dpi", "150", "--ocr-engine", "tesseract", "--out", str(cli_json)],
                        check=True, timeout=120)
         cli_text = ocr_text(json.loads(cli_json.read_text(encoding="utf-8")))
@@ -61,7 +74,7 @@ def main():
         env = dict(os.environ, EXTRACTPDF4J_SERVICE_API_KEY=key, OMP_THREAD_LIMIT="1")
         logpath=work/"boot.log"
         with logpath.open("wb") as log:
-            proc = subprocess.Popen(["java","-jar",str(service),"--server.address=127.0.0.1",f"--server.port={port}"],
+            proc = subprocess.Popen([*service,"--server.address=127.0.0.1",f"--server.port={port}"],
                                      stdout=log,stderr=subprocess.STDOUT,env=env)
             try:
                 deadline=time.monotonic()+60

@@ -234,11 +234,26 @@ and add additional modules only if needed.
 
 See **[OCR tuning](advanced-usage/ocr-tuning.md)** for recommended OCR configuration and performance settings.
 
+## Library versus executable distributions
+
+Starting with Maven release 2.4.0, Central contains thin core, CLI and service
+JARs, sources, Javadoc and POMs (including the BOM and parent). All existing
+Maven coordinates and transitive dependency declarations are retained.
+Maven or Gradle resolves native and Java libraries separately; the thin
+JAR is not a self-contained application and does not necessarily reduce total
+dependency download size. External OCR model and language-data setup remains
+unchanged.
+
+For standalone `java -jar` usage, download the ready-to-run CLI or service
+JAR from [GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases).
+Use the unclassified executable for portable desktop deployment or the
+matching platform classifier for a smaller download. Default source builds
+still produce portable executables.
+
 ## Smaller platform-specific builds
 
-The 2.4.0 source candidate preserves portable Maven coordinates. The ordinary core JAR resolves native libraries separately; target-specific distribution builds are opt-in. The upcoming Maven publication is planned separately from these local builds. For a deployment that
-only runs on one operating system and CPU, you can resolve just the
-appropriate JavaCPP native classifier.
+For a deployment that only runs on one operating system and CPU, you can
+resolve just the appropriate JavaCPP native classifier.
 
 From a source checkout, with Java 17+ and Maven:
 
@@ -269,8 +284,8 @@ The profile is for local packaging and CI distribution artifacts, not
 Maven Central publication. It attaches the native target as a classifier
 and disables Maven install/deploy. The release profile rejects native
 filtering to prevent accidentally publishing an incompatible core/CLI/service
-under existing portable coordinates. The portable CLI and service remain
-available for Java consumers who require multiple desktop platforms.
+under the shared Central coordinates. Portable CLI and service executables
+are distributed via GitHub, not attached to Maven Central.
 
 Applications that depend directly on the published core in Maven may
 choose a native target at **build time**, for example:
@@ -291,5 +306,5 @@ runs a packaged CLI and loopback-service smoke. CI artifacts are named
 `native-dist-<OS>-<ARCH>`. They are development artifacts until an
 official release is published. Publishing a v-prefixed GitHub release starts
 this matrix again; if every target passes, the workflow attaches the verified
-classified CLI and service JARs and a SHA-256 manifest to that existing release.
+classified CLI and service JARs, portable CLI and service JARs, and SHA-256 manifests to that existing release.
 It does not publish or modify Maven Central coordinates.

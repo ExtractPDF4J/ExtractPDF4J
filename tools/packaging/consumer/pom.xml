@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>io.github.extractpdf4j.test</groupId>
+    <artifactId>central-consumer-smoke</artifactId>
+    <version>1.0.0</version>
+    <!-- Intentionally no reactor parent. Consume the installed BOM and libraries exactly like an external app. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.github.extractpdf4j</groupId>
+                <artifactId>extractpdf4j-bom</artifactId>
+                <version>${extractpdf4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>io.github.extractpdf4j</groupId>
+            <artifactId>extractpdf4j-cli</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.extractpdf4j</groupId>
+            <artifactId>extractpdf4j-service</artifactId>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>
