@@ -1,6 +1,6 @@
 # API Overview
 
-ExtractPDF4J provides a Java-first API for extracting tabular data from PDFs using multiple parser strategies.
+ExtractPDF4J provides a Java-first API for table extraction and, in the [2.4.0 source candidate](../release-status.md), unified document OCR from PDFs and images.
 
 The API is designed to give you:
 
@@ -28,8 +28,9 @@ Examples:
 - `LatticeParser`
 - `OcrStreamParser`
 - `HybridParser`
+- `IntelligentOcrParser` (2.4.0 candidate: full document API)
 
-Each parser focuses on a different extraction strategy, but all aim to return the same kind of result.
+Each parser focuses on a different extraction strategy. The common `parse()` returns tables; `IntelligentOcrParser.parseDocument()` returns a richer document result.
 
 ### Table
 A `Table` represents extracted tabular data.
@@ -86,9 +87,31 @@ This consistency is important because it means:
 - downstream code can remain stable
 - parser choice does not force a different result model
 
+## Document OCR contract (2.4.0 candidate)
+
+```java
+import com.extractpdf4j.parsers.IntelligentOcrParser;
+import com.extractpdf4j.ocr.OcrDocument;
+import com.extractpdf4j.ocr.OcrDocumentJson;
+
+OcrDocument document = new IntelligentOcrParser("receipt.pdf")
+        .dpi(300f).language("eng").parseDocument();
+String json = OcrDocumentJson.export(document);
+```
+
+`OcrDocument` exposes document type, `text()`, `pages()`, detected
+`tables()`, source-backed semantic candidates, validations and review evidence.
+`parse()` remains a table-only projection; the full result is accessible
+using `parseResult().document()` where supported. A fresh parser per document
+is required; parser instances are not thread-safe.
+
+See [Unified OCR](../advanced-usage/unified-ocr.md) for the schema, budgets,
+provider selection and source service. The [public demo](../live-demo.md) is
+a separate API, not the standalone service contract.
+
 ## Recommended starting point
 
-For most new users:
+For table extraction:
 
 - start with `HybridParser`
 - use `pages("all")` or a narrow page range
@@ -101,6 +124,7 @@ For most new users:
 - [Extractor](extractor.md)
 - [Parsers](parsers.md)
 - [Models](models.md)
+- [Unified OCR document result](../advanced-usage/unified-ocr.md#result-structure)
 - [Javadocs](https://extractpdf4j.github.io/ExtractPDF4J/apidocs/index.html)
 
 ## When to use the Java API instead of CLI

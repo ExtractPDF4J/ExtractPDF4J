@@ -1,4 +1,6 @@
-# Unified OCR document extraction (experimental)
+# Unified OCR document extraction (2.4.0 candidate)
+
+The new API is experimental and requires a [2.4.0 source build](../release-status.md). Try printed documents in the [live demo](../live-demo.md); its small host does not enable optional neural workers. For domain-specific cases and evidence, see [document use cases](document-intelligence.md) and [benchmarks](../benchmarks.md).
 
 Use **OCR** for document understanding. STREAM, LATTICE and HYBRID remain table
 extraction modes. OCRSTREAM remains accepted for existing table consumers and
@@ -60,6 +62,8 @@ can opt in via `neuralRecovery(provider).neuralRegionRecovery(true)`. Automatic
 region proposals are geometric, not a trained handwriting detector.
 
 ### Service
+
+This describes the library's standalone service module, **not** the restricted public demo API. See [live demo API](../live-demo.md) for that separate endpoint contract.
 
 The source service adds `POST /api/extract/document` with multipart `file`
 (PDF, PNG or JPEG by file signature). Optional form parameters:
@@ -260,5 +264,5 @@ PDF/A or fully editable reconstruction. The original PDF cannot be overwritten.
 OCR output contains sensitive data. Use local processors and trusted model
 adapters with appropriate access and retention controls. Do not commit genuine
 passports, medical records or financial documents as test fixtures. See
-[the full scope and gap register](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/feature/unified-intelligent-ocr/benchmarks/ocr/ABBYY_GAP_REGISTER.md)
+[the full scope and gap register](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/ABBYY_GAP_REGISTER.md)
 in the source repository.

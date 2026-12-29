@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  Java-native PDF table extraction for text-based, scanned, and image-heavy documents.
+  Open-source Java document intelligence, OCR and table extraction for digital PDFs, scanned documents and images.
   <br />
   <br />
   <a href="https://search.maven.org/search?q=io.github.extractpdf4j">
@@ -69,14 +69,13 @@
 
 # ExtractPDF4J
 
-A production-focused **Java** library for extracting **tables** and structured data from PDFs.
-Extract tables from scanned/image PDFs in Java using OCR + table structure detection.
+**ExtractPDF4J** is an open-source, Java-first document intelligence library. Extract tables from digital and scanned PDFs; the 2.4.0 source candidate also recognises document text, reconstructs layout, extracts source-linked semantic field candidates and exports review evidence from PDFs, PNG and JPEG documents.
 
-**Scroll down for [all four parsing demos](#try-it-pdf-to-csv-in-four-parsing-modes).**
+**[Try unified OCR in the live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo)** · [Java quickstart](#java-quickstart) · [Document intelligence use cases](docs/advanced-usage/document-intelligence.md) · [Four table-extraction video demos](#try-it-pdf-to-csv-in-four-parsing-modes)
 
 If ExtractPDF4J saves you time, [give it a star](https://github.com/ExtractPDF4J/ExtractPDF4J) to help other Java developers find it. Found a bug or have an idea? [Open an issue](https://github.com/ExtractPDF4J/ExtractPDF4J/issues/new/choose). Want to contribute? [Fork the repo](https://github.com/ExtractPDF4J/ExtractPDF4J/fork) and follow the [contributing guide](CONTRIBUTING.md).
 
-## Experimental unified OCR mode
+## Unified OCR and document intelligence (2.4.0 preview)
 
 `OCR` now returns complete document JSON (raw text, semantic field candidates,
 detected tables, source coordinates and validation evidence). `OCRSTREAM`
@@ -84,6 +83,20 @@ remains available for existing scanned-table integrations. See the
 [unified OCR guide](docs/advanced-usage/unified-ocr.md) and the
 [ABBYY scope and remaining gaps](benchmarks/ocr/ABBYY_GAP_REGISTER.md).
 The new semantic and layout heuristics are experimental; no ABBYY parity is claimed.
+
+**Release status (29 December 2026):** Maven Central's latest published version is
+**2.3.2**. The **2.4.0** source candidate is deployed in the [public demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo), with its library version and exact core revision confirmed by the live API health response. 2.4.0 is not yet published to Maven Central. See [release status and source installation](docs/release-status.md).
+
+| Capability in the 2.4.0 source candidate | Status and scope |
+|---|---|
+| Unified OCR for PDF/PNG/JPEG | Implemented; text, actual detected tables, source-linked fields, review flags and explicit empty results. |
+| Intelligent routing and handwriting | Optional provisioned region routing, PaddleOCR and TrOCR; development tests only, clinical/cursive accuracy remains open. |
+| Advanced layout and tables | Geometric reconstruction, optional neural layout/table adapters, nested-table and cross-page candidates; complex reading order and merged-cell accuracy remain open. |
+| Semantic intelligence | Domain rules, review-only learned classifiers and optional multimodal adapters. No production model or calibrated correctness guarantee distributed. |
+| Medical, insurance and financial documents | Supported field/record patterns, validation and source evidence; realistic AU/NZ corpus and independent accuracy gates remain open. |
+| Enterprise processing | Bounded inputs, deadlines, batch processing and restricted-runtime tests; real-model sustained throughput and independent security review remain open. |
+
+See [OCR engines and review](docs/advanced-usage/ocr-engines.md) for optional model setup, and [benchmark evidence](docs/benchmarks.md) for measured results, failed gates and ABBYY comparison status. Neural weights are not bundled or enabled in the small public demo.
 
 ## Lightweight deployment packages
 
@@ -100,12 +113,13 @@ demo rather than stored with the Java release source.
 ## Web interface and documentation
 
 - [Official ExtractPDF4J documentation](https://extractpdf4j.github.io/ExtractPDF4J/)
-- [Web interface](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) — view the synthetic PDFs on Pages; run the local backend for live Java extraction.
-- [React app and local demo project](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact) — frontend, backend setup and IntelliJ example.
+- [Web interface](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) — live Java extraction using the 2.4.0 source candidate. Try a synthetic document or a non-sensitive upload; no installation required.
+- [React app and local demo project](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact) — browser interface and local development examples.
+- [Live demo API source](https://github.com/ExtractPDF4J/ExtractPDF4J-Web) — separate restricted public API; distinct from the library's embeddable service module.
 
 ## Try it: PDF to CSV in four parsing modes
 
-Watch each mode run on a synthetic PDF and compare the generated CSV with the sample. [STREAM](#stream) · [LATTICE](#lattice) · [OCRSTREAM](#ocrstream) · [HYBRID](#hybrid)
+These four existing videos demonstrate the table-extraction modes, including legacy OCRSTREAM. For complete document JSON use unified OCR; the [live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) exposes the new OCR mode. [STREAM](#stream) · [LATTICE](#lattice) · [OCRSTREAM](#ocrstream) · [HYBRID](#hybrid)
 
 Build the CLI from the repository root with Java 17 and Maven. Install Tesseract with English language data for OCRSTREAM and HYBRID.
 
@@ -145,7 +159,7 @@ java -jar extractpdf4j-cli.jar \
 
 ### OCRSTREAM
 
-Use OCRSTREAM when the page is an image. Tesseract reads the text in this sample, and the CSV contains five data rows. The parser uses the recognized header to locate columns and omits it from the CSV.
+Use OCRSTREAM for existing scanned-table workflows. For new document-intelligence workflows use OCR. Tesseract reads the text in this sample, and the CSV contains five data rows. The parser uses the recognized header to locate columns and omits it from the CSV.
 
 <img src="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/ocrstream-parsing-demo.gif" alt="OCRSTREAM extracts five transactions from an image-only statement" width="100%" />
 
@@ -173,6 +187,8 @@ java -jar extractpdf4j-cli.jar \
 
 ## Java quickstart
 
+For table extraction on the published 2.3.2 version, start with `HybridParser`.
+
 ```java
 import com.extractpdf4j.helpers.Table;
 import com.extractpdf4j.parsers.HybridParser;
@@ -192,26 +208,62 @@ public class QuickStart {
 }
 ```
 
+### Unified document OCR (2.4.0 source candidate)
+
+Build or install the candidate locally as described in [release status](docs/release-status.md) before using the new APIs.
+
+```java
+import com.extractpdf4j.parsers.IntelligentOcrParser;
+import com.extractpdf4j.ocr.OcrDocument;
+import com.extractpdf4j.ocr.OcrDocumentJson;
+
+public class DocumentQuickStart {
+  public static void main(String[] args) throws Exception {
+    OcrDocument document = new IntelligentOcrParser("receipt.png")
+        .dpi(300f)
+        .language("eng")
+        .parseDocument();
+    System.out.println(OcrDocumentJson.export(document));
+  }
+}
+```
+
+Or run the candidate CLI:
+
+```bash
+java -jar extractpdf4j-cli/target/extractpdf4j-cli-2.4.0.jar \
+  receipt.png --mode OCR --out receipt.json
+```
+
+Inspect the observed text, geometry, fields, validations and review flags before
+downstream use. A page with no recognised text is not necessarily blank.
+For PNG/JPEG, choose OCR; legacy table workflows remain compatible.
+
 ---
 
 ## What problem it solves
 
 Stop hand-retyping tables from scanned invoices, bank statements, or reports.
-Extract clean rows + columns even when the PDF has no text layer.
+Extract structured rows and columns even when the PDF has no text layer, and use the source candidate to inspect document text, semantic values and provenance. Quality depends on the document and configured providers.
 
 ## Supported Document Types
 
-ExtractPDF4J works well with documents such as:
+Target document families include:
 
 - bank statements
 - financial reports
 - invoices
 - operational documents
 - structured business reports
+- GP receipts, medical invoices, laboratory reports and prescription layouts
+- insurance claim forms and supporting documents
+- photographed or skewed certificates, application forms and mixed-layout pages
+
+These are target use cases, not blanket accuracy claims. See the [document-type scenarios and acceptance checks](docs/advanced-usage/document-intelligence.md).
 
 ## Production Use Cases
 
-ExtractPDF4J is designed for production environments such as:
+ExtractPDF4J targets workflows such as:
 
 - fintech and banking platforms
 - document processing pipelines
@@ -240,7 +292,7 @@ The Maven and Gradle examples below target ExtractPDF4J 2.4.0. See the [changelo
     <dependency>
       <groupId>io.github.extractpdf4j</groupId>
       <artifactId>extractpdf4j-bom</artifactId>
-      <version>2.4.0</version>
+      <version>2.3.2</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -263,7 +315,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.4.0</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -271,7 +323,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-cli</artifactId>
-  <version>2.4.0</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -279,22 +331,22 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-service</artifactId>
-  <version>2.4.0</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
 ### **Gradle**
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.4.0")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-cli:2.4.0")
+implementation("io.github.extractpdf4j:extractpdf4j-cli:2.3.2")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-service:2.4.0")
+implementation("io.github.extractpdf4j:extractpdf4j-service:2.3.2")
 ```
 
 ---
@@ -472,6 +524,9 @@ PDF (text-based) ──► PDFBox text positions ─┐
 PDF (scanned)    ──► Render to image ──► OpenCV lines/grids ──► LatticeParser ──► Table
                                            └─► OCR (Tesseract) ──────► OcrStreamParser
 HybridParser ── coordinates and merges results from the above
+
+Unified OCR (2.4.0) ── PDF/text or image → recognition + layout → OcrDocument
+                       optional provisioned models → source-backed review evidence
 ```
 
 - `BaseParser` provides core workflow (file path, page ranges, `parse()` pipeline).
@@ -479,6 +534,7 @@ HybridParser ── coordinates and merges results from the above
 - `LatticeParser` runs line detection, grid construction, and cell assignment.
 - `OcrStreamParser` adds OCR text where no text layer exists.
 - `HybridParser` orchestrates multiple strategies, returning a `List<Table>`.
+- `IntelligentOcrParser.parseDocument()` returns an `OcrDocument`; `parse()` remains a table-only projection. See [unified OCR](docs/advanced-usage/unified-ocr.md).
 
 ---
 
@@ -496,12 +552,12 @@ java -jar extractpdf4j-cli-<version>.jar input.pdf \
 
 Common flags:
 
-- `--mode STREAM|LATTICE|OCRSTREAM|HYBRID` (default: hybrid)
+- `--mode STREAM|LATTICE|HYBRID|OCR|OCRSTREAM` (default: HYBRID; OCR is 2.4.0 preview; OCRSTREAM is legacy compatibility)
 - `--pages 1|all|1,3-5`
 - `--sep ,` (CSV separator)
 - `--out out.csv` (omit to print to STDOUT)
-- `--format csv|jsonl|xlsx` (CSV is the default)
-- `--json` (one JSON document for all detected tables, available starting in 2.3.0)
+- `--format csv|jsonl|xlsx` (CSV is the default for table modes; OCR defaults to document JSON)
+- `--json` (table modes: detected tables; OCR: structured document JSON)
 - `--dpi 300` (use 300–450 for scans)
 - `--debug` and `--debug-dir debug/`
 - `--ocr auto|cli|bytedeco`
@@ -514,8 +570,10 @@ See also the changelog entry for this documentation pass: [CHANGELOG](CHANGELOG.
 
 ## Project Status
 
+See [release status](docs/release-status.md) for the published version, candidate build and public preview.
+
 - Build tool: **Maven**
-- Coordinates (current): `io.github.extractpdf4j:extractpdf4j-core:2.4.0`
+- Published coordinates: `io.github.extractpdf4j:extractpdf4j-core:2.3.2`; 2.4.0 source candidate/live preview (Maven publication pending)
 - Java: **17+** (recommended 17+ runtime)
 
 ---
@@ -541,14 +599,14 @@ See also the changelog entry for this documentation pass: [CHANGELOG](CHANGELOG.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.4.0</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.4.0")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
 ```
 
 ### Native Notes
@@ -677,13 +735,13 @@ public class OcrQuickStart {
 
 ## CLI
 
-Run the bundled CLI to extract tables from a PDF.
+Run the bundled CLI to extract tables from a PDF. In the 2.4.0 candidate, OCR also supports document JSON from PDF, PNG or JPEG.
 
 Usage:
 
 ```bash
 java -jar extractpdf4j-cli-<version>.jar <pdf>
-     [--mode STREAM|LATTICE|OCRSTREAM|HYBRID]
+     [--mode STREAM|LATTICE|HYBRID|OCR|OCRSTREAM]
      [--pages 1|all|1,3-5]
      [--sep ,]
      [--out out.csv]
@@ -720,7 +778,7 @@ Notes:
 - CSV uses the first extracted row as-is and numbers the output files when there are multiple tables (e.g., `out-1.csv`, `out-2.csv`).
 - JSONL emits one UTF-8 JSON record per extracted row, including headers, for example `{"table":1,"row":1,"cells":["LineID","Amount"]}`. Table and row numbers start at 1.
 - XLSX writes one workbook with sheets named `Table 1`, `Table 2`, and so on. Cells are text to preserve values such as `0001` and `-20.25`.
-- `--json` still emits one JSON document with a top-level `tables` array. Use it without `--format`.
+- In table modes, `--json` emits a top-level `tables` array. In OCR mode, it emits structured document JSON. Use it without `--format`. Explicit OCR CSV/JSONL/XLSX exports detected tables; with `--document-fields`, CSV/XLSX instead export semantic fields/records/artifacts.
 - `--ocr` sets a system property read by OCR helpers; values: `auto`, `cli`, or `bytedeco`.
 
 ---
@@ -731,7 +789,7 @@ changes in 2.3.0.
 
 ## Microservice (via Docker)
 
-This project includes a sample Spring Boot microservice that exposes a REST endpoint for PDF table extraction, fulfilling the requirements of a best-practice deployment.
+This project includes a Spring Boot service for table extraction. The 2.4.0 source candidate adds a separate multipart document OCR endpoint; see the [unified OCR service guide](docs/advanced-usage/unified-ocr.md#service). The public demo uses a different backend. Production suitability requires workload and security validation.
 
 ### Requirements
 
@@ -1004,12 +1062,12 @@ ExtractPDF4J is licensed under Apache-2.0 (See `LICENSE`).
 - Thanks to contributors and users who reported edge cases and shared sample PDFs.
 
 
-### Unreleased OCR provider and benchmark work
+### Optional OCR providers and benchmark work (2.4.0 candidate)
 
 The source tree adds opt-in pluggable OCR providers, an optional local PaddleOCR
 adapter for printed/handwritten/mixed content, bounded uncertain-region retries,
 and review evidence with source coordinates. Tesseract remains the compatible
-default. These changes are not yet a published release or evidence of ABBYY parity.
+default. These changes are present in the 2.4.0 source candidate, but not yet published to Maven Central and do not establish ABBYY parity.
 See [OCR engines and review](docs/advanced-usage/ocr-engines.md) and the
 [paired benchmark harness](benchmarks/ocr/README.md). Actual ABBYY evaluation needs
 an authorised SDK/evaluation or desktop trial and independently verified labels.

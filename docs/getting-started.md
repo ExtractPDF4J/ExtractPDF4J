@@ -12,7 +12,7 @@ Many PDF extraction tools work for ideal documents, but real-world files are mes
 - mixed structured and unstructured sections
 - partial tables across multiple pages
 
-ExtractPDF4J is designed to handle these scenarios using multiple parsing strategies.
+ExtractPDF4J targets these scenarios using multiple parsing strategies. The 2.4.0 candidate adds [unified document OCR](advanced-usage/unified-ocr.md) for recognised text, layout and semantic candidates. Try [the live demo](live-demo.md) or [build the candidate from source](release-status.md); Maven installations use published 2.3.2.
 
 ## Supported document types
 
@@ -25,6 +25,7 @@ ExtractPDF4J is useful for:
 - financial statements
 - tabular operational reports
 - mixed scanned + text PDFs
+- GP receipts, insurance claim forms, lab reports, prescriptions and photographed certificates (2.4.0 candidate; see [document-specific validation](advanced-usage/document-intelligence.md))
 
 ## Parser overview
 
@@ -44,8 +45,8 @@ Best for:
 - ruled statements
 - scanned forms with table lines
 
-### OcrStreamParser
-Use this when the document is scanned and lacks a usable text layer, but OCR can recover readable text.
+### OcrStreamParser (legacy table compatibility)
+Use this for table extraction when the document is scanned and lacks a usable text layer, but OCR can recover readable text.
 
 Best for:
 - scanned statements
@@ -63,9 +64,16 @@ Best for:
 - mixed text/scanned batches
 - automation pipelines
 
+### IntelligentOcrParser (2.4.0 candidate)
+Use this for full document OCR of PDFs and PNG/JPEG images, including recognised
+text, layout, detected tables and review-only semantic suggestions. Optional
+provisioned neural providers expand the content types; handwriting and layout
+accuracy are not independently established.
+
 ## Recommended first run
 
-For most users, start with `HybridParser`:
+For table extraction, start with `HybridParser` on the published version or
+candidate:
 
 ```java
 import com.extractpdf4j.helpers.Table;
@@ -84,6 +92,21 @@ public class FirstRun {
     }
 }
 ```
+
+For document intelligence, use the 2.4.0 source candidate instead:
+
+```java
+import com.extractpdf4j.parsers.IntelligentOcrParser;
+import com.extractpdf4j.ocr.OcrDocumentJson;
+
+var document = new IntelligentOcrParser("receipt.png")
+        .dpi(300f).language("eng").parseDocument();
+System.out.println(OcrDocumentJson.export(document));
+```
+
+The snippet belongs inside a Java method. A text-only result can be valid with
+no detected tables. Treat no-text and review warnings as diagnostic evidence,
+not proof that a document is blank or correct.
 
 ## Sample PDFs
 
@@ -118,3 +141,5 @@ A successful extraction typically means:
 - Then use [Quickstart](quickstart.md) for real code examples
 - If you prefer terminal-based use, go to [CLI](cli.md)
 
+
+- See [benchmark evidence](benchmarks.md) for measured limitations and remaining validation.

@@ -1,6 +1,6 @@
 # OCR Tuning
 
-OCR tuning is critical when working with scanned or image-heavy PDFs.
+OCR tuning is critical when working with scanned or image-heavy PDFs. The following table-extraction settings remain useful; for unified document OCR in 2.4.0 and optional model setup, see [Unified OCR](unified-ocr.md) and [OCR engines](ocr-engines.md).
 
 If text is not embedded in the PDF, extraction quality often depends on:
 

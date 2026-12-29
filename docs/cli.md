@@ -29,15 +29,16 @@ java -jar extractpdf4j-cli-<version>.jar input.pdf \
 ## Supported modes
 
 ```bash
---mode STREAM|LATTICE|OCRSTREAM|HYBRID
+--mode STREAM|LATTICE|HYBRID|OCR|OCRSTREAM
 ```
 
 ## Mode guidance
 
 - `stream` → text-based PDFs
 - `lattice` → ruled/grid tables
-- `ocrstream` → scanned/OCR-heavy pages
-- `hybrid` → best general-purpose default
+- `OCR` → full document OCR (PDF, PNG, JPEG), recognised text, layout, tables, field and review evidence (2.4.0 source candidate)
+- `OCRSTREAM` → legacy scanned-table compatibility; use OCR for new document workflows
+- `hybrid` → general-purpose table extraction default
 
 ## Common flags
 
@@ -70,10 +71,10 @@ Text formats write to STDOUT if `--out` is omitted. XLSX requires `--out`. Inval
 
 ## Output formats
 
-- `--format csv` is the default. Each extracted table contains the original rows and cells, with CSV escaping. A multi-table file export numbers the output paths.
+- `--format csv` is the default for table modes. Each extracted table contains the original rows and cells, with CSV escaping. A multi-table file export numbers the output paths.
 - `--format jsonl` writes one UTF-8 JSON object per row, including each table's header rows. Table and row numbers are one-based, and the row number starts again at 1 for each table. These are extraction ordinals. They do not identify PDF pages.
 - `--format xlsx` writes one workbook with a worksheet per table in extraction order, named `Table 1`, `Table 2`, and so on. Cell values are text. This keeps leading-zero identifiers, exact decimal text, and formula-like labels intact.
-- `--json` writes the existing JSON document and is used without `--format`.
+- `--json` writes the table JSON document in table modes, or the full OCR document in OCR mode, and is used without `--format`. OCR defaults to document JSON; explicit CSV/JSONL/XLSX formats export actual detected tables.
 
 ```bash
 java -jar extractpdf4j-cli-<version>.jar invoice.pdf --mode STREAM --format jsonl --out rows.jsonl
@@ -180,12 +181,36 @@ Recommended:
 
 Use these when you want intermediate artifacts for troubleshooting.
 
-## OCR mode
+## Unified document OCR (2.4.0 source candidate) { #ocr-mode }
+
 ```bash
---ocr auto|cli|bytedeco
+java -jar extractpdf4j-cli/target/extractpdf4j-cli-2.4.0.jar \
+  scan.png --mode OCR --ocr-language eng --out document.json
+java -jar extractpdf4j-cli/target/extractpdf4j-cli-2.4.0.jar \
+  receipt.pdf --mode OCR --document-fields --format xlsx --out fields.xlsx
 ```
 
-This controls how OCR helpers are selected.
+The default OCR JSON includes recognised document text, document/page type,
+fields, detected tables, source geometry, validation and review evidence.
+Text-only and no-readable-text results are not invented tables, and a page with
+no recognized text is not necessarily blank.
+Use `--format csv|jsonl|xlsx` for actual detected tables; use
+`--document-fields --format csv|xlsx` for semantic fields, records and artifacts.
+Optional `--require-fields` and `--unique-fields` report missing/conflicting
+keys rather than guessing values.
+
+| OCR option | Purpose |
+|---|---|
+| `--ocr-language eng` | Choose an installed language model (explicit multilingual model(s) or opt-in auto routing). |
+| `--ocr-engine tesseract\|paddleocr\|trocr` | Select an available provisioned provider. Optional neural models and adapters are not bundled. |
+| `--ocr-content PRINTED\|HANDWRITTEN\|MIXED` | Declared content; provider must support the requested type. |
+| `--ocr-adaptive`, `--ocr-auto-orient`, `--ocr-dewarp` | Opt-in geometric image preparation with conservative fallback. |
+| `--ocr-region-routing` | Opt-in bounded region-provider routing with provisioned models. |
+| `--ocr-multimodal` | Review-only provisioned semantic classifier. |
+| `--searchable-pdf searchable.pdf` | Separate searchable-copy export; see limitations in unified OCR guide. |
+
+See [Unified OCR](advanced-usage/unified-ocr.md), [optional OCR engines and model setup](advanced-usage/ocr-engines.md) and [document use cases](advanced-usage/document-intelligence.md). The older `--ocr auto|cli|bytedeco` flag selects the OCR helper backend; it is not the extraction mode.
+
 
 ## Extra controls
 ```bash
@@ -224,7 +249,7 @@ java -jar extractpdf4j-cli-<version>.jar statement.pdf \
 
 **When** `--out` **is omitted:**
 
-The CLI prints CSV with a heading for each table, or one JSON document when `--json` is set.
+Table modes print CSV with a heading for each table unless a different format is requested; OCR defaults to structured document JSON.
 
 **When** `--out` **is provided:**
 

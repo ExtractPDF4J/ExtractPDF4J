@@ -1,5 +1,5 @@
 site_name: ExtractPDF4J
-site_description: Java-native PDF table extraction for text-based, scanned, and image-heavy PDFs.
+site_description: Open-source Java document intelligence, OCR and table extraction for PDFs and images.
 site_url: https://extractpdf4j.github.io/ExtractPDF4J/
 repo_url: https://github.com/ExtractPDF4J/ExtractPDF4J
 repo_name: ExtractPDF4J/ExtractPDF4J
@@ -50,9 +50,10 @@ extra:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Release Status: release-status.md
   - Installation: installation.md
   - Quickstart: quickstart.md
-  - Web interface: https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo
+  - Live Demo: live-demo.md
   - CLI: cli.md
 
   - How It Works:
@@ -68,6 +69,7 @@ nav:
       - Columns: advanced-usage/columns.md
       - OCR Tuning: advanced-usage/ocr-tuning.md
       - Unified OCR: advanced-usage/unified-ocr.md
+      - Document Use Cases: advanced-usage/document-intelligence.md
       - OCR Engines and Review: advanced-usage/ocr-engines.md
       - Experimental ML Fallback: advanced-usage/ml-fallback.md
       - Debug Images: advanced-usage/debug-images.md
@@ -79,6 +81,7 @@ nav:
       - Models: api/models.md
 
   - Javadocs: https://extractpdf4j.github.io/ExtractPDF4J/apidocs/index.html
+  - Benchmarks and Validation: benchmarks.md
   - FAQ: faq.md
   - Contributing: contributing.md
   - Docs Development: docs-development.md

@@ -2,11 +2,7 @@
 
 This page describes the core output model used by ExtractPDF4J.
 
-The most important model for consumers is:
-
-- `Table`
-
-This is the main structure returned by parser operations.
+Table extraction returns `Table` objects. Unified OCR in the [2.4.0 source candidate](../release-status.md) additionally exposes `OcrDocument`.
 
 ## `Table`
 
@@ -24,6 +20,21 @@ A `Table` is the bridge between extraction and downstream use cases such as:
 - data normalization
 - validation
 - ingestion into applications or services
+
+## `OcrDocument` (2.4.0 candidate)
+
+Full document results expose document type, recognised text, page outputs and
+actual detected tables. A page includes its classification, fields, validations,
+visual artifacts, preparation and OCR evidence, including raw observations,
+source geometry, layout and review-only alternate attempts where available.
+Each field has a source-linked key/label/value, token indices, confidence and
+review flag. Original observations are retained; a missing field is not
+synthesised and a provider score is not a calibrated probability.
+
+Use `IntelligentOcrParser.parseDocument()` and `OcrDocumentJson.export(document)`
+for full JSON. See [result structure](../advanced-usage/unified-ocr.md#result-structure)
+and [semantic exports](../advanced-usage/unified-ocr.md#semantic-exports-and-schemas).
+The table projection remains backward compatible.
 
 ## Common usage pattern
 

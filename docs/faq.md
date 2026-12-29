@@ -20,7 +20,7 @@ Common examples include:
 
 ## Which parser should I start with?
 
-For most users, start with:
+For table extraction, start with:
 
 - `HybridParser`
 
@@ -30,7 +30,7 @@ It is the safest general-purpose default when:
 - the input batch is mixed
 - you want one practical entry point first
 
-If the document family is well understood later, you can switch to a more specialized parser.
+If the document family is well understood later, you can switch to a more specialized parser. For full document OCR, use `IntelligentOcrParser` in the [2.4.0 source candidate](release-status.md).
 
 ## When should I use StreamParser?
 
@@ -52,7 +52,7 @@ Use `LatticeParser` when:
 
 It is especially useful for boxed invoices and structured scanned forms.
 
-## When should I use OcrStreamParser?
+## When should I use OcrStreamParser (legacy table compatibility)?
 
 Use `OcrStreamParser` when:
 
@@ -61,6 +61,36 @@ Use `OcrStreamParser` when:
 - OCR must recover content from an image-based page
 
 If the scan is readable but the text layer is missing, this is a strong option.
+
+## Does a scanned or photographed page need an embedded text layer?
+
+No. Unified OCR can attempt recognition from an image-only PDF, PNG or JPEG.
+The [public demo](live-demo.md) returns explicit no-text/page warnings when no
+readable text is recognised; no tables does not imply no text, and no
+recognised text does not prove the source is blank. Rotated, skewed, faded,
+multilingual or handwritten documents may need better images, provisioned
+models and human review.
+
+## Can it recognise handwriting or process medical and insurance records?
+
+The 2.4.0 source candidate supports optional local PaddleOCR/TrOCR handwriting
+providers and source-linked semantic patterns for selected medical, GP receipt,
+insurance and financial layouts. Models must be provisioned separately, and
+these workflows are not independently accuracy-validated. The small live demo
+does not run neural workers. Use local processing for sensitive documents.
+See [document use cases](advanced-usage/document-intelligence.md) and [OCR engines](advanced-usage/ocr-engines.md).
+
+## Is ExtractPDF4J as accurate as ABBYY?
+
+This has not been established. Development benchmarks include successes and
+failed accuracy gates, and no licensed paired ABBYY output was available.
+See [benchmark evidence and acceptance criteria](benchmarks.md).
+
+## Why can I try 2.4.0 online but not install it from Maven Central?
+
+The live Java backend was built from the exact 2.4.0 tag. Published dependency
+examples use 2.3.2 until the Maven release is completed.
+See [release status and source builds](release-status.md).
 
 ## Why is OCR slow?
 
