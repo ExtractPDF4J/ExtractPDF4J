@@ -63,4 +63,12 @@ class ResourceUpgradeTest {
             assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of(java.nio.file.Files.readString(marker).strip())));
         }finally{if(old==null)System.clearProperty("tesseract.bin");else System.setProperty("tesseract.bin",old);}
     }
+    @Test void bareVmAndAuxiliaryWeightsAreBudgeted(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)throws Exception{
+        assertEquals(512L<<20,ModelAdmission.hostLimit(Long.MAX_VALUE,1024L<<20));
+        assertEquals(0,ModelAdmission.hostLimit(0,1024L<<20));
+        assertEquals(123,ModelAdmission.hostLimit(123,-1));
+        var file=java.nio.file.Files.write(dir.resolve("weights"),new byte[8]);
+        assertEquals(18,ModelAdmission.include(10,file));
+        assertThrows(IOException.class,()->ModelAdmission.include(Long.MAX_VALUE,file));
+    }
 }

@@ -29,7 +29,21 @@ final class ModelAdmission {
                 } catch(NumberFormatException ignored) { /* unbounded cgroup */ }
             }
         }
+        // Bare VMs can have no cgroup memory limit. Reserve at least half for the OS and JVM.
+        var os=java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        if(os instanceof com.sun.management.OperatingSystemMXBean host)
+            cap=hostLimit(cap,host.getTotalMemorySize());
         return cap;
+    }
+
+    static long hostLimit(long configured,long total) {
+        return total>0?Math.min(configured,total/2):configured;
+    }
+
+    static long include(long current,Path weights) throws IOException {
+        long size=Files.size(weights);
+        if(size>Long.MAX_VALUE-current)throw new IOException("OCR weight size overflow");
+        return current+size;
     }
 
     static void check(long bytes,int workers,long budget) throws IOException {
