@@ -15,6 +15,9 @@ PDF (scanned)    ──► Render to image ───────┼─► Lattic
                                             └─► OCR ───────────► OcrStreamParser
 
 HybridParser ──► chooses / coordinates strategies and returns List<Table>
+
+OCR (2.4.0 candidate) ──► source text / prepared image ──► recognition
+    ──► layout + reading order ──► semantic candidates + validation ──► OcrDocument
 ```
 
 # Core parser roles
@@ -40,7 +43,8 @@ Uses PDF text positions to infer tabular structure from text layout.
 - the PDF has a real text layer
 - rows and columns can be inferred from alignment
 - no OCR is needed
-- LatticeParser
+
+## LatticeParser
 
 Works by detecting visible table lines and constructing a grid.
 
@@ -83,15 +87,23 @@ Real-world PDFs vary by:
 
 A single extraction strategy often fails across a mixed batch. Multiple parser modes improve practical reliability.
 
+## IntelligentOcrParser (unified OCR, 2.4.0 candidate)
+
+Document OCR uses source text and OCR observations, page/region preparation,
+geometry and optional operator-provisioned recognition/layout/semantic adapters.
+It returns source-backed text, ordered layout, actual detected tables and
+review candidates; it does not infer missing content or certify accuracy.
+See [Unified OCR](../advanced-usage/unified-ocr.md) and [OCR engines](../advanced-usage/ocr-engines.md).
+
 ## Output model
 
-All parsers return:
+All parsers expose a common table projection through `parse()`:
 
 ```java
 List<Table>
 ```
 
-This gives you a consistent downstream contract even when the underlying extraction strategy differs.
+This gives table consumers a consistent contract. Unified OCR additionally provides `parseDocument()` returning an `OcrDocument` with page outputs, validation and source provenance.
 
 ## Typical decision flow
 
@@ -112,6 +124,11 @@ This gives you a consistent downstream contract even when the underlying extract
 - the PDF is scanned
 - the text layer is missing or unusable
 - OCR recovery is required
+
+**Use IntelligentOcrParser when**
+
+- full document OCR, recognised text and semantic/layout candidates are needed
+- image input or non-tabular scanned forms must be processed
 
 **Use HybridParser when**
 

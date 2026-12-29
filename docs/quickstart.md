@@ -1,6 +1,6 @@
 # Quickstart
 
-This page shows the fastest way to start extracting tables using different parser modes.
+This page shows the fastest way to extract tables and, using the 2.4.0 source candidate, document OCR. For installation, see [release status](release-status.md) and [Installation](installation.md).
 
 ## 1) Hybrid parser (recommended default)
 
@@ -102,7 +102,7 @@ public class LatticeQuickStart {
 - scanned tables with visible lines
 - grid-heavy layouts
 
-## 4) OCR-assisted stream parser
+## 4) OCR-assisted stream parser (legacy table compatibility)
 
 Use this when the text layer is weak or missing.
 
@@ -130,7 +130,35 @@ public class OcrQuickStart {
 - image-heavy PDFs
 - OCR recovery cases
 
-## 5) Batch extraction (folder to CSV)
+## 5) Unified document OCR (2.4.0 candidate)
+
+Build/install the [2.4.0 source candidate](release-status.md) first. With
+Tesseract and the requested language data installed:
+
+```java
+import com.extractpdf4j.parsers.IntelligentOcrParser;
+import com.extractpdf4j.ocr.OcrDocument;
+import com.extractpdf4j.ocr.OcrDocumentJson;
+
+public class DocumentQuickStart {
+    public static void main(String[] args) throws Exception {
+        OcrDocument document = new IntelligentOcrParser("receipt.png")
+                .dpi(300f)
+                .language("eng")
+                .parseDocument();
+        System.out.println(OcrDocumentJson.export(document));
+    }
+}
+```
+
+Use `document.text()`, `document.pages()` and `document.tables()` to
+access recognised text, per-page results and detected tables. A document may
+contain text without any tables. PDF, PNG and JPEG input are supported by unified
+OCR. See [the detailed guide](advanced-usage/unified-ocr.md) for source evidence,
+semantic fields, validation and optional neural providers. Try a synthetic
+document in the [live demo](live-demo.md) without local installation.
+
+## 6) Batch extraction (folder to CSV)
 
 Use this when processing multiple PDFs.
 

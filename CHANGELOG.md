@@ -28,6 +28,12 @@ The project follows **Semantic Versioning** and this changelog format is inspire
 - Release OCR preprocessing native temporaries and retain raw evidence when retry engines disagree.
 - Make macOS CI language-data paths follow Homebrew's prefix and prevent matrix fail-fast cancellation.
 
+### Documentation
+
+- Document the live 2.4.0 source preview separately from published 2.3.2 Maven coordinates.
+- Update onboarding, CLI and Java API references, domain use cases, and benchmark evidence; retain legacy table-extraction videos and compatibility guidance.
+- Document the separate public API, source build and remaining accuracy/release gates.
+
 ## [2.3.2] - 2026-12-23
 
 ### Added

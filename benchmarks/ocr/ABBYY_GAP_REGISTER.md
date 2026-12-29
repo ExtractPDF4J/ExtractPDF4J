@@ -28,7 +28,7 @@ documentation and clear limitations; no parity claim until comparative evidence.
 | Validation, provenance, human review | Baseline token coordinates/polygons, raw observations, review flags and simple validators. Configurable required/unique keys and cross-page conflict checks added. Additional identifier/chronology checks, optional provider/domain-specific empirical confidence profiles and local browser human-review example with separate decisions added. Representative calibration/profile validation, broader address/identifier checks, conflict reconciliation and production review workflow remain. |
 | Privacy and local execution | Local recognition, private temporary adapter directory, bounded stdout/timeout, default single-thread Tesseract subprocess, no-store service responses, generic service errors/logs and separate provisioned neural recovery model configuration. Audit hostile subprocesses, retention, permissions, model provenance, threat model and deployment. |
 | Enterprise throughput and resiliency | Baseline bounded pixels/pages/token/retry limits and service concurrency. Document pixel/time admission budgets, cooperative cancellation and page streaming, plus bounded parallel batch processing with completion callbacks and per-document failure isolation; subprocess deadline/stream output bounds. Hard process-tree isolation, memory/CPU profiles, sustained loads/metrics and fault tests remain. |
-| Developer interfaces and outputs | Java API, CLI JSON/table formats, source REST endpoint. Semantic Excel/CSV, spreadsheet-safe CSV, searchable PDF exports in Java/CLI, local standalone reviewer, source service PDF/PNG/JPEG, request/schema options and JSON/CSV. Service XLSX/PDF exports implemented and exercised on local live endpoint; server-gated content/neural options and OCR-capable Dockerfile added. Separate main web demo integration, Docker build/runtime validation, provisioned neural service inference and deployment validation remain. |
+| Developer interfaces and outputs | Java API, CLI JSON/table formats, source REST endpoint. Semantic Excel/CSV, spreadsheet-safe CSV, searchable PDF exports in Java/CLI, local standalone reviewer, source service PDF/PNG/JPEG, request/schema options and JSON/CSV. Service XLSX/PDF exports implemented and exercised on local live endpoint; server-gated content/neural options and OCR-capable Dockerfile added. Public demo integration and 2.4.0 deployment health are verified; see the follow-up below. Provisioned neural service inference, representative live accuracy, sustained enterprise workload and independent review remain. |
 | Regression and benchmarks | Synthetic fixtures and metric tooling, expanded actual OCR smoke tests (see ADVANCED_VALIDATION.md) and paired generated degradation/recovery smoke harness; add independently reviewed representative documents for every domain, OCR CER/WER, region/reading order, table cell/structure/merge, field exact match/precision/recall, MRZ, handwriting, confidence and performance. Pair inputs, engine settings, ground truth and compare against legally available ABBYY outputs. Broader public handwriting development subset and fictional degraded AU/NZ cases added; no direct ABBYY run yet. |
 | Additional enterprise gaps | Add newly discovered capabilities with a testable acceptance criterion rather than hiding omissions. Full product parity is not established. |
 
@@ -74,3 +74,20 @@ hierarchical candidates, private review-based training and inference controls.
 All seven engineering areas advanced; all seven release-level accuracy,
 independent evaluation or workload gates stay open. Model candidates are
 opt-in, not production defaults; absent paired ABBYY results remain not-run.
+
+
+## Live demo follow-up (29 December 2026)
+
+The separate [web API](https://github.com/ExtractPDF4J/ExtractPDF4J-Web/pull/4)
+and [React demo](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact/pull/22)
+changes were merged. [API build and extraction tests](https://github.com/ExtractPDF4J/ExtractPDF4J-Web/actions/runs/52452645098)
+and [restricted 700 MiB runtime acceptance](https://github.com/ExtractPDF4J/ExtractPDF4J-Web/actions/runs/52452307230)
+passed for the 2.4.0 source candidate (printed synthetic OCR). The Oracle direct
+JVM deployment HTTPS health response returned libraryVersion 2.4.0,
+unifiedOcrEnabled true and core revision
+0e6d2495b09a8e647174dc2ad7263c3579410fc3. The UI supports document JSON/text,
+image uploads in OCR mode, detected tables and explicit empty-page messages.
+This closes integration and deployment-health checks only. Independent accuracy,
+actual ABBYY exports, provisioned production neural inference, target-host
+endurance and independent security review remain open. Maven Central publication
+of 2.4.0 is pending. See the [live demo guide](../../docs/live-demo.md).

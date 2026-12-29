@@ -1,4 +1,6 @@
-# OCR Stream Parser
+# OCR Stream Parser (legacy table compatibility)
+
+The 2.4.0 candidate introduces unified [document OCR](../advanced-usage/unified-ocr.md). OCRSTREAM remains the table-only compatibility path. For new document intelligence, including image files, text without tables and reviewable semantic fields, use unified OCR instead.
 
 `OcrStreamParser` is designed for **scanned** or **image-heavy PDFs** where the text layer is missing, weak, or unusable.
 

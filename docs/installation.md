@@ -2,6 +2,9 @@
 
 This page covers dependencies, runtime requirements, and native setup notes for **ExtractPDF4J**.
 
+!!! info "Published vs preview"
+    The examples that resolve from Maven Central use **2.3.2** (verified 29 December 2026). Unified document OCR and the latest optional models require the **2.4.0 source candidate**. See [release status and the local build procedure](release-status.md).
+
 ---
 
 # Requirements
@@ -24,7 +27,7 @@ Import the BOM once, then declare modules without specifying versions.
     <dependency>
       <groupId>io.github.extractpdf4j</groupId>
       <artifactId>extractpdf4j-bom</artifactId>
-      <version>2.4.0</version>
+      <version>2.3.2</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -52,7 +55,7 @@ ExtractPDF4J is split into multiple modules so you can depend only on what you n
 | Module | Description |
 |------|-------------|
 | `extractpdf4j-core` | Core extraction utilities and shared models |
-| `extractpdf4j-service` | High-level API for table extraction |
+| `extractpdf4j-service` | High-level API for table extraction; document OCR endpoint in 2.4.0 source |
 | `extractpdf4j-cli` | Command-line interface |
 | `extractpdf4j-bom` | Centralized dependency management |
 
@@ -68,7 +71,7 @@ If you prefer not to use the BOM, you can declare modules directly.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.4.0</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -78,7 +81,7 @@ If you prefer not to use the BOM, you can declare modules directly.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-service</artifactId>
-  <version>2.4.0</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -90,7 +93,7 @@ After installing the CLI, try the [synthetic bank statement walkthrough](cli.md#
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-cli</artifactId>
-  <version>2.4.0</version>
+  <version>2.3.2</version>
 </dependency>
 ```
 
@@ -101,7 +104,7 @@ After installing the CLI, try the [synthetic bank statement walkthrough](cli.md#
 Using the BOM:
 
 ```groovy
-implementation platform("io.github.extractpdf4j:extractpdf4j-bom:2.4.0")
+implementation platform("io.github.extractpdf4j:extractpdf4j-bom:2.3.2")
 
 implementation "io.github.extractpdf4j:extractpdf4j-service"
 ```
@@ -109,9 +112,9 @@ implementation "io.github.extractpdf4j:extractpdf4j-service"
 Without BOM:
 
 ```groovy
-implementation "io.github.extractpdf4j:extractpdf4j-core:2.4.0"
-implementation "io.github.extractpdf4j:extractpdf4j-service:2.4.0"
-implementation "io.github.extractpdf4j:extractpdf4j-cli:2.4.0"
+implementation "io.github.extractpdf4j:extractpdf4j-core:2.3.2"
+implementation "io.github.extractpdf4j:extractpdf4j-service:2.3.2"
+implementation "io.github.extractpdf4j:extractpdf4j-cli:2.3.2"
 ```
 
 ---
@@ -233,9 +236,7 @@ See **[OCR tuning](advanced-usage/ocr-tuning.md)** for recommended OCR configura
 
 ## Smaller platform-specific builds
 
-The published Maven artifacts remain portable, with the same coordinates,
-dependencies and executable JAR behaviour. The core JAR is thin: the
-native libraries are resolved separately by Maven. For a deployment that
+The 2.4.0 source candidate preserves portable Maven coordinates. The ordinary core JAR resolves native libraries separately; target-specific distribution builds are opt-in. The upcoming Maven publication is planned separately from these local builds. For a deployment that
 only runs on one operating system and CPU, you can resolve just the
 appropriate JavaCPP native classifier.
 

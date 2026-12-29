@@ -1,7 +1,7 @@
-# Pluggable OCR engines and review evidence (unreleased)
+# Pluggable OCR engines and review evidence (2.4.0 candidate)
 
-These APIs are source changes after 2.4.0, not a claim about an already published
-release. Tesseract remains the default for compatibility. Providers can be injected
+These APIs are included in the 2.4.0 source candidate, not yet published to
+Maven Central. See [release status](../release-status.md). Tesseract remains the default for compatibility. Providers can be injected
 without installing a Tesseract executable. Java core gains no Python/ML dependency.
 
 ## Select a provider

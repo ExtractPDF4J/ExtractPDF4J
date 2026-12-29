@@ -1,6 +1,9 @@
 # ExtractPDF4J
 
-Extract tables from selectable text, ruled grids, and scanned PDFs in Java. Export the results to CSV or JSON, or work with the rows directly in your application.
+Open-source Java document intelligence, OCR and PDF table extraction. Extract structured tables from digital and scanned PDFs, and use the 2.4.0 source candidate for document text, layout, semantic field candidates and source-linked review evidence from PDFs and images.
+
+!!! info "Try 2.4.0 before Maven publication"
+    Maven Central currently publishes **2.3.2**. The **2.4.0** live preview is available without installation. New neural-model adapters are opt-in source features, not enabled on the small public demo. [Release status and source build](release-status.md).
 
 <div class="extract-home">
   <div class="extract-hero">
@@ -11,17 +14,29 @@ Extract tables from selectable text, ruled grids, and scanned PDFs in Java. Expo
     <div class="extract-actions">
       <a class="md-button md-button--primary" href="#watch-the-four-parsing-demos">Watch the parsing demos</a>
       <a class="md-button" href="getting-started/">Get started</a>
-      <a class="md-button" href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo">Web interface</a>
+      <a class="md-button" href="https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo">Try live OCR</a>
       <a class="md-button" href="apidocs/index.html">Java API docs</a>
     </div>
   </div>
 </div>
 
-The [React web interface repository](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact) contains the browser UI, local Java backend setup and IntelliJ integration example. GitHub Pages hosts PDF previews; live extraction runs with the backend.
+The [live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) sends documents to the separately hosted Java API only when you request extraction. Try the synthetic scanned statement or a non-sensitive PDF, PNG or JPEG in OCR mode. See [live demo instructions](live-demo.md) and [backend source](https://github.com/ExtractPDF4J/ExtractPDF4J-Web).
+
+## Document intelligence in 2.4.0
+
+| Capability | Learn more |
+|---|---|
+| Unified OCR: recognised text, layout, tables, fields and validation evidence | [Unified OCR](advanced-usage/unified-ocr.md) |
+| Optional handwriting, region routing, neural layout and multimodal adapters | [OCR engines and review](advanced-usage/ocr-engines.md) |
+| GP receipts, insurance claims, medical and financial records | [Document use cases](advanced-usage/document-intelligence.md) |
+| Java, CLI and bounded service workflows | [Quickstart](quickstart.md) · [CLI](cli.md) |
+| Benchmarks and ABBYY comparison: measured results and open gates | [Benchmark evidence](benchmarks.md) |
+
+The candidate is experimental where noted. Review extracted data against original documents; no independent ABBYY parity or production accuracy certification is claimed.
 
 ## Watch the four parsing demos
 
-Each demo shows the source PDF, the CLI command, and rows from the generated CSV. [Get the sample PDFs, expected CSVs, and commands on GitHub](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/examples/parsing-modes).
+These existing videos demonstrate table extraction, including legacy OCRSTREAM; use unified OCR for document JSON. Each demo shows the source PDF, the CLI command, and rows from the generated CSV. [Get the sample PDFs, expected CSVs, and commands on GitHub](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/examples/parsing-modes).
 
 <div class="extract-home">
   <div class="extract-gallery">
@@ -62,7 +77,7 @@ Each demo shows the source PDF, the CLI command, and rows from the generated CSV
 
 ## Compare Java PDF tools
 
-- **ExtractPDF4J** extracts structured tables from text-based and scanned PDFs using stream, lattice, OCR stream, and hybrid modes.
+- **ExtractPDF4J** extracts structured tables from text-based and scanned PDFs; the 2.4.0 source candidate adds unified document OCR with optional providers.
 - **Tabula Java** extracts tables from text-based PDFs using stream and lattice modes. [Tabula Java CLI and API](https://github.com/tabulapdf/tabula-java)
 - **Apache PDFBox** creates, edits, renders, and extracts text from PDFs. ExtractPDF4J uses it for PDF processing. [PDFBox features](https://pdfbox.apache.org/) · [Command-line tools](https://pdfbox.apache.org/3.0/commandline.html)
 - **Aspose.PDF for Java** creates and edits PDFs and exposes table rows and cells through its `TableAbsorber` API. [Aspose.PDF for Java](https://docs.aspose.com/pdf/java/) · [Table extraction example](https://docs.aspose.com/pdf/java/extract-data-from-table-in-pdf/)

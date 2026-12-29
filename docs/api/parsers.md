@@ -2,7 +2,7 @@
 
 ExtractPDF4J provides multiple parser implementations because different PDF layouts require different extraction strategies.
 
-Each parser is optimized for a different kind of document structure, but all aim to return:
+Each parser targets a different document structure; their common `parse()` contract returns:
 
 ```java
 List<Table>
@@ -52,7 +52,7 @@ new LatticeParser("scan.pdf")
     .parse();
 ```
 
-### OcrStreamParser
+### OcrStreamParser (legacy table compatibility)
 
 Use `OcrStreamParser` when the PDF is scanned or image-heavy and text must be recovered via OCR.
 
@@ -98,6 +98,28 @@ new HybridParser("mixed.pdf")
     .parse();
 ```
 
+### IntelligentOcrParser (2.4.0 candidate)
+
+Use this for unified OCR, including full recognised text, document classification,
+source-backed field candidates, layout and detected tables, from PDF, PNG or JPEG.
+
+```java
+import com.extractpdf4j.parsers.IntelligentOcrParser;
+import com.extractpdf4j.ocr.OcrDocument;
+import com.extractpdf4j.ocr.OcrDocumentJson;
+
+OcrDocument document = new IntelligentOcrParser("scan.png")
+    .dpi(300f)
+    .language("eng")
+    .parseDocument();
+String json = OcrDocumentJson.export(document);
+```
+
+The `parse()` method returns only detected tables, which may be empty on
+non-tabular documents; use `parseDocument()` for the full result. Review flags
+and raw evidence should be preserved. Only the 2.4.0 candidate exposes this API;
+see [release status](../release-status.md) and [Unified OCR](../advanced-usage/unified-ocr.md).
+
 ## Comparison table
 
 | Parser | Best for | Needs OCR? | Best default? |
@@ -105,7 +127,8 @@ new HybridParser("mixed.pdf")
 | StreamParser | Text-based PDFs | No | No |
 | LatticeParser | Ruled/grid tables | Sometimes | No |
 | OcrStreamParser | Scanned image-heavy PDFs | Yes | No |
-| HybridParser | Mixed/unknown input | As needed | Yes |
+| HybridParser | Mixed/unknown input, tables | As needed | Yes, for tables |
+| IntelligentOcrParser | Full document OCR (2.4.0 candidate) | As needed | Yes, for document OCR |
 
 ## How to choose
 
@@ -123,6 +146,11 @@ new HybridParser("mixed.pdf")
 - there is no reliable text layer
 - OCR must recover content
 - border structure is weak or secondary
+
+### Choose IntelligentOcrParser when
+- you need recognised text and reviewable semantic/layout information
+- you have scanned forms, receipts, photos or images
+- you want actual detected tables alongside document JSON
 
 ### Choose HybridParser when
 - you are unsure
@@ -172,7 +200,7 @@ new HybridParser("unknown.pdf")
 
 For new implementations:
 
-1. start with `HybridParser`
+1. start with `HybridParser` for tables or `IntelligentOcrParser` for full document OCR
 2. inspect output on real samples
 3. switch to a specialized parser only when a document family is stable and predictable
 

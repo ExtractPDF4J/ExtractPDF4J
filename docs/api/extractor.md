@@ -1,6 +1,6 @@
 # Extractor
 
-This page covers the common parser usage pattern in ExtractPDF4J.
+This page covers the common table parser usage pattern. For the 2.4.0 source candidate's full-document OCR workflow, call `IntelligentOcrParser.parseDocument()` rather than only `parse()`; see [Unified OCR](../advanced-usage/unified-ocr.md).
 
 Although there are multiple parser implementations, they are typically used in a similar way:
 
