@@ -16,6 +16,8 @@ public final class PersistentTsvWorker implements AutoCloseable {
     private final List<String> command;
     private final ReentrantLock lock=new ReentrantLock(true);
     private final Duration timeout;
+    private final long weights;
+    private ModelAdmission.Lease lease;
     private Process process;
     private Path home;
     private BufferedInputStream input;
@@ -23,6 +25,10 @@ public final class PersistentTsvWorker implements AutoCloseable {
     private boolean closed;
     private long lastUsed=System.nanoTime();
     public PersistentTsvWorker(List<String> command,Duration timeout){
+        this(command,timeout,-1);
+    }
+    PersistentTsvWorker(List<String> command,Duration timeout,long weights){
+        this.weights=weights;
         if(command==null||command.isEmpty()||timeout==null||timeout.isZero()||timeout.isNegative()||timeout.compareTo(Duration.ofMinutes(5))>0)
             throw new IllegalArgumentException("Invalid worker configuration");
         this.command=List.copyOf(command);this.timeout=timeout;
@@ -72,6 +78,7 @@ public final class PersistentTsvWorker implements AutoCloseable {
         throw new EOFException("Worker exited");
     }
     private void start()throws IOException{
+        if(weights>=0)lease=ModelAdmission.reserve(weights,ModelAdmission.budget());
         home=Files.createTempDirectory("epdf-model-worker-");
         var args=new ArrayList<>(command);args.addAll(List.of("--worker","--worker-root",home.toString()));
         var builder=new ProcessBuilder(args).directory(home.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD);
@@ -87,6 +94,7 @@ public final class PersistentTsvWorker implements AutoCloseable {
             try{process.getInputStream().close();process.getOutputStream().close();}catch(IOException ignored){}process=null;}
         if(home!=null){try(var paths=Files.walk(home)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}catch(IOException ignored){}home=null;}
         input=null;output=null;
+        if(lease!=null){lease.close();lease=null;}
     }
     /** Reap only an unused worker; never interrupt an active request. */
     void reapIdle(Duration idle){

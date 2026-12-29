@@ -52,4 +52,24 @@ final class ModelAdmission {
         if(bytes<0 || perWorker<(256L<<20) || bytes>(perWorker-(256L<<20))/2)
             throw new IOException("Optional OCR model exceeds memory budget");
     }
+
+    // Sum conservative estimates across concurrent providers in this class loader.
+    private static long reserved;
+    static synchronized Lease reserve(long weights,long limit) throws IOException {
+        check(weights,1,limit-reserved);
+        long cost=2*weights+(256L<<20);
+        reserved+=cost;
+        return new Lease(cost);
+    }
+
+    static final class Lease implements AutoCloseable {
+        private long cost;
+        private Lease(long cost){this.cost=cost;}
+        @Override public void close() {
+            synchronized(ModelAdmission.class) {
+                reserved-=cost;
+                cost=0;
+            }
+        }
+    }
 }

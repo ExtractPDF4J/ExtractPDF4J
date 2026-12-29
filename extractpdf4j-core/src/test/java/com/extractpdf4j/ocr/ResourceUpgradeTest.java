@@ -71,4 +71,29 @@ class ResourceUpgradeTest {
         assertEquals(18,ModelAdmission.include(10,file));
         assertThrows(IOException.class,()->ModelAdmission.include(Long.MAX_VALUE,file));
     }
+    @Test void reservationsAreAtomicAndReleasedOnce() throws Exception {
+        long limit=512L<<20;
+        var pool=Executors.newSingleThreadExecutor();
+        try(var active=ModelAdmission.reserve(64L<<20,limit)){
+            pool.submit(()->assertThrows(IOException.class,()->ModelAdmission.reserve(0,limit)))
+                    .get(5,TimeUnit.SECONDS);
+            active.close();
+            active.close();
+            try(var next=ModelAdmission.reserve(64L<<20,limit)){
+                assertThrows(IOException.class,()->ModelAdmission.reserve(0,limit));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void workerStartupFailureReleasesMemory() throws Exception {
+        try(var worker=new PersistentTsvWorker(java.util.List.of("absent-ocr-provider-test"),
+                java.time.Duration.ofSeconds(1),0)) {
+            var req=new OcrEngine.Request(new java.awt.image.BufferedImage(40,20,1),
+                    1,72,"eng",7,OcrEngine.Content.HANDWRITTEN);
+            assertThrows(IOException.class,()->worker.recognize("trocr",req));
+            try(var next=ModelAdmission.reserve(0,256L<<20)){assertNotNull(next);}
+        }
+    }
 }

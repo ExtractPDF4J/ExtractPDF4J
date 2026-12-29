@@ -14,16 +14,17 @@ public final class TrocrOcrEngine implements OcrEngine {
     private static OcrWorkerPool worker;
     private static List<String> workerCommand=List.of();
     private static Duration workerTimeout;
+    private static long workerWeights;
     private static List<Integer> workerBudget=List.of();
     static {Runtime.getRuntime().addShutdownHook(new Thread(TrocrOcrEngine::closeSharedWorker,"extractpdf4j-trocr-shutdown"));}
     public static synchronized void closeSharedWorker(){if(worker!=null){worker.close();worker=null;workerCommand=List.of();workerTimeout=null;workerBudget=List.of();}}
     public static synchronized OcrWorkerPool.Metrics sharedWorkerMetrics(){return worker==null?new OcrWorkerPool.Metrics(0,0,0,0,0,0,0):worker.metrics();}
-    private static synchronized OcrWorkerPool worker(List<String> command,Duration timeout)throws IOException{
+    private static synchronized OcrWorkerPool worker(List<String> command,Duration timeout,long weights)throws IOException{
         int workers=bounded("extractpdf4j.trocr.workers",1,1,2),queued=bounded("extractpdf4j.trocr.queue",4,0,32),
                 maxPixels=bounded("extractpdf4j.trocr.inflightPixels",40_000_000,10_000,160_000_000),idle=bounded("extractpdf4j.trocr.idleSeconds",120,1,1800);
         List<Integer> budget=List.of(workers,queued,maxPixels,idle);
-        if(worker==null||!workerCommand.equals(command)||!timeout.equals(workerTimeout)||!workerBudget.equals(budget)){
-            closeSharedWorker();worker=new OcrWorkerPool(command,timeout,workers,queued,maxPixels,Duration.ofSeconds(idle));workerCommand=List.copyOf(command);workerTimeout=timeout;workerBudget=budget;
+        if(worker==null||workerWeights!=weights||!workerCommand.equals(command)||!timeout.equals(workerTimeout)||!workerBudget.equals(budget)){
+            closeSharedWorker();worker=new OcrWorkerPool(command,timeout,workers,queued,maxPixels,Duration.ofSeconds(idle),weights);workerWeights=weights;workerCommand=List.copyOf(command);workerTimeout=timeout;workerBudget=budget;
         }
         return worker;
     }
@@ -78,8 +79,10 @@ public final class TrocrOcrEngine implements OcrEngine {
         if(persistent){
             // Request paths live under the worker's private root, never in command arguments.
             var stable=new ArrayList<>(command);int imageArg=stable.indexOf("--image");stable.remove(imageArg+1);stable.remove(imageArg);
-            result=worker(stable,timeout).recognize(id(),request);
-        }else result=new TsvCommandEngine(id(),command,supportedContent(),timeout).recognize(request);
+            result=worker(stable,timeout,weights).recognize(id(),request);
+        }else try(var lease=ModelAdmission.reserve(weights,ModelAdmission.budget())) {
+            result=new TsvCommandEngine(id(),command,supportedContent(),timeout).recognize(request);
+        }
         if(result.words().stream().anyMatch(w->w.granularity()!=Granularity.LINE||w.confidenceScope()!=ConfidenceScope.UNKNOWN||w.confidence()!=-1))
             throw new IOException("TrOCR must return actual line geometry and unknown confidence");
         return result;

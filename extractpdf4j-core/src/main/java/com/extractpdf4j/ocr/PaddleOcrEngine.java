@@ -47,7 +47,8 @@ public final class PaddleOcrEngine implements OcrEngine {
             if(Files.isRegularFile(file))weights=ModelAdmission.include(weights,file);
             command.addAll(List.of("--textline-orientation","--orientation-model-dir",Path.of(orientation).toAbsolutePath().toString()));
         }
-        ModelAdmission.check(weights,1,ModelAdmission.budget());
-        return new TsvCommandEngine(id(),command,supportedContent(),Duration.ofSeconds(120)).recognize(request);
+        try(var lease=ModelAdmission.reserve(weights,ModelAdmission.budget())) {
+            return new TsvCommandEngine(id(),command,supportedContent(),Duration.ofSeconds(120)).recognize(request);
+        }
     }
 }
