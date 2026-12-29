@@ -25,8 +25,8 @@ public final class OcrDewarp {
                 double offset=shift(x);
                 for(int y=0;y<height;y++){
                     double v=y+offset;
-                    if(v<0||v>=height-1){output.setRGB(x,y,0xffffff);continue;}
-                    int lo=(int)v;double f=v-lo;int rgb1=source.getRGB(x,lo),rgb2=source.getRGB(x,lo+1),rgb=0;
+                    if(v<0||v>height-1){output.setRGB(x,y,0xffffff);continue;}
+                    int lo=(int)v;double f=v-lo;int rgb1=source.getRGB(x,lo),rgb2=source.getRGB(x,Math.min(height-1,lo+1)),rgb=0;
                     for(int bit=16;bit>=0;bit-=8)rgb|=(int)Math.round(((rgb1>>bit)&255)*(1-f)+((rgb2>>bit)&255)*f)<<bit;
                     output.setRGB(x,y,rgb);
                 }

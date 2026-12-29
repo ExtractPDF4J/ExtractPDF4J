@@ -70,25 +70,32 @@ public final class OcrVisualArtifacts {
                     Set.of("stamp","seal","official stamp","official seal").contains(label)?"STAMP_OR_SEAL_CANDIDATE":null;
             if(subtype==null)continue;
             Box b=f.sourceBox();
-            int x=Math.max(0,(int)(b.x()/scale)),y=Math.max(0,(int)Math.ceil((b.y()+b.height())/scale));
-            int w=Math.min(image.getWidth()-x,(int)Math.ceil(Math.max(b.width()*2,90)/scale));
-            int h=Math.min(image.getHeight()-y,(int)Math.ceil(45/scale));
-            if(w<5||h<5)continue;
-            Box region=new Box(x*scale,y*scale,w*scale,h*scale);
-            boolean overlapsText=false;
-            for(int j=0;j<evidence.fields().size();j++)if(j!=i) {
-                var other=evidence.fields().get(j).sourceBox();
-                if(region.contains(other.x()+other.width()/2,other.y()+other.height()/2)){overlapsText=true;break;}
+            // Consider both writing below a prompt and inline form responses.
+            for(boolean inline:new boolean[]{false,true}) {
+                int x=Math.max(0,(int)Math.ceil((inline?b.x()+b.width()+2:b.x())/scale));
+                int y=Math.max(0,(int)Math.ceil((inline?b.y()-b.height():b.y()+b.height())/scale));
+                int w=Math.min(image.getWidth()-x,(int)Math.ceil(Math.max(b.width()*2,90)/scale));
+                int h=Math.min(image.getHeight()-y,(int)Math.ceil(45/scale));
+                if(w<5||h<5)continue;
+                Box region=new Box(x*scale,y*scale,w*scale,h*scale);
+                boolean overlapsText=false;
+                for(int j=0;j<evidence.fields().size();j++)if(j!=i) {
+                    var other=evidence.fields().get(j).sourceBox();
+                    if(region.contains(other.x()+other.width()/2,other.y()+other.height()/2)){overlapsText=true;break;}
+                }
+                if(overlapsText)continue;
+                int step=Math.max(1,Math.max(w,h)/250),n=0,ink=0;int minX=w,minY=h,maxX=0,maxY=0;
+                for(int yy=0;yy<h;yy+=step)for(int xx=0;xx<w;xx+=step) {
+                    int rgb=image.getRGB(x+xx,y+yy),gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;n++;
+                    int saturation=Math.max((rgb>>16)&255,Math.max((rgb>>8)&255,rgb&255))
+                            -Math.min((rgb>>16)&255,Math.min((rgb>>8)&255,rgb&255));
+                    if(gray<125 || (saturation>=90 && gray<190)){ink++;minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy);}
+                }
+                if(n==0||ink/(double)n<.015||ink/(double)n>.55||maxX-minX<8||maxY-minY<5)continue;
+                Box mark=new Box((x+minX)*scale,(y+minY)*scale,(maxX-minX+step)*scale,(maxY-minY+step)*scale);
+                out.add(new Artifact(Kind.MARK_CANDIDATE,subtype,"INK_OBSERVED",mark,List.of(),List.of(i),true));
+                break;
             }
-            if(overlapsText)continue;
-            int step=Math.max(1,Math.max(w,h)/250),n=0,ink=0;int minX=w,minY=h,maxX=0,maxY=0;
-            for(int yy=0;yy<h;yy+=step)for(int xx=0;xx<w;xx+=step) {
-                int rgb=image.getRGB(x+xx,y+yy),gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;n++;
-                if(gray<125){ink++;minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy);}
-            }
-            if(n==0||ink/(double)n<.015||ink/(double)n>.55||maxX-minX<8||maxY-minY<5)continue;
-            Box mark=new Box((x+minX)*scale,(y+minY)*scale,(maxX-minX+step)*scale,(maxY-minY+step)*scale);
-            out.add(new Artifact(Kind.MARK_CANDIDATE,subtype,"INK_OBSERVED",mark,List.of(),List.of(i),true));
         }
     }
     private static void checkboxes(BufferedImage image,double unit,OcrEvidence evidence,List<Artifact> out) {
@@ -136,6 +143,21 @@ public final class OcrVisualArtifacts {
                 var b=evidence.fields().get(i).sourceBox();
                 if(b.x()>=box.x()+box.width()&&b.x()-box.x()-box.width()<Math.max(35,box.width()*4)
                         &&Math.abs(b.y()+b.height()/2-box.y()-box.height()/2)<box.height()*.7)labels.add(i);
+            }
+            // A right-hand checkbox can have its prompt on the left.
+            // Accept only the closest same-row word, with no competing right label.
+            if(labels.isEmpty()) {
+                int closest=-1;
+                double gap=Math.max(20,box.width()*2);
+                for(int i=0;i<evidence.fields().size();i++) {
+                    Box b=evidence.fields().get(i).sourceBox();
+                    double dx=box.x()-b.x()-b.width();
+                    if(dx>=0 && dx<gap && Math.abs(b.y()+b.height()/2-box.y()-box.height()/2)<box.height()*.5) {
+                        closest=i;
+                        gap=dx;
+                    }
+                }
+                if(closest>=0)labels.add(closest);
             }
             if(labels.isEmpty())continue;
             if(out.stream().anyMatch(a->a.kind()==Kind.BARCODE&&a.sourceBox().contains(box.x()+box.width()/2,box.y()+box.height()/2)))continue;

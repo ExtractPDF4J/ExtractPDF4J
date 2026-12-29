@@ -63,6 +63,7 @@ public final class TrocrOcrEngine implements OcrEngine {
         ModelAdmission.check(Files.size(model.resolve("model.safetensors")),
                 persistent?bounded("extractpdf4j.trocr.workers",1,1,2):1,ModelAdmission.budget());
         String onnx=System.getProperty("extractpdf4j.trocr.encoderOnnx");
+        if(Boolean.getBoolean("extractpdf4j.trocr.enhanceLines"))command.add("--enhance-lines");
         if(onnx!=null){if(!Boolean.getBoolean("extractpdf4j.trocr.experimentalOnnx"))throw new IOException("ONNX encoder requires explicit experimental opt-in after validation");Path path=Path.of(onnx).toAbsolutePath();if(!Files.isRegularFile(path))throw new IOException("Provision local ONNX encoder");command.addAll(List.of("--encoder-onnx",path.toString()));}
         if(request.psm()==7&&!persistent)command.add("--single-line");
         else if(request.psm()!=7||TrocrOcrEngine.provisioned()){
