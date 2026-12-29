@@ -58,7 +58,7 @@ public final class OcrPageRecovery {
                 var evidence=new OcrPipeline(provider,List.of(),bounded,layout,transform,validators,false)
                         .recognize(enhanced.image(),baseline.number(),dpi*enhanced.scaleX(),language,alternatePsm).evidence();
                 // Boxes already map to original page points; expose original raster DPI as well.
-                evidence=new OcrEvidence(evidence.page(),dpi,evidence.engine(),evidence.fields(),evidence.tableRegions(),evidence.warnings(),evidence.layout());
+                evidence=new OcrEvidence(evidence.page(),dpi,evidence.engine(),evidence.fields(),evidence.tableRegions(),evidence.warnings(),evidence.layout(),evidence.analysisBoxes());
                 var candidate=analyzer.analyze(evidence);
                 candidates.add(candidate);
                 boolean choose=empty&&selected==baseline&&credible(candidate);

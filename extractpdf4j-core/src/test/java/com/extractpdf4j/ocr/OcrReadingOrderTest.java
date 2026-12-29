@@ -28,6 +28,13 @@ class OcrReadingOrderTest {
         var w=List.of(line("$15.00",200,17,65,12),line("Claimed",5,15,70,12));
         assertEquals("Claimed|$15.00",words(OcrReadingOrder.regions(ids(w),w,12),w));
     }
+    @Test void repeatedExplicitLabelsStayPairedAcrossWideGutters(){
+        var w=List.of(line("Patient:",10,20,90,12),line("SAMPLE PERSON",210,20,90,12),
+                line("Visit date:",10,45,90,12),line("29/12/2026",210,45,90,12),
+                line("Currency:",10,70,90,12),line("NZD",210,70,50,12));
+        assertEquals("Patient:|SAMPLE PERSON|Visit date:|29/12/2026|Currency:|NZD",
+                words(OcrReadingOrder.regions(ids(w),w,12),w));
+    }
     @Test void directionOfSustainedRtlColumns(){
         var w=List.of(line("يمين أول",200,20,90,12),line("يسار أول",10,22,90,12),
                 line("يسار ثان",10,42,90,12),line("يمين ثان",200,40,90,12));

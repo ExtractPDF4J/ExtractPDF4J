@@ -194,6 +194,24 @@ class OcrAdvancedDocumentTest {
         assertTrue(OcrAdaptivePreparation.quadrilateral(photo).isEmpty());
     }
 
+    @Test void photoBoundaryDoesNotClipTheShadowedPaperEdge(){
+        var photo=new BufferedImage(500,650,BufferedImage.TYPE_BYTE_GRAY);
+        var polygon=new java.awt.Polygon(new int[]{55,455,430,30},new int[]{40,66,603,558},4);
+        for(int y=0;y<photo.getHeight();y++)for(int x=0;x<photo.getWidth();x++){
+            // A broad left-hand/lower shadow makes the paper darker than the
+            // original absolute seed threshold, but the real edge remains visible.
+            double shadow=1-.46*(1-x/500.0)*(y/650.0);
+            int value=(int)Math.round((polygon.contains(x,y)?241:128)*shadow);
+            photo.getRaster().setSample(x,y,0,value);
+        }
+        var detected=OcrAdaptivePreparation.quadrilateral(photo);
+        assertEquals(4,detected.size());
+        for(int i=0;i<4;i++){
+            assertEquals(polygon.xpoints[i],detected.get(i).x(),9);
+            assertEquals(polygon.ypoints[i],detected.get(i).y(),9);
+        }
+    }
+
     @Test void searchablePdfRetainsOriginalAndAddsSelectableText(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp)throws Exception {
         var source=temp.resolve("source.pdf");var output=temp.resolve("searchable.pdf");
         try(var doc=new org.apache.pdfbox.pdmodel.PDDocument()){doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());doc.save(source.toFile());}

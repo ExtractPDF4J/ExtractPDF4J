@@ -64,7 +64,10 @@ public final class OcrAdaptivePreparation {
         // a busy background does not become a page-cropping suggestion.
         if(borderCount>0&&borderSum/(double)borderCount<=155) {
             var absolute=componentCorners(state,w,h,scale);
-            if(!absolute.isEmpty()){small.flush();return absolute;}
+            if(!absolute.isEmpty()){
+                var refined=refineBoundary(absolute,luminance,w,h,scale);
+                if(!refined.isEmpty()){small.flush();return refined;}
+            }
         }
         byte[] relative=new byte[n];
         double[] top=new double[w],bottom=new double[w],left=new double[h],right=new double[h];
@@ -89,7 +92,89 @@ public final class OcrAdaptivePreparation {
         // with an artificial border: never remove source content in that case.
         if(corners.stream().anyMatch(p->p.x()*scale<=4||p.y()*scale<=4||
                 p.x()*scale>=w-5||p.y()*scale>=h-5))corners=List.of();
-        small.flush();return corners;
+        var refined=refineBoundary(corners,luminance,w,h,scale);
+        small.flush();return refined;
+    }
+
+    private record EdgeSample(double t,double offset){}
+    private record EdgeLine(double x,double y,double dx,double dy){}
+    /**
+     * A thresholded bright component is only a seed: under a shadow it can
+     * stop well inside the paper. Search outward along edge normals for the
+     * dark-to-light paper boundary, then fit a supported straight line.
+     * Refuse weak/ambiguous edges rather than using an inward crop.
+     */
+    private static List<OcrImageOptions.Point> refineBoundary(List<OcrImageOptions.Point> seed,
+            int[] luminance,int w,int h,double scale) {
+        if(seed.size()!=4)return List.of();
+        List<EdgeLine> edges=new ArrayList<>(4);
+        int radius=Math.max(6,(int)(Math.min(w,h)*.20));
+        for(int i=0;i<4;i++){
+            var p=seed.get(i);var q=seed.get((i+1)%4);
+            double x=p.x()*scale,y=p.y()*scale,dx=(q.x()-p.x())*scale,dy=(q.y()-p.y())*scale;
+            double length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+            List<EdgeSample> samples=new ArrayList<>();
+            for(int k=0;k<25;k++){
+                double t=.08+.84*k/24.0,sx=x+t*dx,sy=y+t*dy;
+                double best=9;int offset=0;
+                for(int j=-radius;j<=4;j++){
+                    double dark=sample(luminance,w,h,sx+(j-2)*nx,sy+(j-2)*ny);
+                    double light=sample(luminance,w,h,sx+(j+2)*nx,sy+(j+2)*ny);
+                    if(dark<0||light<0)continue;
+                    double gradient=light-dark;
+                    if(gradient>best){best=gradient;offset=j;}
+                }
+                if(best>9)samples.add(new EdgeSample(t,offset));
+            }
+            // Deterministic, bounded robust fit; isolated letters or shadow
+            // transitions cannot win without supporting the length of the edge.
+            List<EdgeSample> best=List.of();double bestError=Double.POSITIVE_INFINITY;
+            for(int a=0;a<samples.size();a++)for(int b=a+1;b<samples.size();b++){
+                EdgeSample first=samples.get(a),last=samples.get(b);
+                if(last.t()-first.t()<.4)continue;
+                double slope=(last.offset()-first.offset())/(last.t()-first.t());
+                double intercept=first.offset()-slope*first.t();
+                List<EdgeSample> inliers=new ArrayList<>();double error=0;
+                for(var v:samples){
+                    double residual=Math.abs(v.offset()-(intercept+slope*v.t()));
+                    if(residual<=2.5){inliers.add(v);error+=residual;}
+                }
+                if(inliers.size()>best.size()||inliers.size()==best.size()&&error<bestError){best=inliers;bestError=error;}
+            }
+            if(best.size()<15||best.get(0).t()>.28||best.get(best.size()-1).t()<.72)return List.of();
+            double meanT=best.stream().mapToDouble(EdgeSample::t).average().orElseThrow();
+            double meanOffset=best.stream().mapToDouble(EdgeSample::offset).average().orElseThrow();
+            double numerator=0,denominator=0;
+            for(var v:best){numerator+=(v.t()-meanT)*(v.offset()-meanOffset);denominator+=Math.pow(v.t()-meanT,2);}
+            double slope=numerator/denominator,intercept=meanOffset-slope*meanT;
+            // Retain a small outside safety margin for antialiasing and edge ink.
+            intercept-=2;
+            edges.add(new EdgeLine(x+intercept*nx,y+intercept*ny,dx+slope*nx,dy+slope*ny));
+        }
+        List<OcrImageOptions.Point> corners=new ArrayList<>(4);
+        for(int i=0;i<4;i++){
+            var a=edges.get((i+3)%4);var b=edges.get(i);
+            double det=a.dx()*b.dy()-a.dy()*b.dx();
+            if(Math.abs(det)<1)return List.of();
+            double t=((b.x()-a.x())*b.dy()-(b.y()-a.y())*b.dx())/det;
+            double x=a.x()+t*a.dx(),y=a.y()+t*a.dy();
+            if(x<1||y<1||x>w-2||y>h-2)return List.of();
+            corners.add(new OcrImageOptions.Point(x/scale,y/scale));
+        }
+        // Reject malformed intersections and any fitted boundary that cuts
+        // appreciably inside the original connected paper component.
+        for(int i=0;i<4;i++){
+            var a=corners.get(i);var b=corners.get((i+1)%4);
+            var c=corners.get((i+2)%4);
+            double dx=b.x()-a.x(),dy=b.y()-a.y(),length=Math.hypot(dx,dy);
+            if(length<Math.min(w,h)*.18/scale||dx*(c.y()-b.y())-dy*(c.x()-b.x())<=0)return List.of();
+            for(var p:seed)if((dx*(p.y()-a.y())-dy*(p.x()-a.x()))/length < -3/scale)return List.of();
+        }
+        return List.copyOf(corners);
+    }
+    private static double sample(int[] luminance,int w,int h,double x,double y){
+        int ix=(int)Math.round(x),iy=(int)Math.round(y);
+        return ix<0||iy<0||ix>=w||iy>=h?-1:luminance[iy*w+ix];
     }
 
     private static List<OcrImageOptions.Point> componentCorners(byte[] state,int w,int h,double scale) {
