@@ -205,7 +205,20 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         return new Grid(kind,outer,rows,cols,cells,warnings.stream().distinct().toList());
     }
     private static boolean border(List<Segment> lines,double fixed,double start,double end,double tolerance) {
-        return lines.stream().anyMatch(s->Math.abs(s.fixed-fixed)<=tolerance&&overlap(s.start,s.end,start,end)>=(end-start)*.8);
+        // A short dropout in a scanned rule should not create a merged cell.
+        // Require both endpoints, a narrow gap and actual ink on both sides.
+        double length=end-start;
+        double fromStart=start,fromEnd=end;
+        for(Segment segment:lines) {
+            if(Math.abs(segment.fixed-fixed)>tolerance)continue;
+            double covered=overlap(segment.start,segment.end,start,end);
+            if(covered>=length*.8)return true;
+            if(covered<length*.2)continue;
+            if(segment.start<=start+tolerance)fromStart=Math.max(fromStart,segment.end);
+            if(segment.end>=end-tolerance)fromEnd=Math.min(fromEnd,segment.start);
+        }
+        return fromStart>start && fromEnd<end && fromEnd-fromStart<=Math.min(length*.12,3*tolerance)
+                && fromStart>=start+length*.2 && fromEnd<=end-length*.2;
     }
     private static int root(int[] p,int i){while(p[i]!=i){p[i]=p[p[i]];i=p[i];}return i;}
     private static void union(int[] p,int a,int b){p[root(p,a)]=root(p,b);}

@@ -1,0 +1,62 @@
+package com.extractpdf4j.ocr;
+
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import static com.extractpdf4j.ocr.OcrEngine.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class LayoutUpgradeTest {
+    private static OcrLayout.Grid grid(int gap) {
+        var image=new BufferedImage(330,230,BufferedImage.TYPE_INT_RGB);
+        var g=image.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0,0,330,230);
+        g.setColor(Color.BLACK);
+        for(int y:new int[]{10,110,210})g.drawLine(10,y,310,y);
+        for(int x:new int[]{10,310})g.drawLine(x,10,x,210);
+        g.drawLine(120,10,120,60-gap);
+        g.drawLine(120,60+gap,120,210);
+        g.dispose();
+        var words=List.of(new Word("Item",98,new Box(25,40,45,15),1,1,1,1),
+                new Word("Units",98,new Box(160,40,45,15),1,1,1,2),
+                new Word("Box",98,new Box(25,140,45,15),1,1,2,1));
+        return new GeometricLayoutEngine().analyze(image,new Result("fixture",words)).tables().get(0);
+    }
+
+    @Test void fragmentedDividerKeepsColumnsAndWideGapKeepsSpan() {
+        assertEquals(4,grid(4).cells().size());
+        assertEquals(2,grid(25).cells().get(0).columnSpan());
+    }
+
+    private static OcrDocument.Page page(int n,boolean header,String invoice) {
+        var cells=new ArrayList<OcrLayout.Cell>();
+        for(int row=0;row<2;row++) {
+            String[] values=header&&row==0?new String[]{"Item","Units","Price"}:
+                    new String[]{"Parts","3","21.00"};
+            for(int c=0;c<3;c++)cells.add(new OcrLayout.Cell(row,c,1,1,
+                    new Box(c*100,row*20,100,20),values[c],List.of()));
+        }
+        var box=new Box(0,0,300,40);
+        var grid=new OcrLayout.Grid(OcrLayout.Kind.RULED_TABLE,box,2,3,cells,List.of());
+        var layout=new OcrLayout(List.of(),List.of(grid),List.of());
+        var evidence=new OcrEvidence(n,72,"fixture",List.of(),List.of(box),List.of(),layout);
+        var fields=new ArrayList<OcrDocument.Field>();
+        if(invoice!=null)fields.add(new OcrDocument.Field("invoice_number","Invoice",invoice,
+                box,List.of(),98,false,"inline"));
+        var type=n==1?OcrDocument.Type.INVOICE:OcrDocument.Type.UNKNOWN;
+        return new OcrDocument.Page(n,new OcrDocument.Classification(type,List.of()),"",
+                fields,List.of(),evidence);
+    }
+
+    @Test void chainUsesFirstHeaderButNeverCrossesConflictingIdentifier() {
+        var doc=new OcrDocument(List.of(page(1,true,"A"),page(2,false,null),page(3,false,null),
+                page(4,true,"A"),page(5,true,"B")));
+        var seq=doc.tableSequences().get(0);
+        assertEquals(4,seq.sourceTables().size());
+        assertEquals(7,seq.rows().size());
+        assertEquals(3,doc.structureLinks().size());
+        assertEquals(1,seq.rows().get(6).rowIndex());
+    }
+}
