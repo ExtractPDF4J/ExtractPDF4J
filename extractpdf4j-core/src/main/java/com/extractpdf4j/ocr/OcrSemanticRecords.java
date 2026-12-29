@@ -50,11 +50,15 @@ public final class OcrSemanticRecords {
             Set<String> keys=new HashSet<>(columns.values());Kind kind;
             if(keys.containsAll(Set.of("test","result"))&&(keys.contains("unit")||keys.contains("reference_range")))kind=Kind.LAB_RESULT;
             else if(keys.contains("medication")&&(keys.contains("dose")||keys.contains("frequency")||keys.contains("strength")))kind=Kind.MEDICATION;
+            else if(page.classification().type()==Type.BANK_STATEMENT &&
+                    keys.containsAll(Set.of("date","description","debit","credit")) &&
+                    !keys.contains("balance"))kind=Kind.BANK_TRANSACTION;
             else if(keys.containsAll(Set.of("date","balance"))&&(keys.contains("debit")||keys.contains("credit")))kind=Kind.BANK_TRANSACTION;
             else if(keys.contains("claimed_amount")&&(keys.contains("item")||keys.contains("description")))kind=Kind.CLAIM_LINE;
             else if(keys.contains("amount")&&(keys.contains("item")||keys.contains("description"))
                     &&Set.of(Type.MEDICAL_RECEIPT,Type.RECEIPT).contains(page.classification().type()))kind=Kind.RECEIPT_LINE;
-            else if(keys.contains("amount")&&(keys.contains("item")||keys.contains("description"))&&keys.contains("unit_price"))kind=Kind.INVOICE_LINE;
+            else if(keys.contains("amount")&&(keys.contains("item")||keys.contains("description"))&& (keys.contains("unit_price") ||
+                    (page.classification().type()==Type.INVOICE && keys.contains("quantity"))))kind=Kind.INVOICE_LINE;
             else continue;
             for(int row=1;row<grid.rows();row++) {
                 Map<String,Value> values=new LinkedHashMap<>();boolean uncertain=false;
@@ -66,11 +70,18 @@ public final class OcrSemanticRecords {
                 boolean meaningful=switch(kind) {
                     case LAB_RESULT -> values.containsKey("test")&&values.containsKey("result");
                     case MEDICATION -> values.containsKey("medication");
-                    case BANK_TRANSACTION -> values.containsKey("date")&&values.containsKey("balance");
+                    case BANK_TRANSACTION -> values.containsKey("date") && (keys.contains("balance")
+                            ? values.containsKey("balance") : transactionWithoutBalance(values));
                     case CLAIM_LINE -> values.containsKey("claimed_amount")&&(values.containsKey("item")||values.containsKey("description"));
                     case INVOICE_LINE, RECEIPT_LINE -> values.containsKey("amount")&&(values.containsKey("item")||values.containsKey("description"));
                 };
                 if(!meaningful)continue;
+                if(kind==Kind.BANK_TRANSACTION&&!keys.contains("balance"))uncertain=true;
+                if(kind==Kind.INVOICE_LINE&&!keys.contains("unit_price")) {
+                    if(!values.containsKey("quantity")||amount(values.get("amount").text())==null||
+                            !values.get("quantity").text().matches("[0-9]+([.][0-9]+)?"))continue;
+                    uncertain=true;
+                }
                 List<Validation> validations=new ArrayList<>();
                 if(kind==Kind.INVOICE_LINE||kind==Kind.RECEIPT_LINE)lineTotal(values,validations);
                 records.add(new Record(kind,t,row,values,uncertain||grid.kind()==OcrLayout.Kind.BORDERLESS_TABLE||
@@ -98,6 +109,13 @@ public final class OcrSemanticRecords {
         }
         return List.copyOf(records);
     }
+    private static boolean transactionWithoutBalance(Map<String,Value> values) {
+        if(!values.containsKey("description") ||
+                !values.get("date").text().matches("[0-9]{1,4}[-./][0-9]{1,2}[-./][0-9]{1,4}"))return false;
+        if(values.containsKey("credit")==values.containsKey("debit"))return false;
+        return amount(values.getOrDefault("credit",values.get("debit")).text())!=null;
+    }
+
     private static Value of(Field f){return new Value(f.value(),f.sourceBox(),f.tokenIndices());}
     static String normalize(String s){return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").strip();}
     private record Amount(BigDecimal number,String currency) {}
