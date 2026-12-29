@@ -90,4 +90,22 @@ class LayoutUpgradeTest {
         assertEquals(2,blocks.size());
         assertEquals(6,blocks.get(0).tokenIndices().size());
     }
+    @Test void ruleInsideTokenIsOmittedOnlyFromDisplayText() {
+        var image=new BufferedImage(400,240,BufferedImage.TYPE_INT_RGB);
+        var g=image.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0,0,400,240);
+        g.setColor(Color.BLACK);
+        for(int x:new int[]{20,200,380})g.drawLine(x,20,x,220);
+        for(int y:new int[]{20,120,220})g.drawLine(20,y,380,y);
+        g.dispose();
+        var words=List.of(new Word("West",90,new Box(40,50,60,30),1,1,1,1),
+                new Word("|",90,new Box(115,50,5,30),1,1,1,2),
+                new Word("|",41,new Box(194,50,10,30),1,1,1,3),
+                new Word("Zone",95,new Box(240,50,70,30),1,1,1,4));
+        var grid=new GeometricLayoutEngine().analyze(image,words).tables().get(0);
+        assertEquals("West |",grid.cells().get(0).text());
+        assertEquals(List.of(0,1,2),grid.cells().get(0).tokenIndices());
+        assertTrue(grid.warnings().stream().anyMatch(s->s.contains("Vertical rule")));
+    }
 }

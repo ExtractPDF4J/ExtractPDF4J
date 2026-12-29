@@ -245,10 +245,27 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
                 if(crosses)warnings.add("OCR token crosses a cell border; content was not split or guessed");
                 assigned.add(i);
             }
-            ids=assigned;
-            cells.add(new Cell(r0,c0,r1-r0+1,c1-c0+1,box,multiline(ids,words),ids));
+            // Preserve raw token references, even when a physical divider is
+            // mistaken for punctuation in an otherwise populated cell.
+            var visible=assigned.stream().filter(i->!divider(words.get(i),box,vs,tolerance)).toList();
+            if(visible.isEmpty())visible=assigned;
+            if(visible.size()!=assigned.size())
+                warnings.add("Vertical rule omitted from cell text; original OCR token retained for review");
+            cells.add(new Cell(r0,c0,r1-r0+1,c1-c0+1,box,multiline(visible,words),assigned));
         }
         return new Grid(kind,outer,rows,cols,cells,warnings.stream().distinct().toList());
+    }
+    private static boolean divider(Word word,Box cell,List<Segment> rules,double tolerance) {
+        if(!word.text().equals("|") || word.granularity()!=Granularity.WORD)return false;
+        Box ink=word.box();
+        if(ink.width()>=ink.height() || ink.height()<cell.height()*.2)return false;
+        for(var line:rules) {
+            if(Math.min(Math.abs(line.fixed-cell.x()),Math.abs(line.fixed-cell.x()-cell.width()))>tolerance)continue;
+            if(line.fixed>=ink.x() && line.fixed<=ink.x()+ink.width()
+                    && line.start<=cell.y()+tolerance && line.end>=cell.y()+cell.height()-tolerance
+                    && line.start<ink.y() && line.end>ink.y()+ink.height())return true;
+        }
+        return false;
     }
     private static boolean border(List<Segment> lines,double fixed,double start,double end,double tolerance) {
         // A short dropout in a scanned rule should not create a merged cell.
