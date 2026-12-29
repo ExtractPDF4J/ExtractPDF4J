@@ -61,4 +61,33 @@ class LayoutUpgradeTest {
         assertEquals(3,doc.structureLinks().size());
         assertEquals(1,seq.rows().get(6).rowIndex());
     }
+
+    @Test void tiltedRowsStayInOneGrid() {
+        var image=new BufferedImage(600,340,BufferedImage.TYPE_INT_RGB);
+        var g=image.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0,0,600,340);
+        g.setColor(Color.BLACK);
+        g.setStroke(new java.awt.BasicStroke(3));
+        for(int x:new int[]{40,290,560})g.drawLine(x,20,x,305);
+        for(int y:new int[]{20,90,160,230,300})g.drawLine(40,y,560,y+4);
+        g.dispose();
+        var words=List.of(new Word("Item",98,new Box(60,45,45,15),1,1,1,1),
+                new Word("Units",98,new Box(320,45,45,15),1,1,1,2),
+                new Word("Box",98,new Box(60,120,45,15),1,1,2,1));
+        var tables=new GeometricLayoutEngine().analyze(image,words).tables();
+        assertEquals(1,tables.size());
+        assertEquals(4,tables.get(0).rows());
+        assertEquals(8,tables.get(0).cells().size());
+    }
+
+    @Test void adjacentProseLinesRemainTogetherAcrossOneColumn() {
+        var image=new BufferedImage(600,340,BufferedImage.TYPE_INT_RGB);
+        var words=new ArrayList<Word>();
+        for(int y:new int[]{30,65,160,195})for(int x:new int[]{30,90,150})
+            words.add(new Word("text",98,new Box(x,y,54,16),1,1,y,x));
+        var blocks=new GeometricLayoutEngine().analyze(image,words).blocks();
+        assertEquals(2,blocks.size());
+        assertEquals(6,blocks.get(0).tokenIndices().size());
+    }
 }

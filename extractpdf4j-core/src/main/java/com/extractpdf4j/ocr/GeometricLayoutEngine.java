@@ -48,7 +48,7 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         }
         List<Integer> remaining=IntStream.range(0,words.size()).filter(i->!used.contains(i)).boxed().toList();
         double height=medianHeight(words);
-        for(var region:OcrReadingOrder.regions(remaining,words,height)) {
+        for(var region:paragraphs(OcrReadingOrder.regions(remaining,words,height),words,height)) {
             String text=lines(region,words).stream().map(line->text(line,words)).collect(Collectors.joining("\n"));
             blocks.add(new Block(Kind.TEXT,bounds(region,words),text,region,0));
         }
@@ -58,6 +58,22 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         List<Block> ordered=new ArrayList<>();
         for(int i:order) {var b=blocks.get(i);ordered.add(new Block(b.kind(),b.box(),b.text(),b.tokenIndices(),ordered.size()));}
         return new OcrLayout(ordered,tables,warnings.stream().distinct().toList());
+    }
+    /** Regroup aligned prose after column ordering without folding form fields into paragraphs. */
+    private static List<List<Integer>> paragraphs(List<List<Integer>> regions,List<Word> words,double height) {
+        List<List<Integer>> result=new ArrayList<>();
+        Box prior=null;
+        for(var ids:regions) {
+            Box box=bounds(ids,words);
+            boolean prose=ids.size()>=3 && box.height()<2*height && box.width()>6*height
+                    && ids.stream().noneMatch(i->words.get(i).text().endsWith(":"));
+            double gap=prior==null?0:box.y()-prior.y()-prior.height();
+            if(prose && prior!=null && gap>=0 && gap<=1.8*height && Math.abs(box.x()-prior.x())<=height)
+                result.get(result.size()-1).addAll(ids);
+            else result.add(new ArrayList<>(ids));
+            prior=prose?box:null;
+        }
+        return result;
     }
     private List<Grid> ruled(BufferedImage source,List<Word> words) {
         int step=Math.max(1,(int)Math.ceil(Math.max(source.getWidth(),source.getHeight())/1400.0));
@@ -85,7 +101,7 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
                 ink[y][x]=value<120 || value<=180&&paper-value>=48;
             }
         }
-        List<Segment> horizontal=segments(ink,true,Math.max(30,width/8),step);
+        List<Segment> horizontal=consolidate(segments(ink,true,Math.max(30,width/8),step),step);
         List<Segment> vertical=segments(ink,false,Math.max(25,height/20),step);
         List<List<Segment>> groups=new ArrayList<>();
         for(Segment s:horizontal) {
@@ -126,6 +142,34 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
             }
         }
         return result;
+    }
+    // A slightly slanted rule projects onto several adjacent scanlines. Join
+    // strongly overlapping projections within one thin band, never across a gutter.
+    private static List<Segment> consolidate(List<Segment> lines,int step) {
+        var bands=new ArrayList<Segment>();
+        var starts=new ArrayList<Double>();
+        for(var line:lines) {
+            int match=-1;
+            for(int i=bands.size()-1;i>=0;i--) {
+                if(line.fixed-starts.get(i)>6*step)break;
+                var band=bands.get(i);
+                if(line.fixed<=band.fixed || line.fixed-band.fixed>2*step)continue;
+                double shared=overlap(band.start,band.end,line.start,line.end);
+                if(shared>=.5*Math.min(band.end-band.start,line.end-line.start)){match=i;break;}
+            }
+            if(match<0) {
+                bands.add(line);
+                starts.add(line.fixed);
+            } else {
+                var band=bands.get(match);
+                bands.set(match,new Segment(line.fixed,Math.min(band.start,line.start),Math.max(band.end,line.end)));
+            }
+        }
+        for(int i=0;i<bands.size();i++) {
+            var band=bands.get(i);
+            bands.set(i,new Segment((starts.get(i)+band.fixed)/2,band.start,band.end));
+        }
+        return bands;
     }
     private static List<Segment> segments(boolean[][] ink,boolean horizontal,int minimum,int step) {
         List<Segment> raw=new ArrayList<>();int outer=horizontal?ink.length:ink[0].length,inner=horizontal?ink[0].length:ink.length;
