@@ -8,6 +8,11 @@ The project follows **Semantic Versioning** and this changelog format is inspire
 
 ## [2.4.0] — release candidate
 
+### Release packaging
+- Publish thin core, CLI and service libraries with sources, Javadoc and POMs to Maven Central; retain all Java/native dependency declarations and extraction code.
+- Standalone portable and platform-specific CLI/service JARs are GitHub Release downloads (or default source builds), rather than Maven Central artifacts. Existing Maven coordinates remain unchanged.
+- Build a local signed Publisher Portal bundle, reject unexpected dependencies or files and enforce a 5 MB aggregate size budget before uploading those exact bytes.
+
 ### Unified OCR
 - Add one document-level OCR mode with source-backed text, layout, domain classification, semantic fields, review status and exports. Preserve legacy OCRSTREAM as a compatibility mode.
 - Recover photographed-page boundaries under smooth background shadows; guard against cropping clean scans.

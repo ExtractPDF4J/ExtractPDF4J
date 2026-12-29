@@ -7,12 +7,19 @@ on:
     branches: [ "main" ]
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub Release tag to attach missing portable JARs to (for example v2.4.0)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -150,6 +157,29 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Smoke-test portable executable release artifacts
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(python -c 'import json; print(json.load(open("packaging-report/portable.json"))["version"])')
+          python tools/packaging/smoke_artifacts.py --cli "extractpdf4j-cli/target/extractpdf4j-cli-$version.jar" --service "extractpdf4j-service/target/extractpdf4j-service-$version.jar" --output packaging-report/portable-runtime.json
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            mkdir -p portable-release
+            cp "extractpdf4j-cli/target/extractpdf4j-cli-$version.jar" portable-release/
+            cp "extractpdf4j-service/target/extractpdf4j-service-$version.jar" portable-release/
+            cp packaging-report/portable.json packaging-report/portable-runtime.json portable-release/
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && github.event_name == 'release'
+        with:
+          name: portable-dist
+          path: portable-release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
       - name: Build and verify compact native distribution
         shell: bash
         run: |
@@ -190,7 +220,25 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-  attach-native-release-assets:
+      - name: Verify thin Maven Central release profile and size budget
+        if: runner.os == 'Linux'
+        run: |
+          mvn -B -P release -DskipTests=true -Docr=bytedeco -Dgpg.skip=true -DskipUpload=true clean deploy
+          version=$(python -c 'import json; print(json.load(open("packaging-report/portable.json"))["version"])')
+          python tools/packaging/check_artifacts.py --central --output packaging-report/central-artifacts.json
+          python tools/packaging/central_bundle.py --bundle target/central-publishing/central-bundle.zip --version "$version" --unsigned --output packaging-report/central.json
+          mvn -B -f tools/packaging/consumer/pom.xml -Dextractpdf4j.version="$version" dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/central-classpath.txt"
+          python tools/packaging/smoke_artifacts.py --classpath-file "$RUNNER_TEMP/central-classpath.txt" --output packaging-report/central-runtime.json
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: central-size-audit
+          path: packaging-report/central*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  attach-release-assets:
     if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
     needs: build
     runs-on: ubuntu-latest
@@ -207,12 +255,87 @@ jobs:
         with:
           pattern: native-dist-*
           path: native-assets
-      - name: Verify native release assets and generate SHA-256 checksums
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable-dist
+          path: native-assets/portable-dist
+      - name: Verify portable and native release assets and generate SHA-256 checksums
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: python tools/packaging/collect_release_assets.py --input native-assets --tag "$TAG" --output native-release
-      - name: Attach verified native JARs to existing release
+      - name: Attach verified executable JARs to existing release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG" native-release/* --repo "$GITHUB_REPOSITORY"
+
+
+  attach-missing-portable-assets:
+    # Recover executable downloads for an existing GitHub Release (e.g. 2.4.0).
+    # Build the release's original tag, not the packaging-only Central tag.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Checkout original release source
+        uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify existing release and exact version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          version=$(python -c 'import xml.etree.ElementTree as E; print(E.parse("pom.xml").getroot().findtext("{*}version"))')
+          test "v$version" = "$RELEASE_TAG"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft | python -c 'import json,sys; assert not json.load(sys.stdin)["isDraft"]'
+      - name: Build and audit the original portable executables
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+          mvn -B -pl extractpdf4j-cli,extractpdf4j-service -am -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true clean package
+          python tools/packaging/check_artifacts.py --output packaging-report/portable.json
+          version="${RELEASE_TAG#v}"
+          cli="extractpdf4j-cli/target/extractpdf4j-cli-$version.jar"
+          service="extractpdf4j-service/target/extractpdf4j-service-$version.jar"
+          python tools/packaging/smoke_artifacts.py --cli "$cli" --service "$service" --output packaging-report/portable-runtime.json
+          mkdir -p portable-release
+          cp "$cli" "$service" portable-release/
+          (cd portable-release && sha256sum *.jar > SHA256SUMS-portable.txt)
+      - name: Attach only missing verified assets (never overwrite)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # If a previous attempt partly succeeded, compare existing digests
+          # rather than replacing published files. Abort if they differ.
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .assets > existing-assets.json
+          python - <<'PYTHON'
+          import hashlib, json, subprocess, os
+          from pathlib import Path
+          assets = {entry["name"]: entry for entry in json.loads(Path("existing-assets.json").read_text())}
+          for path in sorted(Path("portable-release").iterdir()):
+              existing = assets.get(path.name)
+              if existing is not None:
+                  with path.open("rb") as f:
+                      digest = "sha256:" + hashlib.file_digest(f, "sha256").hexdigest()
+                  if existing.get("digest") != digest:
+                      raise SystemExit(f"Existing asset {path.name} differs or has no verified digest; refusing overwrite")
+              else:
+                  subprocess.run(["gh", "release", "upload", os.environ["RELEASE_TAG"], str(path),
+                                  "--repo", os.environ["GITHUB_REPOSITORY"]], check=True)
+          PYTHON

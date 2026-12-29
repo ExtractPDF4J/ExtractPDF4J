@@ -81,6 +81,7 @@
                             <goal>shade</goal>
                         </goals>
                         <configuration>
+                            <skip>${extractpdf4j.centralThin}</skip>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">

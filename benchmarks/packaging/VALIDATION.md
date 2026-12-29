@@ -1,9 +1,9 @@
 # Release packaging validation (29 December 2026)
 
-This change does not modify Java extraction code, trained weights, OCR
-acceptance thresholds or Maven coordinates. Portable artifacts remain the
+The original media/native distribution change did not modify Java extraction code, trained weights, OCR
+acceptance thresholds or Maven coordinates. Portable executable source builds remain the
 default; compact distributions are additional, explicitly target-specific
-runnable JARs. Do not treat these packaging checks as accuracy benchmarking
+runnable JARs. Maven Central now uses the thin release profile described below. Do not treat these packaging checks as accuracy benchmarking
 or independent security certification.
 
 ## Media migration
@@ -119,14 +119,97 @@ checks every reactor module, and verifies the checkout is precisely the
 commit referenced by the release tag. The new manual dispatch takes an
 existing release tag and uses the workflow definition from the selected
 branch (normally `main`), but builds and publishes the tagged source.
-Retries and tag-push runs for the same tag share a concurrency group and
-do not cancel an active publishing job.
+The earlier workflow serialized retries for the same tag; the current workflow
+serializes all Central publications to also prevent a recovery tag racing
+the original release tag.
 
-For an aborted publish with no artifacts deployed, after merging the
-workflow correction: open **Actions → Release to Maven Central (OSSRH) →
-Run workflow**, select the `main` branch, enter `v2.4.0` as `release_tag`,
-and run it. Do not move/delete the existing tag, create another GitHub
-release, or rerun the old failed workflow definition. Confirm the
-publish result and Maven Central artifact availability before upgrading
-downstream applications. If any artifacts are already present, investigate
-the publication state before retrying; published Maven versions are immutable.
+The subsequent Central publishing-quota issue requires a new packaging
+configuration, not a retry of the fat-JAR tag. The instructions below
+supersede the original retry instructions.
+
+## Thin Maven Central release
+
+The Maven version remains **2.4.0**. The original public GitHub tag
+`v2.4.0` is preserved and must not be moved. After merging the thin-packaging
+PR and confirming all CI checks, create an additional immutable source tag
+`central-v2.4.0` at the reviewed packaging commit. This is **not** a new
+Maven version and does not create another GitHub Release:
+
+```bash
+git fetch origin main --tags
+git tag -a central-v2.4.0 <reviewed-merge-commit-sha> -m "ExtractPDF4J 2.4.0 thin Maven Central packaging"
+git push origin refs/tags/central-v2.4.0
+```
+
+Do not replace an existing tag or publish if any of the five 2.4.0 coordinates
+are already available in Central. Check the Portal for pending deployments.
+The Central-specific source tag is not a tag-push publishing trigger.
+Use **Actions → Release to Maven Central (OSSRH) → Run workflow** on main;
+enter `central-v2.4.0` and leave `publish_now` unchecked to generate a signed
+audited ZIP without uploading. When monthly quota is available and no prior
+2.4.0 deployment has published, run the workflow with `publish_now` checked,
+or download its signed ZIP and upload it via the Portal manually (not both).
+The existing `v2.4.0` tag has the old fat packaging and is rejected by the
+new workflow.
+
+The Central plugin stages locally with `skipUpload=true`. The offline audit
+validates the exact ZIP, five POM coordinates, thin archives, required checksum
+files and signature envelopes, and a 5,000,000-byte limit on both ZIP size
+and total uncompressed members. The publish step rechecks the same bytes and
+uses the official Publisher Portal API. Test bundles are not for publication;
+the real release uses the repository's configured GPG key. No upload is
+retried automatically on ambiguous failures.
+
+```bash
+mvn -B -P release -DskipTests=true -Docr=bytedeco -Dgpg.skip=true -DskipUpload=true clean deploy
+python tools/packaging/central_bundle.py --bundle target/central-publishing/central-bundle.zip --version 2.4.0 --unsigned --output packaging-report/central.json
+```
+
+The unsigned command is for development only. Maven must be online to execute
+the staging goal, although the explicit skipUpload setting prevents any
+Central publication. CI tests a separate consumer POM that imports the
+installed BOM and resolves dependencies, running CLI and service native/OCR
+smoke tests on the resulting classpath.
+
+For GitHub Releases, native artifacts and portable executables stay outside
+the Central bundle. The manual **Java CI with Maven** workflow can attach
+missing portable JARs to an already-existing GitHub Release from its original
+tag, without overwriting existing assets; no Maven publication occurs.
+
+**Limitations:** Thin packaging reduces published bytes, not all downstream
+transitive dependencies. It does not establish OCR accuracy or ABBYY parity.
+The existing monthly usage is historical and is not erased by this fix.
+
+
+### Local v2.4.0 thin-package evidence
+
+Using Maven 3.9.11 and JDK 21 (compiler release 17), an isolated,
+disposable Bouncy Castle test signing key produced the actual local
+Publisher Portal staging ZIP. The release plugin reported upload skipped.
+
+| Measurement | Verified result |
+| --- | ---: |
+| Signed ZIP | 2,076,386 bytes (2.08 MB) |
+| ZIP members, total uncompressed | 2,179,528 bytes (2.18 MB) |
+| Files | 84 (five module POMs, nine JARs, signatures and checksum files) |
+| Aggregate budget | 5,000,000 bytes |
+
+All 561 Java tests passed (541 core, 10 CLI, 8 service, 2 example).
+Compared with the previous v2.4.0 release-profile build, all 186 core,
+5 CLI and 12 service compiled class files were byte-identical. An external
+Maven consumer imported the installed BOM, resolved both thin CLI and
+service plus their transitive dependencies, and passed golden LATTICE CSV,
+service health and byte-exact 203-character scanned-statement OCR equality.
+The 20 packaging unit tests include malformed bundles, size limits, missing
+signatures, changed POM coordinates, checksums, immutable source tags and
+mocked Publisher Portal responses. MkDocs strict build passed. Default
+portable executables (486.21 MB CLI, 486.03 MB service) and Linux x86_64
+compact executables (85.19 MB CLI, 84.80 MB service) were independently
+built, passed native-content/size gates and each passed the same LATTICE,
+service-health and byte-exact OCR runtime smoke. The explicit attempt to
+disable thin packaging in the release profile was rejected by Maven Enforcer.
+
+The test key was discarded. These results validate packaging, not
+publication with the production credentials, independent OCR accuracy
+or cross-platform CI completion. Actual bundle sizes can vary slightly
+by compiler, signing key and build metadata.
