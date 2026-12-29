@@ -5,6 +5,11 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -87,9 +92,13 @@ jobs:
         run: mvn -B verify --file pom.xml
 
       - uses: actions/setup-python@v5
-        if: runner.os == 'Linux'
         with:
           python-version: '3.12'
+
+      - name: Audit portable artifacts and packaging gate
+        run: |
+          python -m unittest discover -s tools/packaging -v
+          python tools/packaging/check_artifacts.py --output packaging-report/portable.json
 
       - name: Install OCR benchmark dependencies
         if: runner.os == 'Linux'
@@ -140,3 +149,67 @@ jobs:
           path: ocr-quality/
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Build and verify compact native distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS" in
+            Linux) os=linux ;;
+            macOS) os=macosx ;;
+            Windows) os=windows ;;
+            *) echo "Unsupported runner OS: $RUNNER_OS" >&2; exit 1 ;;
+          esac
+          case "$RUNNER_ARCH" in
+            X64) arch=x86_64 ;;
+            ARM64) arch=arm64 ;;
+            *) echo "Unsupported runner architecture: $RUNNER_ARCH" >&2; exit 1 ;;
+          esac
+          native="$os-$arch"
+          echo "PACK_PLATFORM=$native" >> "$GITHUB_ENV"
+          mvn -B -Pplatform-dist -Djavacpp.platform="$native" -pl extractpdf4j-cli,extractpdf4j-service -am -Dmaven.javadoc.skip=true -Dmaven.source.skip=true clean verify
+          python tools/packaging/check_artifacts.py --platform "$native" --baseline packaging-report/portable.json --output packaging-report/compact.json
+          cli=$(find extractpdf4j-cli/target -maxdepth 1 -name "extractpdf4j-cli-*-$native.jar")
+          service=$(find extractpdf4j-service/target -maxdepth 1 -name "extractpdf4j-service-*-$native.jar")
+          test -f "$cli"
+          test -f "$service"
+          python tools/packaging/smoke_artifacts.py --cli "$cli" --service "$service" --output packaging-report/runtime.json
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: native-dist-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            extractpdf4j-cli/target/*-${{ env.PACK_PLATFORM }}.jar
+            extractpdf4j-service/target/*-${{ env.PACK_PLATFORM }}.jar
+            packaging-report/*.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  attach-native-release-assets:
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-dist-*
+          path: native-assets
+      - name: Verify native release assets and generate SHA-256 checksums
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: python tools/packaging/collect_release_assets.py --input native-assets --tag "$TAG" --output native-release
+      - name: Attach verified native JARs to existing release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" native-release/* --repo "$GITHUB_REPOSITORY"

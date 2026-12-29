@@ -230,3 +230,61 @@ and add additional modules only if needed.
 ---
 
 See **[OCR tuning](advanced-usage/ocr-tuning.md)** for recommended OCR configuration and performance settings.
+
+## Smaller platform-specific builds
+
+The published Maven artifacts remain portable, with the same coordinates,
+dependencies and executable JAR behaviour. The core JAR is thin: the
+native libraries are resolved separately by Maven. For a deployment that
+only runs on one operating system and CPU, you can resolve just the
+appropriate JavaCPP native classifier.
+
+From a source checkout, with Java 17+ and Maven:
+
+```bash
+mvn -B -Pplatform-dist -Djavacpp.platform=linux-x86_64 \
+    -pl extractpdf4j-cli,extractpdf4j-service -am clean verify
+```
+
+The resulting runnable files are the **classified** JARs, not the thin
+unclassified files from this build:
+
+- `extractpdf4j-cli/target/extractpdf4j-cli-2.4.0-linux-x86_64.jar`
+- `extractpdf4j-service/target/extractpdf4j-service-2.4.0-linux-x86_64.jar`
+
+Replace the target with the actual runtime OS and architecture:
+`linux-x86_64`, `linux-arm64`, `macosx-x86_64`, `macosx-arm64`,
+`windows-x86_64`, or `windows-arm64`. CI builds and tests the target
+represented by each configured runner; other combinations are not claimed
+verified merely because the selector accepts them. Do not run a binary for
+a different architecture. System Tesseract, language packs and optional
+externally provisioned neural model requirements are unchanged.
+
+The profile is for local packaging and CI distribution artifacts, not
+Maven Central publication. It attaches the native target as a classifier
+and disables Maven install/deploy. The release profile rejects native
+filtering to prevent accidentally publishing an incompatible core/CLI/service
+under existing portable coordinates. The portable CLI and service remain
+available for Java consumers who require multiple desktop platforms.
+
+Applications that depend directly on the published core in Maven may
+choose a native target at **build time**, for example:
+
+```bash
+mvn -Djavacpp.platform=linux-x86_64 clean verify
+```
+
+This is a Maven dependency-resolution property, not a Java runtime flag.
+Test the complete application on its actual OS, architecture and libc.
+For Docker the service build now selects the image target architecture;
+the Oracle Linux 9 demo API has its own compatibility profile and must
+be rebuilt and tested separately before deployment.
+
+CI compares portable and compact JAR sizes, inspects the embedded native
+architectures, rejects marketing media, tests the classifier build, and
+runs a packaged CLI and loopback-service smoke. CI artifacts are named
+`native-dist-<OS>-<ARCH>`. They are development artifacts until an
+official release is published. Publishing a v-prefixed GitHub release starts
+this matrix again; if every target passes, the workflow attaches the verified
+classified CLI and service JARs and a SHA-256 manifest to that existing release.
+It does not publish or modify Maven Central coordinates.

@@ -59,3 +59,6 @@ Thumbs.db
 __pycache__/
 benchmarks/ocr/results/
 /site/
+
+# Audited runtime artifact reports
+/packaging-report/

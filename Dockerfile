@@ -6,11 +6,19 @@ COPY extractpdf4j-core ./extractpdf4j-core
 COPY examples/batch-folder-processing/pom.xml ./examples/batch-folder-processing/pom.xml
 COPY extractpdf4j-cli ./extractpdf4j-cli
 COPY extractpdf4j-service ./extractpdf4j-service
-# Select the executable artifact explicitly, never glob source/javadoc artifacts.
-RUN mvn -B -pl extractpdf4j-service -am clean package -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true \
-    && set -- $(find extractpdf4j-service/target -maxdepth 1 -name 'extractpdf4j-service-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-tests.jar') \
-    && test "$#" -eq 1 && test -f "$1" \
-    && jar tf "$1" | grep -q '^BOOT-INF/classes/' && cp "$1" /app/app.jar
+# Filter native dependencies to the target Linux architecture, then select
+# only the classified executable. The portable Maven publication stays intact.
+ARG TARGETARCH
+RUN set -eu; \
+    case "${TARGETARCH:-$(uname -m)}" in \
+      amd64|x86_64) native=linux-x86_64 ;; \
+      arm64|aarch64) native=linux-arm64 ;; \
+      *) echo "Unsupported native target: ${TARGETARCH:-$(uname -m)}" >&2; exit 1 ;; \
+    esac; \
+    mvn -B -Pplatform-dist -Djavacpp.platform="$native" -pl extractpdf4j-service -am clean package -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true; \
+    set -- $(find extractpdf4j-service/target -maxdepth 1 -name "extractpdf4j-service-*-$native.jar"); \
+    test "$#" -eq 1; test -f "$1"; \
+    jar tf "$1" | grep -q '^BOOT-INF/classes/'; cp "$1" /app/app.jar
 
 FROM eclipse-temurin:17-jre-jammy
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd fonts-dejavu-core curl \

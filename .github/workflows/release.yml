@@ -45,6 +45,16 @@ jobs:
             exit 1
           fi
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Audit portable runtime artifacts before publishing
+        run: |
+          mvn -B -pl extractpdf4j-cli,extractpdf4j-service -am -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true clean package
+          python -m unittest discover -s tools/packaging -v
+          python tools/packaging/check_artifacts.py --output packaging-report/portable.json
+
       - name: Deploy to MAVEN CENTRAL (sign, stage, close+release)
         run: mvn -B -P release -DskipTests=true -Docr=bytedeco deploy
         env:

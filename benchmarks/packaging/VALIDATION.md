@@ -1,0 +1,84 @@
+# Release packaging validation (29 December 2026)
+
+This change does not modify Java extraction code, trained weights, OCR
+acceptance thresholds or Maven coordinates. Portable artifacts remain the
+default; compact distributions are additional, explicitly target-specific
+runnable JARs. Do not treat these packaging checks as accuracy benchmarking
+or independent security certification.
+
+## Media migration
+
+Seven GIF/MP4 assets, 5,945,239 bytes (5.67 MiB) in the source checkout,
+were copied to the existing ExtractPDF4J-WebReact repository. PR
+[#21](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact/pull/21) passed
+its frontend/Pages check and was merged. The seven live files under
+https://extractpdf4j.github.io/ExtractPDF4J-WebReact/media/ were downloaded
+and compared to the Java repository originals; all seven SHA-256 digests
+matched. README, documentation homepage, and example README references now
+use those URLs. Static poster images, logo, test fixtures, and the Git history
+are preserved. Existing release tags/history are not rewritten.
+
+## First-party Maven measurements
+
+Maven 3.9.11, Azul JDK 21.0.8 with compiler release 17, Linux x86_64.
+Portable baseline: main commit `172c3b482b451223cd2381ddc19f647bc50893de`.
+Both builds skipped source/javadoc generation for runtime-size comparison.
+
+| Runtime artifact | Portable bytes (MiB) | Compact linux-x86_64 bytes (MiB) | Reduction |
+| --- | ---: | ---: | ---: |
+| core | 497,967 (0.475) | 497,967 (0.475) | Already thin |
+| CLI | 486,208,029 (463.684) | 85,190,871 (81.244) | 82.48% |
+| service | 486,025,296 (463.510) | 84,800,876 (80.872) | 82.55% |
+
+All 186 compiled core class files were byte-for-byte identical across the
+two builds. The portable executable JARs retain their supported native
+platforms; each compact executable contained only linux-x86_64 native
+payload and no marketing media. Linux compact profile Maven verify passed
+541 core, 10 CLI and 8 service tests (559 total, no failures/skips).
+This sandbox prohibited Mockito self-attachment under JDK 21; reran
+with the standard Mockito javaagent passed through Surefire argLine.
+No repository test or assertion was disabled.
+
+Packaged Linux CLI: LATTICE matched golden CSV; unified OCR recovered
+203 characters from the fictional scanned statement. Packaged Linux service:
+started, passed loopback /healthz, accepted the same fixture through its
+multipart document endpoint, recovered identical 203-character text.
+The final smoke checks statement anchors and CLI/service text equality.
+Strict MkDocs and 40 existing Python OCR unit tests passed. The native
+profile rejected a missing selector; the Maven release profile rejected
+a platform-filtered release at validate.
+
+## Reproduce / interpret
+
+Run portable package and audit:
+
+```bash
+mvn -B -pl extractpdf4j-cli,extractpdf4j-service -am clean package -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true
+python tools/packaging/check_artifacts.py --output packaging-report/portable.json
+```
+
+Run the compact build and audit:
+
+```bash
+mvn -B -Pplatform-dist -Djavacpp.platform=linux-x86_64 -pl extractpdf4j-cli,extractpdf4j-service -am clean verify
+python tools/packaging/check_artifacts.py --platform linux-x86_64 --baseline packaging-report/portable.json --output packaging-report/compact.json
+python tools/packaging/smoke_artifacts.py --cli extractpdf4j-cli/target/extractpdf4j-cli-2.4.0-linux-x86_64.jar --service extractpdf4j-service/target/extractpdf4j-service-2.4.0-linux-x86_64.jar --output packaging-report/runtime.json
+```
+
+CI now tests compact distributions on its actual configured runner
+architectures; Windows/macOS and Docker container acceptance are gates
+outstanding at PR creation, not verified by this Linux test. The Dockerfile
+selects linux-x86_64 or linux-arm64 at build time. No Docker daemon was
+available for local verification. No release or Oracle deployment was
+performed. The separate demo API's Oracle Linux 9 native compatibility
+profile must be preserved and retested; merging this library PR is not
+evidence that the live API is updated.
+
+The portable core still resolves platform dependencies by default; this
+preserves existing Java consumers and LATTICE native functionality.
+Applications can opt into target filtering through Maven's
+`-Djavacpp.platform=...`; the new profile disables install/deploy to
+prevent publishing a reduced native build under portable coordinates.
+The release event workflow attaches verified native JARs to the existing
+GitHub release after all platform jobs pass; it never uploads unverified
+or silently replaces existing release assets.

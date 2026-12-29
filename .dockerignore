@@ -6,3 +6,6 @@
 benchmarks/ocr/cases
 benchmarks/ocr/layout-cases
 site
+
+# Documentation and marketing media are not build inputs.
+docs/
