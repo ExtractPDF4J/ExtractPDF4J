@@ -126,12 +126,14 @@ public final class OcrDocumentAnalyzer {
 
     public Page analyze(OcrEvidence original) {
         List<OcrEvidence.Field> source=original.fields();
-        List<Word> words=IntStream.range(0,source.size()).mapToObj(i->{
+        List<Word> observed=IntStream.range(0,source.size()).mapToObj(i->{
             var f=source.get(i);
             Box box=original.analysisBoxes().isEmpty()?f.sourceBox():original.analysisBoxes().get(i);
             return new Word(f.rawText(),f.confidence(),box,0,0,0,0,f.confidenceScope(),f.granularity());
         }).toList();
-        double height=medianHeight(words);
+        double height=medianHeight(observed);
+        boolean receipt=observed.stream().anyMatch(w->w.text().matches("(?i).*\\breceipt\\b.*"));
+        List<Word> words=receipt ? alignReceipt(observed,height) : observed;
         boolean handwriting=original.engine().equals("trocr")&&words.stream().allMatch(w->w.granularity()==Granularity.LINE);
         // Provider lines are already ordered in upright orientation, while their
         // evidence boxes are in source coordinates. Do not join arbitrary rotated
@@ -153,8 +155,27 @@ public final class OcrDocumentAnalyzer {
                 ?new OcrLayout.Block(OcrLayout.Kind.TEXT,b.box(),b.text(),b.tokenIndices(),b.readingOrder()):b).toList();
         List<String> warnings=new ArrayList<>(original.warnings());
         if(!rejected.isEmpty())warnings.add("Form-like borderless grid retained as text, not a table");
+        OcrLayout.Grid inferred=null;
+        if(receipt && !handwriting && tables.isEmpty()) {
+            var analysis=words.stream().map(Word::box).toList();
+            // Exclude long line-art artifacts only from the grid hypothesis.
+            var gridLines=lines.stream().map(l->{
+                var ids=l.ids().stream().filter(i->{
+                    Word w=words.get(i);
+                    return w.box().width()<height*2 || !w.text().matches("[|—–_=-]+");
+                }).toList();
+                return ids.isEmpty()?null:line(ids,words,analysis);
+            }).filter(Objects::nonNull).toList();
+            var recovered=receiptGrid(gridLines,source,height);
+            if(recovered!=null) {
+                inferred=recovered;
+                tables=List.of(recovered);
+                warnings.add("Receipt rows inferred from aligned tokens, verify against source");
+            }
+        }
+        final var retained=tables;
         var evidence=new OcrEvidence(original.page(),original.dpi(),original.engine(),source,
-                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->tables.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()),original.analysisBoxes());
+                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->retained.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()),original.analysisBoxes());
         List<Field> fields=new ArrayList<>();
         Set<Integer> consumed=new HashSet<>();
         Set<Integer> tableTokens=tables.stream().flatMap(t->t.cells().stream()).flatMap(c->c.tokenIndices().stream()).collect(Collectors.toSet());
@@ -201,8 +222,10 @@ public final class OcrDocumentAnalyzer {
             }
         }
         List<Validation> validations=new ArrayList<>();
+        if(receipt) normalizeBalance(fields,validations);
         validateMrz(words, source, fields, validations);
         reconcile(fields,validations);
+        if(inferred!=null) checkReceipt(inferred,fields,validations);
         OcrDomainValidation.validate(fields,validations);
         validateDates(fields,validations);
         for(Field f:fields)if(f.key().equals("bank_identifier")){
@@ -218,6 +241,129 @@ public final class OcrDocumentAnalyzer {
                 ?new Field(f.key(),f.label(),f.value(),f.sourceBox(),f.tokenIndices(),f.minimumOcrConfidence(),true,f.association()):f).toList();
         String rawText=readingText(evidence,words);
         return new Page(original.page(),classify(rawText,fields,validations),rawText,fields,validations,evidence);
+    }
+
+    // Estimate residual skew from nearby word pairs. Use only a consistent
+    // majority and keep the original boxes for all returned evidence.
+    private static List<Word> alignReceipt(List<Word> words,double h) {
+        if(words.stream().anyMatch(w->w.granularity()!=Granularity.WORD))return words;
+        List<Double> slopes=new ArrayList<>();
+        for(int i=0;i<words.size();i++) {
+            Box a=words.get(i).box();
+            for(int j=i+1;j<Math.min(words.size(),i+5);j++) {
+                Box b=words.get(j).box();
+                double gap=b.x()-a.x()-a.width();
+                double dx=gap+(a.width()+b.width())/2;
+                if(gap<0 || gap>h || dx<h*2 || Math.min(a.height(),b.height())<h*.5)continue;
+                double slope=(b.y()-a.y()+(b.height()-a.height())/2)/dx;
+                if(Math.abs(slope)<=.22)slopes.add(slope);
+            }
+        }
+        if(slopes.size()<5)return words;
+        Collections.sort(slopes);
+        double slope=slopes.get(slopes.size()/2);
+        if(Math.abs(slope)<.025 || slopes.stream().filter(v->Math.abs(v-slope)<.045).count()*3<slopes.size()*2)return words;
+        return words.stream().map(w->{
+            Box b=w.box();
+            Box aligned=new Box(b.x(),b.y()-slope*(b.x()+b.width()/2),b.width(),b.height());
+            return new Word(w.text(),w.confidence(),aligned,w.block(),w.paragraph(),w.line(),w.index(),w.confidenceScope(),w.granularity());
+        }).toList();
+    }
+
+    private static final Pattern ITEM_PRICE=Pattern.compile("(?:[A-Z]{3}\\s+)?[$£€₹]?[0-9]+(?:,[0-9]{3})*\\.[0-9]{2}");
+
+    private OcrLayout.Grid receiptGrid(List<Line> lines,List<OcrEvidence.Field> source,double h) {
+        var boxes=source.stream().map(OcrEvidence.Field::sourceBox).toList();
+        List<OcrLayout.Cell> cells=new ArrayList<>();
+        List<Integer> ids=new ArrayList<>();
+        double left=0,right=0,last=0;
+        for(int i=0;i<lines.size();) {
+            Line start=lines.get(i++);
+            List<Line> row=new ArrayList<>(List.of(start));
+            while(i<lines.size() && lines.get(i).box().y()-start.box().y()<h*.75)row.add(lines.get(i++));
+            if(row.size()!=2) {
+                if(!cells.isEmpty())break;
+                continue;
+            }
+            row.sort(Comparator.comparingDouble(l->l.box().x()));
+            Line a=row.get(0), b=row.get(1);
+            double edge=b.box().x()+b.box().width();
+            if(cells.isEmpty()) {
+                if(!OcrSemanticRecords.normalize(a.text()).matches("description|item|service|procedure") ||
+                        !OcrSemanticRecords.normalize(b.text()).matches("amount|charge|line total"))continue;
+                left=a.box().x();
+                right=edge;
+            } else if(start.box().y()-last>5*h || Math.abs(a.box().x()-left)>2*h ||
+                    Math.abs(edge-right)>2*h || label(a.text())!=null ||
+                    !a.text().matches(".*\\p{L}.*") || !ITEM_PRICE.matcher(b.text()).matches())break;
+            last=start.box().y();
+            for(Line l:row) {
+                ids.addAll(l.ids());
+                cells.add(new OcrLayout.Cell(cells.size()/2,cells.size()%2,1,1,bounds(l.ids(),boxes),l.text(),l.ids()));
+            }
+        }
+        return cells.size()>4000 || cells.size()<6?null:new OcrLayout.Grid(OcrLayout.Kind.BORDERLESS_TABLE,bounds(ids,boxes),
+                cells.size()/2,2,cells,List.of("Inferred receipt rows"));
+    }
+
+    // Correct only an invalid currency code backed by two independent labels.
+    // Raw tokens remain in evidence and the normalized field requires review.
+    private static void normalizeBalance(List<Field> fields,List<Validation> validations) {
+        var codes=fields.stream().filter(f->f.key().equals("payment_currency")).toList();
+        var paid=fields.stream().filter(f->f.key().equals("amount_paid")).toList();
+        if(codes.size()!=1||paid.size()!=1)return;
+        String code=codes.get(0).value();
+        if(!code.matches("[A-Z]{3}")||!paid.get(0).value().startsWith(code+" ")||
+                !MONEY.matcher(paid.get(0).value()).matches())return;
+        try {Currency.getInstance(code);}catch(IllegalArgumentException invalidDeclaration){return;}
+        for(int i=0;i<fields.size();i++) {
+            Field f=fields.get(i);
+            if(!f.key().equals("amount_due")||!f.value().matches("[a-zA-Z]{3} [0-9]+[.][0-9]{2}"))continue;
+            String observed=f.value().substring(0,3).toUpperCase(Locale.ROOT);
+            if(IntStream.range(0,3).filter(j->observed.charAt(j)!=code.charAt(j)).count()!=1)continue;
+            try {Currency.getInstance(observed);continue;}catch(IllegalArgumentException invalidCode) {
+                var ids=new ArrayList<>(f.tokenIndices());
+                ids.addAll(codes.get(0).tokenIndices());
+                ids.addAll(paid.get(0).tokenIndices());
+                fields.set(i,new Field(f.key(),f.label(),code+f.value().substring(3),f.sourceBox(),
+                        f.tokenIndices(),f.minimumOcrConfidence(),true,"currency_context"));
+                validations.add(new Validation("CURRENCY_CONTEXT",ValidationStatus.UNVERIFIED,
+                        "Verify normalized currency against original OCR tokens",ids));
+            }
+        }
+    }
+
+    private static void checkReceipt(OcrLayout.Grid grid,List<Field> fields,List<Validation> validations) {
+        var paid=fields.stream().filter(f->f.key().equals("amount_paid")).toList();
+        if(paid.size()!=1) {
+            validations.add(new Validation("RECEIPT_ITEMS_VS_PAID",ValidationStatus.UNVERIFIED,
+                    "No unique paid amount for comparison",grid.cells().stream().flatMap(c->c.tokenIndices().stream()).toList()));
+            return;
+        }
+        var ids=new ArrayList<>(paid.get(0).tokenIndices());
+        var total=java.math.BigDecimal.ZERO;
+        String currency=null;
+        for(var cell:grid.cells())if(cell.row()>0 && cell.column()==1) {
+            var m=MONEY.matcher(cell.text());
+            if(!m.matches())return;
+            String prefix=cell.text().substring(0,m.start(1)).strip();
+            if(currency!=null && !currency.equals(prefix))return;
+            currency=prefix;
+            total=total.add(new java.math.BigDecimal(m.group(1).replace(",","")));
+            ids.addAll(cell.tokenIndices());
+        }
+        String value=paid.get(0).value();
+        var m=MONEY.matcher(value);
+        if(!m.matches())return;
+        String prefix=value.substring(0,m.start(1)).strip();
+        if(!prefix.equals(currency)) {
+            var declared=fields.stream().filter(f->f.key().equals("payment_currency")).toList();
+            if(!"".equals(currency)||declared.size()!=1||!declared.get(0).value().equals(prefix))return;
+            ids.addAll(declared.get(0).tokenIndices());
+        }
+        boolean equal=total.compareTo(new java.math.BigDecimal(m.group(1).replace(",","")))==0;
+        validations.add(new Validation("RECEIPT_ITEMS_VS_PAID",equal?ValidationStatus.PASSED:ValidationStatus.UNVERIFIED,
+                equal?"Observed items sum to amount paid":"Check payment, adjustments and missing items",ids));
     }
 
     private List<Line> splitInlineLabels(Line line,List<Word> words) {
@@ -356,6 +502,9 @@ public final class OcrDocumentAnalyzer {
         if(t.contains("tax return")||t.contains("tax assessment"))return new Classification(Type.TAX_DOCUMENT,List.of("Tax return/assessment terminology"));
         if(t.contains("agreement")&&t.contains("parties")||keys.contains("contract_number")&&(keys.contains("effective_date")||keys.contains("party_a"))||keys.containsAll(Set.of("party_a","party_b","governing_law")))return new Classification(Type.LEGAL_DOCUMENT,List.of("Agreement and parties terminology"));
         if(keys.contains("invoice_number")||t.contains("tax invoice")||keys.contains("total")&&(t.contains("factura")||t.contains("rechnung")||t.contains("facture")))return new Classification(Type.INVOICE,List.of("Invoice label"));
+        if(keys.containsAll(Set.of("receipt_number","payment_method")) &&
+                validations.stream().anyMatch(v->v.code().equals("RECEIPT_ITEMS_VS_PAID")))
+            return new Classification(Type.RECEIPT,List.of("Receipt identifier, payment method and item rows"));
         if((t.contains("receipt")||keys.contains("receipt_number"))&&keys.contains("amount_paid"))return new Classification(Type.RECEIPT,List.of("Receipt and payment labels"));
         return new Classification(fields.size()>=2?Type.FORM:Type.UNKNOWN,List.of());
     }
