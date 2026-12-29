@@ -18,7 +18,7 @@ RUN mkdir -p /app/outputs
 RUN mkdir -p /app/inputs
 
 # Build the CLI and its reactor dependencies.
-RUN mvn -Djavacpp.platform=${JAVACPP_PLATFORM} \
+RUN mvn -Djavacpp.platform="${JAVACPP_PLATFORM}" "-Djavacpp.platform.${JAVACPP_PLATFORM}=${JAVACPP_PLATFORM}" \
     -pl extractpdf4j-cli -am clean package -DskipTests
 
 # Copy the essential .jar that runs the app to app.jar

@@ -167,7 +167,10 @@ jobs:
           esac
           native="$os-$arch"
           echo "PACK_PLATFORM=$native" >> "$GITHUB_ENV"
-          mvn -B -Pplatform-dist -Djavacpp.platform="$native" -pl extractpdf4j-cli,extractpdf4j-service -am -Dmaven.javadoc.skip=true -Dmaven.source.skip=true clean verify
+          # Explicitly set the selected classifier to avoid unresolved JavaCPP
+          # preset interpolation (observed on macOS ARM64). Keep all artifact gates.
+          mvn --version
+          mvn -B -Pplatform-dist -Djavacpp.platform="$native" "-Djavacpp.platform.$native=$native" -pl extractpdf4j-cli,extractpdf4j-service -am -Dmaven.javadoc.skip=true -Dmaven.source.skip=true clean verify
           python tools/packaging/check_artifacts.py --platform "$native" --baseline packaging-report/portable.json --output packaging-report/compact.json
           cli=$(find extractpdf4j-cli/target -maxdepth 1 -name "extractpdf4j-cli-*-$native.jar")
           service=$(find extractpdf4j-service/target -maxdepth 1 -name "extractpdf4j-service-*-$native.jar")
