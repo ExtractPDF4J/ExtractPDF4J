@@ -105,20 +105,32 @@ public final class OcrPreprocessor {
         // Interpolate the sampled background rather than introducing tile edges.
         // Bulk row conversion avoids a color-model conversion for each background lookup.
         int[] row=new int[image.getWidth()];
+        int[] columns=new int[row.length];
+        double[] weights=new double[row.length];
+        for(int x=0;x<row.length;x++) {
+            double fx=Math.max(0,(x+.5)*w/image.getWidth()-.5);
+            columns[x]=Math.min(w-1,(int)fx);
+            weights[x]=fx-columns[x];
+        }
+        // Convert encoded gray to the raster color space once per level.
+        byte[] levels=new byte[256],pixels=new byte[row.length];
+        for(int i=0;i<levels.length;i++) {
+            output.setRGB(0,0,0xff000000|i*0x010101);
+            levels[i]=(byte)output.getRaster().getSample(0,0,0);
+        }
         for(int y=0;y<image.getHeight();y++) {
             image.getRGB(0,y,row.length,1,row,0,row.length);
             double fy=Math.max(0,(y+.5)*h/image.getHeight()-.5);
             int top=Math.min(h-1,(int)fy),bottom=Math.min(h-1,top+1);
             for(int x=0;x<row.length;x++) {
-                double fx=Math.max(0,(x+.5)*w/image.getWidth()-.5);
-                int left=Math.min(w-1,(int)fx),right=Math.min(w-1,left+1);
-                double a=background[top][left]+(fx-left)*(background[top][right]-background[top][left]);
-                double b=background[bottom][left]+(fx-left)*(background[bottom][right]-background[bottom][left]);
+                int left=columns[x],right=Math.min(w-1,left+1);
+                double a=background[top][left]+weights[x]*(background[top][right]-background[top][left]);
+                double b=background[bottom][left]+weights[x]*(background[bottom][right]-background[bottom][left]);
                 int bg=(int)Math.round(a+(fy-top)*(b-a));
                 int rgb=row[x],gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
-                row[x]=0xff000000|Math.min(255,gray*255/Math.max(32,bg))*0x010101;
+                pixels[x]=levels[Math.min(255,gray*255/Math.max(32,bg))];
             }
-            output.setRGB(0,y,row.length,1,row,0,row.length);
+            output.getRaster().setDataElements(0,y,row.length,1,pixels);
         }
         return output;
     }
