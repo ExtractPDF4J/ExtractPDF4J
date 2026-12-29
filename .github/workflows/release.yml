@@ -5,24 +5,82 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to publish or retry (for example v2.4.0)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: true
+  # Serialize retries and tag-push releases for the same immutable tag.
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      # Manual retries use the workflow from main but the exact existing tag
+      # for all Maven source, tests and artifact builds. Never retag a release.
+      - name: Checkout release tag
+        uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Ensure tag version matches POM
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          import os
+          import re
+          import subprocess
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", tag) or tag.endswith("-SNAPSHOT"):
+              raise SystemExit(f"Invalid release tag: {tag!r}")
+          expected = tag[1:]
+          def git_commit(ref):
+              return subprocess.check_output(
+                  ["git", "rev-parse", "--verify", f"{ref}^{{commit}}"], text=True
+              ).strip()
+          tag_sha = git_commit(f"refs/tags/{tag}")
+          head_sha = git_commit("HEAD")
+          if head_sha != tag_sha:
+              raise SystemExit(f"Checkout {head_sha} does not match {tag} ({tag_sha})")
+
+          ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+          root = ET.parse("pom.xml").getroot()
+          version = root.findtext("m:version", namespaces=ns)
+          print(f"Tag: {tag} | POM: {version} | Commit: {head_sha}")
+          if version != expected:
+              raise SystemExit(f"Root POM version {version!r} does not match tag {tag}")
+
+          for entry in root.findall("m:modules/m:module", ns):
+              module = Path(entry.text) / "pom.xml"
+              child = ET.parse(module).getroot()
+              parent_version = child.findtext("m:parent/m:version", namespaces=ns)
+              child_version = child.findtext("m:version", namespaces=ns) or parent_version
+              if parent_version != expected or child_version != expected:
+                  raise SystemExit(
+                      f"{module}: parent {parent_version!r}, version {child_version!r}; expected {expected}"
+                  )
+              print(f"Verified {module}: {child_version}")
+          PYTHON
 
       - name: Set up Temurin JDK 17 (with GPG & CENTRAL)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -33,22 +91,6 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
 
-      - name: Ensure tag version matches POM
-        id: ver
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          POM="$(mvn -q -Dexec.executable=echo -Dexec.args='${project.version}' \
-                 --non-recursive org.codehaus.mojo:exec-maven-plugin:3.5.0:exec)"
-          echo "Tag: $TAG | POM: $POM"
-          if [ "$TAG" != "$POM" ]; then
-            echo "::error ::POM version ($POM) does not match tag ($TAG). Run: mvn versions:set -DnewVersion=$TAG"
-            exit 1
-          fi
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
       - name: Audit portable runtime artifacts before publishing
         run: |
           mvn -B -pl extractpdf4j-cli,extractpdf4j-service -am -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true clean package
@@ -56,7 +98,7 @@ jobs:
           python tools/packaging/check_artifacts.py --output packaging-report/portable.json
 
       - name: Deploy to MAVEN CENTRAL (sign, stage, close+release)
-        run: mvn -B -P release -DskipTests=true -Docr=bytedeco deploy
+        run: mvn -B -P release -DskipTests=true -Docr=bytedeco clean deploy
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}   # use Sonatype USER TOKEN creds
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
