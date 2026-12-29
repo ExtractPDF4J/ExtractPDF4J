@@ -213,11 +213,13 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
             if(Math.abs(segment.fixed-fixed)>tolerance)continue;
             double covered=overlap(segment.start,segment.end,start,end);
             if(covered>=length*.8)return true;
-            if(covered<length*.2)continue;
+            // Nearby parallel strokes or overlapping projections can come from
+            // different rules on a slanted page. Only join collinear fragments.
+            if(covered<length*.2 || Math.abs(segment.fixed-fixed)>.5)continue;
             if(segment.start<=start+tolerance)fromStart=Math.max(fromStart,segment.end);
             if(segment.end>=end-tolerance)fromEnd=Math.min(fromEnd,segment.start);
         }
-        return fromStart>start && fromEnd<end && fromEnd-fromStart<=Math.min(length*.12,3*tolerance)
+        return fromStart>start && fromEnd<end && fromEnd>fromStart && fromEnd-fromStart<=Math.min(length*.12,3*tolerance)
                 && fromStart>=start+length*.2 && fromEnd<=end-length*.2;
     }
     private static int root(int[] p,int i){while(p[i]!=i){p[i]=p[p[i]];i=p[i];}return i;}

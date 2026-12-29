@@ -8,7 +8,8 @@ import static com.extractpdf4j.ocr.OcrEngine.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LayoutUpgradeTest {
-    private static OcrLayout.Grid grid(int gap) {
+    private static OcrLayout.Grid grid(int gap) {return grid(gap,0);}
+    private static OcrLayout.Grid grid(int gap,int offset) {
         var image=new BufferedImage(330,230,BufferedImage.TYPE_INT_RGB);
         var g=image.createGraphics();
         g.setColor(Color.WHITE);
@@ -17,7 +18,7 @@ class LayoutUpgradeTest {
         for(int y:new int[]{10,110,210})g.drawLine(10,y,310,y);
         for(int x:new int[]{10,310})g.drawLine(x,10,x,210);
         g.drawLine(120,10,120,60-gap);
-        g.drawLine(120,60+gap,120,210);
+        g.drawLine(120+offset,60+gap,120+offset,210);
         g.dispose();
         var words=List.of(new Word("Item",98,new Box(25,40,45,15),1,1,1,1),
                 new Word("Units",98,new Box(160,40,45,15),1,1,1,2),
@@ -27,6 +28,7 @@ class LayoutUpgradeTest {
 
     @Test void fragmentedDividerKeepsColumnsAndWideGapKeepsSpan() {
         assertEquals(4,grid(4).cells().size());
+        assertEquals(2,grid(4,2).cells().get(0).columnSpan());
         assertEquals(2,grid(25).cells().get(0).columnSpan());
     }
 
