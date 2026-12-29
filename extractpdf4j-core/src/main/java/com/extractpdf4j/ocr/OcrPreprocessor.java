@@ -147,16 +147,17 @@ public final class OcrPreprocessor {
         for(int y=0;y<height;y+=2)for(int x=0;x<width;x+=2)
             if((small.getRGB(x,y)&255)<=160)ink[count++]=y*width+x;
         if(count==0)return 0;
-        double baseline = projectionScore(small, ink, count, 0), best = baseline, angle = 0;
+        int[] rows=new int[width+height+4];
+        double baseline = projectionScore(small, ink, count, rows, 0), best = baseline, angle = 0;
         for (double a = -3; a <= 3; a += 0.5) {
-            double score = projectionScore(small, ink, count, a);
+            double score = projectionScore(small, ink, count, rows, a);
             if (score > best) { best = score; angle = a; }
         }
         return best > baseline * 1.08 ? angle : 0;
     }
-    private static double projectionScore(BufferedImage image, int[] ink, int size, double degrees) {
+    private static double projectionScore(BufferedImage image, int[] ink, int size, int[] rows, double degrees) {
         double radians = Math.toRadians(degrees), sin = Math.sin(radians), cos = Math.cos(radians);
-        int[] rows = new int[image.getHeight() + image.getWidth() + 4];
+        java.util.Arrays.fill(rows,0);
         int offset = image.getWidth()/2 + 2;
         for(int i=0;i<size;i++) {
             int x=ink[i]%image.getWidth(),y=ink[i]/image.getWidth();

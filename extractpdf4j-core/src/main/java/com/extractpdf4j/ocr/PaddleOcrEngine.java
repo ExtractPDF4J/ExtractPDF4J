@@ -15,6 +15,7 @@ public final class PaddleOcrEngine implements OcrEngine {
     public String id() { return "paddleocr"; }
     public Set<Content> supportedContent() { return Set.of(Content.PRINTED, Content.HANDWRITTEN, Content.MIXED); }
     public Result recognize(Request request) throws IOException {
+        ModelAdmission.check(0,1,ModelAdmission.budget());
         Path adapter=Path.of(System.getProperty("extractpdf4j.paddle.adapter", "tools/ocr_adapters/paddleocr_tsv.py"));
         if (!Files.isRegularFile(adapter)) throw new IOException("Install the local PaddleOCR adapter and set extractpdf4j.paddle.adapter");
         var command=new java.util.ArrayList<>(List.of(System.getProperty("extractpdf4j.paddle.python", "python3"), adapter.toAbsolutePath().toString(),
@@ -32,6 +33,12 @@ public final class PaddleOcrEngine implements OcrEngine {
         String det=System.getProperty("extractpdf4j.paddle.detModel"),rec=System.getProperty("extractpdf4j.paddle.recModel");
         if(provisionedOnly||det!=null||rec!=null){
             if(det==null||rec==null||!Files.isDirectory(Path.of(det))||!Files.isDirectory(Path.of(rec)))throw new IOException("Provision local Paddle detection and recognition model directories before enabling automatic neural recovery");
+            long weights=0;
+            for(String directory:List.of(det,rec)) {
+                Path file=Path.of(directory,"inference.pdiparams");
+                if(Files.isRegularFile(file))weights+=Files.size(file);
+            }
+            ModelAdmission.check(weights,1,ModelAdmission.budget());
             command.addAll(List.of("--det-model-dir",Path.of(det).toAbsolutePath().toString(),"--rec-model-dir",Path.of(rec).toAbsolutePath().toString()));
         }
         String orientation=System.getProperty("extractpdf4j.paddle.orientationModel");
