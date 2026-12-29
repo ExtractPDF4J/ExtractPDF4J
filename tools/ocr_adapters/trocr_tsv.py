@@ -218,7 +218,7 @@ def enhance_line(image):
 
 
 class Recognizer:
-    def __init__(self, directory, threads, batch, encoder_onnx=None, beams=1, enhance=False):
+    def __init__(self, directory, threads, batch, *, beams=1, enhance=False):
         import torch
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
         torch.set_num_threads(threads)
@@ -230,11 +230,9 @@ class Recognizer:
         self.batch=batch
         if not 1<=beams<=4:raise ValueError("Beam size must be 1..4")
         self.beams=beams
-        self.encoder_session=None
-        if encoder_onnx is not None:
-            import onnxruntime as ort
-            config=ort.SessionOptions();config.intra_op_num_threads=threads;config.inter_op_num_threads=1
-            self.encoder_session=ort.InferenceSession(str(encoder_onnx),sess_options=config,providers=['CPUExecutionProvider'])
+
+    def _inputs(self, pixels):
+        return {"pixel_values": pixels}
 
     def run(self, crops, scores=False):
         out=[]
@@ -242,13 +240,7 @@ class Recognizer:
             images=crops[start:start+self.batch]
             pixels=self.processor(images=images,return_tensors='pt').pixel_values
             with self.torch.inference_mode():
-                args={}
-                if self.encoder_session is not None:
-                    from transformers.modeling_outputs import BaseModelOutput
-                    hidden=self.encoder_session.run(['last_hidden_state'],{'pixel_values':pixels.cpu().numpy()})[0]
-                    args['encoder_outputs']=BaseModelOutput(last_hidden_state=self.torch.from_numpy(hidden))
-                else:
-                    args['pixel_values']=pixels
+                args=self._inputs(pixels)
                 generation=self.model.generate(**args,max_new_tokens=128,num_beams=self.beams,do_sample=False,use_cache=True,
                                                 return_dict_in_generate=scores,output_scores=scores)
             seq=generation.sequences if scores else generation
@@ -368,7 +360,6 @@ def main():
     p.add_argument('--enhance-lines',action='store_true')
     p.add_argument('--worker',action='store_true')
     p.add_argument('--worker-root',type=Path)
-    p.add_argument('--encoder-onnx',type=Path)
     p.add_argument('--beams',type=int,choices=range(1,5),default=1)
     p.add_argument('--model-dir',type=Path,required=True)
     p.add_argument('--det-model-dir',type=Path)
@@ -407,8 +398,8 @@ def main():
                     if a.det_model_dir is None:raise ValueError('Missing provisioned detector')
                     detector=Detector(a.det_model_dir,a.det_limit,a.threads)
                 if recognizer is None:
-                    recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,a.encoder_onnx,a.beams,
-                                          a.enhance_lines)
+                    recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,beams=a.beams,
+                                          enhance=a.enhance_lines)
                 return encode(rows(image,recognizer,detector if mode=='PAGE' else None))
     if a.worker:
         import base64

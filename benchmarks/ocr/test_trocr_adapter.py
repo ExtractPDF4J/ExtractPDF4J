@@ -45,3 +45,18 @@ class SmallLineTest(unittest.TestCase):
         self.assertEqual(crop.tobytes(), original)
         large = Image.new("RGB", (8000, 40), "white")
         self.assertIs(module.enhance_line(large), large)
+
+class RuntimeIsolationTest(unittest.TestCase):
+    def test_runtime_rejects_external_encoder_before_loading_models(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+        with patch("sys.argv", ["trocr", "--model-dir", ".", "--encoder-onnx", "model.onnx"]):
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+                module.main()
+            self.assertIn("unrecognized arguments: --encoder-onnx", err.getvalue())
+
+    def test_runtime_uses_original_pixels(self):
+        obj = module.Recognizer.__new__(module.Recognizer)
+        pixels = object()
+        self.assertEqual({"pixel_values": pixels}, obj._inputs(pixels))

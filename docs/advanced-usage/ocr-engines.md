@@ -4,6 +4,24 @@ These APIs are included in the 2.4.0 source candidate, not yet published to
 Maven Central. See [release status](../release-status.md). Tesseract remains the default for compatibility. Providers can be injected
 without installing a Tesseract executable. Java core gains no Python/ML dependency.
 
+## Experimental features and defaults
+
+Printed OCR uses Tesseract by default. PaddleOCR and region consensus are experimental
+and off by default. Installing weights alone does not turn on region routing.
+Explicit PaddleOCR selection, mixed-content requests, provisioned handwriting
+fallback, neural recovery or configured region routing can invoke PaddleOCR.
+Full-page TrOCR also needs a separately provisioned Paddle text detector.
+
+To test consensus, enable region routing with `--ocr-region-routing` or
+`.regionRouting(OcrRegionRouter.configured())` and set the JVM property
+`-Dextractpdf4j.ocr.ensemble=true`. Without both routing and the property,
+there is no vote. Two distinct providers must agree on the full crop after
+whitespace normalization. Disagreements retain primary evidence. New tokens
+require review. No production cost or accuracy benefit has been established.
+
+Handwriting accuracy remains unverified for production. Raw scores are not
+calibrated probabilities. No fitted confidence profile ships with this change.
+
 ## Select a provider
 
 ```java
@@ -226,7 +244,7 @@ Service operators may enable corresponding flags
 `extractpdf4j.regionRouting.enabled`, `extractpdf4j.neuralLayout.enabled`
 and `extractpdf4j.multimodal.enabled` as JVM system properties.
 
-#### Persistent TrOCR and experimental ONNX encoder
+#### Persistent TrOCR and offline encoder evaluation
 
 Enable `-Dextractpdf4j.trocr.persistent=true` to keep one local model worker
 per JVM with a serialized framed request protocol, bounded response/timeout,
@@ -235,12 +253,15 @@ batched within each request; this is not cross-document concurrent batching.
 Call `TrocrOcrEngine.closeSharedWorker()` to free the worker explicitly.
 The normal process-per-request and PyTorch encoder remain defaults.
 
-Export with `tools/ocr_adapters/export_trocr_onnx.py --model-dir ... --output ... --quantize`.
-The export is the visual encoder only (the decoder remains PyTorch). Evaluate
-paired OCR accuracy with `benchmarks/ocr/evaluate_trocr_onnx.py` before enabling
-`-Dextractpdf4j.trocr.experimentalOnnx=true -Dextractpdf4j.trocr.encoderOnnx=/local/encoder.onnx`.
-Dynamic INT8 showed a large accuracy regression in a small labelled diagnostic;
-**do not enable the quantised arm in production**.
+The runtime uses the original PyTorch encoder. Remove the former
+`extractpdf4j.trocr.encoderOnnx` setting and `--encoder-onnx` adapter option.
+Supplying either fails before model loading. The old experimental opt-in
+cannot override this restriction. This retires external FP32 ONNX inference
+as well because the runtime cannot establish the numerical format of arbitrary graphs.
+
+External encoder and INT8 experiments are confined to the offline export and
+benchmark tools. The INT8 candidate increased errors, memory and latency.
+See the [measurement report](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/RESOURCE_AWARE_OCR.md).
 
 See [intelligent model validation](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/INTELLIGENT_MODELS_VALIDATION.md)
 for actual measured results, model revisions and remaining acceptance gates.

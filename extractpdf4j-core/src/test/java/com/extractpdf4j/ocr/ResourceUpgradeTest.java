@@ -96,4 +96,17 @@ class ResourceUpgradeTest {
             try(var next=ModelAdmission.reserve(0,256L<<20)){assertNotNull(next);}
         }
     }
+
+    @Test void legacyEncoderSettingFailsBeforeAnyModelIsLoaded() {
+        String key="extractpdf4j.trocr.encoderOnnx";
+        String old=System.setProperty(key,"external.onnx");
+        try {
+            var request=new OcrEngine.Request(new java.awt.image.BufferedImage(50,20,1),
+                    1,72,"eng",7,OcrEngine.Content.HANDWRITTEN);
+            var failure=assertThrows(IOException.class,()->new TrocrOcrEngine().recognize(request));
+            assertTrue(failure.getMessage().contains("benchmark-only"));
+        } finally {
+            if(old==null)System.clearProperty(key);else System.setProperty(key,old);
+        }
+    }
 }

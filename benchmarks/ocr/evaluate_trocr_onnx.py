@@ -7,6 +7,23 @@ from benchmark import canonical, distance
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'tools/ocr_adapters'))
 from trocr_tsv import Recognizer
 
+class OfflineEncoder(Recognizer):
+    """External encoder evaluation is confined to the benchmark process."""
+    def __init__(self, directory, threads, batch, encoder, beams):
+        import onnxruntime as ort
+        super().__init__(directory, threads, batch, beams=beams)
+        config=ort.SessionOptions()
+        config.intra_op_num_threads=threads
+        config.inter_op_num_threads=1
+        self.session=ort.InferenceSession(str(encoder), sess_options=config,
+                                          providers=['CPUExecutionProvider'])
+
+    def _inputs(self, pixels):
+        from transformers.modeling_outputs import BaseModelOutput
+        hidden=self.session.run(['last_hidden_state'],{'pixel_values':pixels.cpu().numpy()})[0]
+        return {'encoder_outputs': BaseModelOutput(last_hidden_state=self.torch.from_numpy(hidden))}
+
+
 def hash_model(path):
     with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 
@@ -42,7 +59,9 @@ def main():
         f=a.manifest.parent/c['image']
         if hashlib.sha256(f.read_bytes()).hexdigest()!=c['sha256']:raise ValueError('Image hash mismatch')
         with Image.open(f) as im:images.append(im.convert('RGB'))
-    t=time.monotonic();r=Recognizer(a.model,a.threads,a.batch,a.encoder,a.beams)
+    t=time.monotonic()
+    r=(OfflineEncoder(a.model,a.threads,a.batch,a.encoder,a.beams) if a.encoder
+       else Recognizer(a.model,a.threads,a.batch,beams=a.beams))
     if a.dynamic_int8:
         import torch
         torch.ao.quantization.quantize_dynamic(r.model.encoder,{torch.nn.Linear},dtype=torch.qint8,inplace=True)

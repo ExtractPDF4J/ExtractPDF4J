@@ -50,6 +50,8 @@ public final class TrocrOcrEngine implements OcrEngine {
         if(!supportedContent().contains(request.content()))throw new IOException("TrOCR provider is for English handwriting, not printed or mixed content");
         if(!Set.of("eng","en").contains(request.language().toLowerCase(java.util.Locale.ROOT)))
             throw new IOException("TrOCR English handwriting model requires eng or en language");
+        if(System.getProperty("extractpdf4j.trocr.encoderOnnx")!=null)
+            throw new IOException("External TrOCR encoders are benchmark-only. Remove extractpdf4j.trocr.encoderOnnx.");
         Path adapter=file("extractpdf4j.trocr.adapter","tools/ocr_adapters/trocr_tsv.py","local TrOCR adapter");
         Path model=file("extractpdf4j.trocr.model",null,"local TrOCR model");
         if(!Files.isRegularFile(adapter)||!Files.isRegularFile(model.resolve("model.safetensors")))
@@ -62,9 +64,7 @@ public final class TrocrOcrEngine implements OcrEngine {
                 "--beams",Integer.toString(bounded("extractpdf4j.trocr.beams",1,1,4))));
         boolean persistent=Boolean.getBoolean("extractpdf4j.trocr.persistent");
         long weights=Files.size(model.resolve("model.safetensors"));
-        String onnx=System.getProperty("extractpdf4j.trocr.encoderOnnx");
         if(Boolean.getBoolean("extractpdf4j.trocr.enhanceLines"))command.add("--enhance-lines");
-        if(onnx!=null){if(!Boolean.getBoolean("extractpdf4j.trocr.experimentalOnnx"))throw new IOException("ONNX encoder requires explicit experimental opt-in after validation");Path path=Path.of(onnx).toAbsolutePath();if(!Files.isRegularFile(path))throw new IOException("Provision local ONNX encoder");weights=ModelAdmission.include(weights,path);command.addAll(List.of("--encoder-onnx",path.toString()));}
         if(request.psm()==7&&!persistent)command.add("--single-line");
         else if(request.psm()!=7||TrocrOcrEngine.provisioned()){
             Path det=file("extractpdf4j.trocr.detModel",null,"local handwriting detection model");
