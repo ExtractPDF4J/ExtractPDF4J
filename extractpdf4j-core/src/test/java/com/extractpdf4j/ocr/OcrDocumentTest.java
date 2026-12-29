@@ -142,6 +142,40 @@ class OcrDocumentTest {
             assertTrue(parser.document().pages().isEmpty());
         }
     }
+    @Test void subsamplingOptionPreservesPageGeometryAndEvidence() throws IOException {
+        try(PDDocument pdf=new PDDocument()){
+            var page=new PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(360,240));
+            pdf.addPage(page);
+            var raster=new BufferedImage(1800,1200,BufferedImage.TYPE_INT_RGB);
+            var graphics=raster.createGraphics();
+            try {
+                graphics.setColor(java.awt.Color.WHITE);
+                graphics.fillRect(0,0,1800,1200);
+                graphics.setColor(java.awt.Color.BLACK);
+                graphics.setFont(new java.awt.Font("SansSerif",java.awt.Font.PLAIN,60));
+                graphics.drawString("Patient: Fictional Patient",150,150);
+            } finally {graphics.dispose();}
+            var embedded=org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(pdf,raster);
+            try(var content=new org.apache.pdfbox.pdmodel.PDPageContentStream(pdf,page)){
+                content.drawImage(embedded,0,0,360,240);
+            } finally {raster.flush();}
+            OcrEngine geometryCheckingEngine=new OcrEngine(){
+                public String id(){return "fixture";}
+                public Result recognize(Request request) throws IOException {
+                    assertEquals(360,request.image().getWidth());
+                    assertEquals(240,request.image().getHeight());
+                    return fakeEngine().recognize(request);
+                }
+            };
+            for(boolean enabled:List.of(true,false)){
+                var doc=new IntelligentOcrParser().dpi(72).renderSubsampling(enabled)
+                    .ocrEngine(geometryCheckingEngine).ocrOptions(OcrOptions.defaults())
+                    .pageRecovery(false).visualArtifacts(false).parseDocument(pdf);
+                assertEquals(1,doc.pages().size());
+                assertEquals("Fictional Patient",get(doc.pages().get(0),"patient_name").value());
+            }
+        }
+    }
     @Test void respectsPixelBudgetBeforeRecognition() {
         var parser=new IntelligentOcrParser().ocrEngine(fakeEngine())
                 .ocrOptions(new OcrOptions(false,false,true,75,0,7,1000,Content.PRINTED));
