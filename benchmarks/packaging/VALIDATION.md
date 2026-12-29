@@ -60,7 +60,7 @@ python tools/packaging/check_artifacts.py --output packaging-report/portable.jso
 Run the compact build and audit:
 
 ```bash
-mvn -B -Pplatform-dist -Djavacpp.platform=linux-x86_64 -pl extractpdf4j-cli,extractpdf4j-service -am clean verify
+mvn -B -Pplatform-dist -Djavacpp.platform=linux-x86_64 -Djavacpp.platform.linux-x86_64=linux-x86_64 -pl extractpdf4j-cli,extractpdf4j-service -am clean verify
 python tools/packaging/check_artifacts.py --platform linux-x86_64 --baseline packaging-report/portable.json --output packaging-report/compact.json
 python tools/packaging/smoke_artifacts.py --cli extractpdf4j-cli/target/extractpdf4j-cli-2.4.0-linux-x86_64.jar --service extractpdf4j-service/target/extractpdf4j-service-2.4.0-linux-x86_64.jar --output packaging-report/runtime.json
 ```
@@ -82,3 +82,26 @@ prevent publishing a reduced native build under portable coordinates.
 The release event workflow attaches verified native JARs to the existing
 GitHub release after all platform jobs pass; it never uploads unverified
 or silently replaces existing release assets.
+
+### Post-merge macOS classifier fix
+
+The main-branch macOS ARM64 compact job for PR #153
+([workflow job](https://github.com/ExtractPDF4J/ExtractPDF4J/actions/runs/52414545492/job/162134645291))
+failed while resolving the literal native classifier `${javacpp.platform}`
+for OpenCV, Leptonica, OpenBLAS and JavaCPP. The portable Maven build had
+already passed on macOS; Linux and Windows compact jobs also passed.
+
+Maven 3.10.3 reproduced the exact dependency-resolution failure in a Linux
+checkout with Maven JVM OS properties set to simulate macOS ARM64. Adding
+`-Djavacpp.platform.macosx-arm64=macosx-arm64` to the otherwise identical
+compiler invocation resolved the dependencies and compiled successfully.
+The explicit property activates the JavaCPP preset's concrete native
+classifier rather than relying on indirect interpolation. CI and Docker now
+pass the corresponding property for their selected target.
+
+A separate Maven 3.9.11 Linux cross-build of the Apple Silicon CLI and
+service with the correction produced 67.626 MiB and 67.254 MiB JARs,
+respectively (85.42% and 85.49% smaller than the audited portable baseline).
+The packaging gate confirmed only macOS ARM64 native resources. Cross-building
+cannot verify native execution; the real macOS runtime smoke and full native
+test suite remain mandatory on the macOS CI runner.

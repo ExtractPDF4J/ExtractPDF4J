@@ -15,7 +15,7 @@ RUN set -eu; \
       arm64|aarch64) native=linux-arm64 ;; \
       *) echo "Unsupported native target: ${TARGETARCH:-$(uname -m)}" >&2; exit 1 ;; \
     esac; \
-    mvn -B -Pplatform-dist -Djavacpp.platform="$native" -pl extractpdf4j-service -am clean package -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true; \
+    mvn -B -Pplatform-dist -Djavacpp.platform="$native" "-Djavacpp.platform.$native=$native" -pl extractpdf4j-service -am clean package -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true; \
     set -- $(find extractpdf4j-service/target -maxdepth 1 -name "extractpdf4j-service-*-$native.jar"); \
     test "$#" -eq 1; test -f "$1"; \
     jar tf "$1" | grep -q '^BOOT-INF/classes/'; cp "$1" /app/app.jar

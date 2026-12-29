@@ -243,6 +243,7 @@ From a source checkout, with Java 17+ and Maven:
 
 ```bash
 mvn -B -Pplatform-dist -Djavacpp.platform=linux-x86_64 \
+    -Djavacpp.platform.linux-x86_64=linux-x86_64 \
     -pl extractpdf4j-cli,extractpdf4j-service -am clean verify
 ```
 
@@ -252,12 +253,15 @@ unclassified files from this build:
 - `extractpdf4j-cli/target/extractpdf4j-cli-2.4.0-linux-x86_64.jar`
 - `extractpdf4j-service/target/extractpdf4j-service-2.4.0-linux-x86_64.jar`
 
-Replace the target with the actual runtime OS and architecture:
+Replace both classifier properties with the actual runtime OS and architecture:
 `linux-x86_64`, `linux-arm64`, `macosx-x86_64`, `macosx-arm64`,
 `windows-x86_64`, or `windows-arm64`. CI builds and tests the target
 represented by each configured runner; other combinations are not claimed
-verified merely because the selector accepts them. Do not run a binary for
-a different architecture. System Tesseract, language packs and optional
+verified merely because the selector accepts them. The second property
+sets the selected JavaCPP preset classifier explicitly, avoiding unresolved
+Maven interpolation observed on macOS ARM64. For example, on Apple Silicon
+use `-Djavacpp.platform=macosx-arm64 -Djavacpp.platform.macosx-arm64=macosx-arm64`.
+Do not run a binary for a different architecture. System Tesseract, language packs and optional
 externally provisioned neural model requirements are unchanged.
 
 The profile is for local packaging and CI distribution artifacts, not
@@ -271,7 +275,7 @@ Applications that depend directly on the published core in Maven may
 choose a native target at **build time**, for example:
 
 ```bash
-mvn -Djavacpp.platform=linux-x86_64 clean verify
+mvn -Djavacpp.platform=linux-x86_64 -Djavacpp.platform.linux-x86_64=linux-x86_64 clean verify
 ```
 
 This is a Maven dependency-resolution property, not a Java runtime flag.
