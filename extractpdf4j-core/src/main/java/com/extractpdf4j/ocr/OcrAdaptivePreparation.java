@@ -30,6 +30,10 @@ public final class OcrAdaptivePreparation {
         if(autoBoundary&&!illumination&&!corners.isEmpty()) {
             illumination=true;notes.add("Local illumination normalization on detected photographic page");
         }
+        if(autoBoundary && !illumination && unevenPaper(source)) {
+            illumination=true;
+            notes.add("Uneven paper brightness detected without a page border, normalizing illumination");
+        }
         int turns=explicit.quarterTurnsClockwise();
         if(autoOrientation&&turns==0) {
             OptionalInt orientation=orientation(source);
@@ -39,6 +43,28 @@ public final class OcrAdaptivePreparation {
         }
         return new Decision(new OcrImageOptions(turns,illumination,corners,explicit.dewarp()),notes);
     }
+    // Sample a fixed grid of tile upper quartiles. Text occupies a minority
+    // of each paper tile. Require a broad gradient, not a single dark logo.
+    static boolean unevenPaper(BufferedImage source) {
+        int w=source.getWidth(),h=source.getHeight();
+        if(Math.min(w,h)<128)return false;
+        int[] tiles=new int[64],samples=new int[64];
+        int chromatic=0;
+        for(int tile=0;tile<64;tile++) {
+            for(int k=0;k<64;k++) {
+                int x=(tile%8)*8+k%8,y=(tile/8)*8+k/8;
+                int rgb=source.getRGB((int)((x+.5)*w/64),(int)((y+.5)*h/64));
+                int r=(rgb>>16)&255,g=(rgb>>8)&255,b=rgb&255;
+                if(Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))>36)chromatic++;
+                samples[k]=(30*r+59*g+11*b)/100;
+            }
+            Arrays.sort(samples);
+            tiles[tile]=samples[48];
+        }
+        Arrays.sort(tiles);
+        return chromatic<410 && tiles[9]>=95 && tiles[54]>=210 && tiles[54]-tiles[9]>=36;
+    }
+
     static List<OcrImageOptions.Point> quadrilateral(BufferedImage image) {
         double scale=Math.min(1,400.0/Math.max(image.getWidth(),image.getHeight()));
         int w=Math.max(1,(int)(image.getWidth()*scale)),h=Math.max(1,(int)(image.getHeight()*scale));
