@@ -69,4 +69,34 @@ class AdaptiveCoverageTest {
         assertTrue(rows(BANK_STATEMENT,header,"2026-09-01","Rent","25.00","15.00").isEmpty());
         assertTrue(rows(UNKNOWN,header,"2026-09-01","Rent","25.00","").isEmpty());
     }
+
+    @Test void moderateRotationNeedsUprightConfirmation() {
+        String sideways="Rotate: 270\nOrientation confidence: 6.2";
+        String upright="Rotate: 0\nOrientation confidence: 4.1";
+        assertEquals(3,OcrAdaptivePreparation.selectOrientation(sideways,t->{
+            assertEquals(3,t);
+            return upright;
+        }).orElseThrow());
+        assertTrue(OcrAdaptivePreparation.selectOrientation(sideways,t->sideways).isEmpty());
+        assertTrue(OcrAdaptivePreparation.selectOrientation(sideways,t->"").isEmpty());
+        assertTrue(OcrAdaptivePreparation.selectOrientation(sideways,t->upright.replace("4.1","1.0")).isEmpty());
+        assertTrue(OcrAdaptivePreparation.selectOrientation("Rotate: 35\nOrientation confidence: 14",
+                t->fail("Malformed rotation must not trigger another probe")).isEmpty());
+        assertEquals(3,OcrAdaptivePreparation.selectOrientation(sideways.replace("6.2","12"),
+                t->fail("Strong orientation should use a single probe")).orElseThrow());
+    }
+
+    @Test void transactionHeaderNeedsSupportingStatementEvidence() {
+        var tokens=new ArrayList<OcrEvidence.Field>();
+        for(String row:List.of("Monthly statement","Date Particulars Credit Debit Balance","Opening balance 30.00")) {
+            tokens.add(new OcrEvidence.Field(row,new OcrEngine.Box(0,tokens.size()*30,220,14),
+                    95,OcrEvidence.Status.SINGLE_PASS,List.of(),""));
+        }
+        var analyzer=new OcrDocumentAnalyzer();
+        assertEquals(BANK_STATEMENT,analyzer.analyze(new OcrEvidence(1,72,"test",tokens,
+                List.of(),List.of())).classification().type());
+        tokens.remove(2);
+        assertNotEquals(BANK_STATEMENT,analyzer.analyze(new OcrEvidence(1,72,"test",tokens,
+                List.of(),List.of())).classification().type());
+    }
 }
