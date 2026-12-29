@@ -502,6 +502,9 @@ public final class OcrDocumentAnalyzer {
         if(t.contains("tax return")||t.contains("tax assessment"))return new Classification(Type.TAX_DOCUMENT,List.of("Tax return/assessment terminology"));
         if(t.contains("agreement")&&t.contains("parties")||keys.contains("contract_number")&&(keys.contains("effective_date")||keys.contains("party_a"))||keys.containsAll(Set.of("party_a","party_b","governing_law")))return new Classification(Type.LEGAL_DOCUMENT,List.of("Agreement and parties terminology"));
         if(keys.contains("invoice_number")||t.contains("tax invoice")||keys.contains("total")&&(t.contains("factura")||t.contains("rechnung")||t.contains("facture")))return new Classification(Type.INVOICE,List.of("Invoice label"));
+        if(keys.containsAll(Set.of("receipt_number","payment_method")) &&
+                validations.stream().anyMatch(v->v.code().equals("RECEIPT_ITEMS_VS_PAID")))
+            return new Classification(Type.RECEIPT,List.of("Receipt identifier, payment method and item rows"));
         if((t.contains("receipt")||keys.contains("receipt_number"))&&keys.contains("amount_paid"))return new Classification(Type.RECEIPT,List.of("Receipt and payment labels"));
         return new Classification(fields.size()>=2?Type.FORM:Type.UNKNOWN,List.of());
     }
