@@ -222,6 +222,7 @@ public final class OcrDocumentAnalyzer {
             }
         }
         List<Validation> validations=new ArrayList<>();
+        NumericFieldRecovery.apply(fields,original,validations);
         if(receipt) normalizeBalance(fields,validations);
         validateMrz(words, source, fields, validations);
         reconcile(fields,validations);
