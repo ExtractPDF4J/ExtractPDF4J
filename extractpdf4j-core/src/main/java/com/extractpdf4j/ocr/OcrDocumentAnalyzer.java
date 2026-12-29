@@ -497,6 +497,10 @@ public final class OcrDocumentAnalyzer {
         if(keys.contains("patient_name")&&(t.contains("receipt")||t.contains("hospital bill")||t.contains("reçu")||t.contains("recibo")||keys.contains("amount_paid")||keys.contains("invoice_number")||keys.contains("receipt_number")))return new Classification(Type.MEDICAL_RECEIPT,List.of("Patient and payment labels"));
         if(t.contains("prescription")||keys.contains("medication")&&keys.contains("dosage")&&keys.contains("frequency"))return new Classification(Type.PRESCRIPTION,List.of("Prescription or medication/dose/instructions labels"));
         if(keys.contains("diagnosis")&&keys.contains("patient_name")||t.contains("clinical notes")||keys.contains("patient_name")&&(keys.contains("admission_date")||keys.contains("discharge_date")))return new Classification(Type.MEDICAL_RECORD,List.of("Clinical notes or patient and diagnosis labels"));
+        if(t.contains("statement") && (t.contains("opening balance") || t.contains("closing balance"))
+                && t.lines().map(OcrSemanticRecords::normalize).anyMatch(line->
+                    line.matches("date (description|details|transaction|particulars) (debit credit|credit debit) balance")))
+            return new Classification(Type.BANK_STATEMENT,List.of("Statement heading, transaction columns and balance label"));
         if(t.contains("bank statement")||t.contains("opening balance")&&t.contains("closing balance"))return new Classification(Type.BANK_STATEMENT,List.of("Statement or balance labels"));
         if(keys.contains("billing_period")&&(t.contains("electricity")||t.contains("water")||t.contains("gas")))return new Classification(Type.UTILITY_BILL,List.of("Billing period and utility terminology"));
         if(t.contains("tax return")||t.contains("tax assessment"))return new Classification(Type.TAX_DOCUMENT,List.of("Tax return/assessment terminology"));

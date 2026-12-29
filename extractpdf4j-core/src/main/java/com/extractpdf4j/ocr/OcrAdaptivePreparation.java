@@ -30,6 +30,10 @@ public final class OcrAdaptivePreparation {
         if(autoBoundary&&!illumination&&!corners.isEmpty()) {
             illumination=true;notes.add("Local illumination normalization on detected photographic page");
         }
+        if(autoBoundary && !illumination && unevenPaper(source)) {
+            illumination=true;
+            notes.add("Uneven paper brightness detected without a page border, normalizing illumination");
+        }
         int turns=explicit.quarterTurnsClockwise();
         if(autoOrientation&&turns==0) {
             OptionalInt orientation=orientation(source);
@@ -39,6 +43,28 @@ public final class OcrAdaptivePreparation {
         }
         return new Decision(new OcrImageOptions(turns,illumination,corners,explicit.dewarp()),notes);
     }
+    // Sample a fixed grid of tile upper quartiles. Text occupies a minority
+    // of each paper tile. Require a broad gradient, not a single dark logo.
+    static boolean unevenPaper(BufferedImage source) {
+        int w=source.getWidth(),h=source.getHeight();
+        if(Math.min(w,h)<128)return false;
+        int[] tiles=new int[64],samples=new int[64];
+        int chromatic=0;
+        for(int tile=0;tile<64;tile++) {
+            for(int k=0;k<64;k++) {
+                int x=(tile%8)*8+k%8,y=(tile/8)*8+k/8;
+                int rgb=source.getRGB((int)((x+.5)*w/64),(int)((y+.5)*h/64));
+                int r=(rgb>>16)&255,g=(rgb>>8)&255,b=rgb&255;
+                if(Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))>36)chromatic++;
+                samples[k]=(30*r+59*g+11*b)/100;
+            }
+            Arrays.sort(samples);
+            tiles[tile]=samples[48];
+        }
+        Arrays.sort(tiles);
+        return chromatic<410 && tiles[9]>=95 && tiles[54]>=210 && tiles[54]-tiles[9]>=36;
+    }
+
     static List<OcrImageOptions.Point> quadrilateral(BufferedImage image) {
         double scale=Math.min(1,400.0/Math.max(image.getWidth(),image.getHeight()));
         int w=Math.max(1,(int)(image.getWidth()*scale)),h=Math.max(1,(int)(image.getHeight()*scale));
@@ -212,21 +238,60 @@ public final class OcrAdaptivePreparation {
         for(int p:best)corners.add(new OcrImageOptions.Point(p%w/scale,p/w/scale));
         return List.copyOf(corners);
     }
-    static OptionalInt orientation(BufferedImage source) {
-        String text=probe(source).orElse("");
-        var rotate=Pattern.compile("(?m)^Rotate:\\s*(0|90|180|270)\\s*$").matcher(text);
-        var confidence=Pattern.compile("(?m)^Orientation confidence:\\s*([0-9]+(?:\\.[0-9]+)?)\\s*$").matcher(text);
-        if(!rotate.find()||!confidence.find()||Double.parseDouble(confidence.group(1))<10)return OptionalInt.empty();
-        return OptionalInt.of(Integer.parseInt(rotate.group(1))/90);
+    private record Orientation(int turns,double confidence) {}
+
+    private static Optional<Orientation> proposal(String text) {
+        var rotate=Pattern.compile("(?m)^Rotate: +([0-9]+) *$").matcher(text);
+        var confidence=Pattern.compile("(?m)^Orientation confidence: +([0-9]+(?:[.][0-9]+)?) *$").matcher(text);
+        if(!rotate.find()||!confidence.find())return Optional.empty();
+        try {
+            int degrees=Integer.parseInt(rotate.group(1));
+            double score=Double.parseDouble(confidence.group(1));
+            if(degrees>270 || degrees%90!=0 || !Double.isFinite(score))return Optional.empty();
+            return Optional.of(new Orientation(degrees/90,score));
+        } catch(NumberFormatException invalid) {
+            return Optional.empty();
+        }
     }
-    static Optional<String> probe(BufferedImage source) {
+
+    static OptionalInt orientation(BufferedImage source) {
+        return selectOrientation(probe(source).orElse(""),turns->probe(source,turns).orElse(""));
+    }
+
+    static OptionalInt selectOrientation(String observed,java.util.function.IntFunction<String> confirm) {
+        var first=proposal(observed);
+        if(first.isEmpty())return OptionalInt.empty();
+        var candidate=first.get();
+        if(candidate.confidence()>=10)return OptionalInt.of(candidate.turns());
+        if(candidate.turns()==0 || candidate.confidence()<3 || Thread.currentThread().isInterrupted())
+            return OptionalInt.empty();
+        // Require the proposed upright view to agree after resampling.
+        // Probe the bounded preview only. Apply geometry once to the original.
+        var second=proposal(confirm.apply(candidate.turns()));
+        if(second.isEmpty() || second.get().turns()!=0 || second.get().confidence()<3 ||
+                second.get().confidence()+candidate.confidence()<9)return OptionalInt.empty();
+        return OptionalInt.of(candidate.turns());
+    }
+
+    static Optional<String> probe(BufferedImage source) {return probe(source,0);}
+
+    private static Optional<String> probe(BufferedImage source,int turns) {
         java.nio.file.Path input=null,out=null;Process process=null;
         try {
             input=Files.createTempFile("epdf-osd-",".png");out=Files.createTempFile("epdf-osd-",".txt");
-            double factor=Math.min(1,1400.0/Math.max(source.getWidth(),source.getHeight()));
+            double factor=Math.min(turns==0?1:1.3,(turns==0?1400.0:1800.0)/Math.max(source.getWidth(),source.getHeight()));
             int w=Math.max(1,(int)(source.getWidth()*factor)),h=Math.max(1,(int)(source.getHeight()*factor));
-            BufferedImage small=new BufferedImage(w,h,BufferedImage.TYPE_BYTE_GRAY);
-            var g=small.createGraphics();g.drawImage(source,0,0,w,h,null);g.dispose();
+            BufferedImage small=new BufferedImage(turns%2==0?w:h,turns%2==0?h:w,BufferedImage.TYPE_BYTE_GRAY);
+            var g=small.createGraphics();
+            if(turns!=0) {
+                g.translate(small.getWidth()/2.0,small.getHeight()/2.0);
+                g.rotate(turns*Math.PI/2);
+                g.translate(-w/2.0,-h/2.0);
+                g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                        java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            }
+            g.drawImage(source,0,0,w,h,null);
+            g.dispose();
             try {if(!ImageIO.write(small,"png",input.toFile()))return Optional.empty();}finally{small.flush();}
             process=new ProcessBuilder(System.getProperty("tesseract.bin","tesseract"),input.toString(),"stdout","--psm","0","-l","osd")
                     .redirectOutput(out.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD).start();

@@ -91,34 +91,75 @@ public final class OcrPreprocessor {
     /** Estimate slowly varying background on a bounded grid; preserve source and avoid hard thresholding. */
     private static BufferedImage normalize(BufferedImage image) {
         double scale=Math.min(1,512.0/Math.max(image.getWidth(),image.getHeight()));int w=Math.max(1,(int)(image.getWidth()*scale)),h=Math.max(1,(int)(image.getHeight()*scale));
-        BufferedImage small=new BufferedImage(w,h,BufferedImage.TYPE_BYTE_GRAY);Graphics2D g=small.createGraphics();g.drawImage(image,0,0,w,h,null);g.dispose();
-        long[][] integral=new long[h+1][w+1];for(int y=1;y<=h;y++)for(int x=1;x<=w;x++)integral[y][x]=(small.getRGB(x-1,y-1)&255)+integral[y-1][x]+integral[y][x-1]-integral[y-1][x-1];
-        BufferedImage background=new BufferedImage(w,h,BufferedImage.TYPE_BYTE_GRAY);int radius=Math.max(8,Math.min(w,h)/12);
-        for(int y=0;y<h;y++)for(int x=0;x<w;x++){int x0=Math.max(0,x-radius),y0=Math.max(0,y-radius),x1=Math.min(w,x+radius+1),y1=Math.min(h,y+radius+1);int v=(int)((integral[y1][x1]-integral[y0][x1]-integral[y1][x0]+integral[y0][x0])/((x1-x0)*(y1-y0)));background.setRGB(x,y,v*0x010101);}
+        // Estimate background in the same encoded luminance space as the source.
+        // Drawing RGB into a gray raster first can apply an extra gamma transform.
+        long[][] integral=new long[h+1][w+1];
+        for(int y=1;y<=h;y++)for(int x=1;x<=w;x++) {
+            int rgb=image.getRGB((int)((x-.5)*image.getWidth()/w),(int)((y-.5)*image.getHeight()/h));
+            int gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
+            integral[y][x]=gray+integral[y-1][x]+integral[y][x-1]-integral[y-1][x-1];
+        }
+        int[][] background=new int[h][w];int radius=Math.max(8,Math.min(w,h)/12);
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){int x0=Math.max(0,x-radius),y0=Math.max(0,y-radius),x1=Math.min(w,x+radius+1),y1=Math.min(h,y+radius+1);int v=(int)((integral[y1][x1]-integral[y0][x1]-integral[y1][x0]+integral[y0][x0])/((x1-x0)*(y1-y0)));background[y][x]=v;}
         BufferedImage output=new BufferedImage(image.getWidth(),image.getHeight(),BufferedImage.TYPE_BYTE_GRAY);
-        for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++){int rgb=image.getRGB(x,y),gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;int bg=background.getRGB(Math.min(w-1,(int)(x*scale)),Math.min(h-1,(int)(y*scale)))&255;int v=Math.min(255,gray*255/Math.max(32,bg));output.setRGB(x,y,v*0x010101);}
+        // Interpolate the sampled background rather than introducing tile edges.
+        // Bulk row conversion avoids a color-model conversion for each background lookup.
+        int[] row=new int[image.getWidth()];
+        int[] columns=new int[row.length];
+        double[] weights=new double[row.length];
+        for(int x=0;x<row.length;x++) {
+            double fx=Math.max(0,(x+.5)*w/image.getWidth()-.5);
+            columns[x]=Math.min(w-1,(int)fx);
+            weights[x]=fx-columns[x];
+        }
+        // Convert encoded gray to the raster color space once per level.
+        byte[] levels=new byte[256],pixels=new byte[row.length];
+        for(int i=0;i<levels.length;i++) {
+            output.setRGB(0,0,0xff000000|i*0x010101);
+            levels[i]=(byte)output.getRaster().getSample(0,0,0);
+        }
+        for(int y=0;y<image.getHeight();y++) {
+            image.getRGB(0,y,row.length,1,row,0,row.length);
+            double fy=Math.max(0,(y+.5)*h/image.getHeight()-.5);
+            int top=Math.min(h-1,(int)fy),bottom=Math.min(h-1,top+1);
+            for(int x=0;x<row.length;x++) {
+                int left=columns[x],right=Math.min(w-1,left+1);
+                double a=background[top][left]+weights[x]*(background[top][right]-background[top][left]);
+                double b=background[bottom][left]+weights[x]*(background[bottom][right]-background[bottom][left]);
+                int bg=(int)Math.round(a+(fy-top)*(b-a));
+                int rgb=row[x],gray=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
+                pixels[x]=levels[Math.min(255,gray*255/Math.max(32,bg))];
+            }
+            output.getRaster().setDataElements(0,y,row.length,1,pixels);
+        }
         return output;
     }
     /** Small-angle deskew only. Large orientation changes require an engine/layout provider. */
     static double estimateSkew(BufferedImage source) {
-        double scale = Math.min(1.0, 700.0 / source.getWidth());
+        double scale = Math.min(1.0, 700.0 / Math.max(source.getWidth(),source.getHeight()));
         int width = Math.max(1, (int)(source.getWidth()*scale));
         int height = Math.max(1, (int)(source.getHeight()*scale));
         BufferedImage small = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
         Graphics2D g = small.createGraphics(); g.drawImage(source, 0, 0, width, height, null); g.dispose();
-        double baseline = projectionScore(small, 0), best = baseline, angle = 0;
+        // Reuse foreground positions for all trial angles.
+        int[] ink=new int[((width+1)/2)*((height+1)/2)];
+        int count=0;
+        for(int y=0;y<height;y+=2)for(int x=0;x<width;x+=2)
+            if((small.getRGB(x,y)&255)<=160)ink[count++]=y*width+x;
+        if(count==0)return 0;
+        double baseline = projectionScore(small, ink, count, 0), best = baseline, angle = 0;
         for (double a = -3; a <= 3; a += 0.5) {
-            double score = projectionScore(small, a);
+            double score = projectionScore(small, ink, count, a);
             if (score > best) { best = score; angle = a; }
         }
         return best > baseline * 1.08 ? angle : 0;
     }
-    private static double projectionScore(BufferedImage image, double degrees) {
+    private static double projectionScore(BufferedImage image, int[] ink, int size, double degrees) {
         double radians = Math.toRadians(degrees), sin = Math.sin(radians), cos = Math.cos(radians);
         int[] rows = new int[image.getHeight() + image.getWidth() + 4];
         int offset = image.getWidth()/2 + 2;
-        for (int y = 0; y < image.getHeight(); y += 2) for (int x = 0; x < image.getWidth(); x += 2) {
-            if ((image.getRGB(x,y) & 255) > 160) continue;
+        for(int i=0;i<size;i++) {
+            int x=ink[i]%image.getWidth(),y=ink[i]/image.getWidth();
             int target = (int)Math.round((x-image.getWidth()/2.0)*sin + (y-image.getHeight()/2.0)*cos + image.getHeight()/2.0) + offset;
             if (target >= 0 && target < rows.length) rows[target]++;
         }
