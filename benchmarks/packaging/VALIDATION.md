@@ -105,3 +105,28 @@ respectively (85.42% and 85.49% smaller than the audited portable baseline).
 The packaging gate confirmed only macOS ARM64 native resources. Cross-building
 cannot verify native execution; the real macOS runtime smoke and full native
 test suite remain mandatory on the macOS CI runner.
+
+### Retry a Maven Central release without changing the published tag
+
+The first `v2.4.0` tag-push publishing workflow stopped before the audit
+or deploy step: the quiet Maven exec-plugin version command returned a
+nonzero exit code before printing the expected tag/POM comparison. The
+actual POM versions were already 2.4.0, and the five Maven Central module
+POM URLs returned 404. This did not require a version change or tag move.
+
+The release workflow now reads the literal Maven POM versions directly,
+checks every reactor module, and verifies the checkout is precisely the
+commit referenced by the release tag. The new manual dispatch takes an
+existing release tag and uses the workflow definition from the selected
+branch (normally `main`), but builds and publishes the tagged source.
+Retries and tag-push runs for the same tag share a concurrency group and
+do not cancel an active publishing job.
+
+For an aborted publish with no artifacts deployed, after merging the
+workflow correction: open **Actions → Release to Maven Central (OSSRH) →
+Run workflow**, select the `main` branch, enter `v2.4.0` as `release_tag`,
+and run it. Do not move/delete the existing tag, create another GitHub
+release, or rerun the old failed workflow definition. Confirm the
+publish result and Maven Central artifact availability before upgrading
+downstream applications. If any artifacts are already present, investigate
+the publication state before retrying; published Maven versions are immutable.
