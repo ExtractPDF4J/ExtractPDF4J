@@ -19,6 +19,7 @@ import java.util.stream.IntStream;
  */
 public final class IntelligentOcrParser extends BaseParser {
     private float renderDpi=300;
+    private boolean renderSubsampling=true;
     private String language=System.getProperty("tess.lang","eng");
     private int psm=Integer.getInteger("tess.psm",3);
     private int maxPages=200;
@@ -49,6 +50,16 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser dpi(float dpi) {
         if(!Float.isFinite(dpi)||dpi<=0)throw new IllegalArgumentException("DPI must be positive and finite");
         renderDpi=dpi;return this;
+    }
+    /**
+     * Allow PDFBox to subsample embedded page images when their source resolution
+     * greatly exceeds the requested rendering DPI. This reduces decoding memory
+     * without changing the requested page dimensions. Enabled by default;
+     * disable for full-source rendering comparisons on sufficiently large heaps.
+     * Subsampling is not a hard memory limit and some image types may not benefit.
+     */
+    public IntelligentOcrParser renderSubsampling(boolean enabled) {
+        renderSubsampling=enabled;return this;
     }
     public IntelligentOcrParser language(String value) {
         if(value==null||value.isBlank())throw new IllegalArgumentException("Blank OCR language");
@@ -128,6 +139,7 @@ public final class IntelligentOcrParser extends BaseParser {
         Objects.requireNonNull(pdf);Objects.requireNonNull(consumer);
         List<Integer> selected=selectedPages(pdf.getNumberOfPages());
         var renderer=new PDFRenderer(pdf);
+        renderer.setSubsamplingAllowed(renderSubsampling);
         int tokenCount=0;long pixels=0;
         long started=System.nanoTime();
         for(int page:selected) {
