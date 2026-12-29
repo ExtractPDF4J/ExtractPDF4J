@@ -7,21 +7,27 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing release tag to publish or retry (for example v2.4.0)
+        description: Immutable source tag (v2.4.0 or central-v2.4.0 for an unpublished Maven version)
         required: true
         type: string
+      publish_now:
+        description: Upload and publish now (unchecked creates only the signed audited bundle)
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  # Serialize retries and tag-push releases for the same immutable tag.
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+  # A Central-specific source tag must not race the original release tag.
+  group: maven-central-publication
   cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
 
@@ -48,9 +54,10 @@ jobs:
           from pathlib import Path
 
           tag = os.environ["RELEASE_TAG"]
-          if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", tag) or tag.endswith("-SNAPSHOT"):
+          match = re.fullmatch(r"(?:central-)?v([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)", tag)
+          if not match or tag.endswith("-SNAPSHOT"):
               raise SystemExit(f"Invalid release tag: {tag!r}")
-          expected = tag[1:]
+          expected = match.group(1)
           def git_commit(ref):
               return subprocess.check_output(
                   ["git", "rev-parse", "--verify", f"{ref}^{{commit}}"], text=True
@@ -77,6 +84,9 @@ jobs:
                       f"{module}: parent {parent_version!r}, version {child_version!r}; expected {expected}"
                   )
               print(f"Verified {module}: {child_version}")
+          if "GITHUB_ENV" in os.environ:
+              with open(os.environ["GITHUB_ENV"], "a") as env:
+                  env.write(f"RELEASE_VERSION={expected}\n")
           PYTHON
 
       - name: Set up Temurin JDK 17 (with GPG & CENTRAL)
@@ -91,16 +101,33 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
 
-      - name: Audit portable runtime artifacts before publishing
+      - name: Require thin-release support in the immutable tag
         run: |
-          mvn -B -pl extractpdf4j-cli,extractpdf4j-service -am -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true clean package
-          python -m unittest discover -s tools/packaging -v
-          python tools/packaging/check_artifacts.py --output packaging-report/portable.json
+          if ! grep -q '<extractpdf4j.centralThin>true</extractpdf4j.centralThin>' pom.xml; then
+            echo "::error::This historical tag publishes fat artifacts. Publish from a reviewed tag that contains the thin-release configuration."
+            exit 1
+          fi
 
-      - name: Deploy to MAVEN CENTRAL (sign, stage, close+release)
-        run: mvn -B -P release -DskipTests=true -Docr=bytedeco clean deploy
+      - name: Stage the signed thin bundle locally (no network upload)
+        run: |
+          python -m unittest discover -s tools/packaging -v
+          mvn -B -P release -DskipTests=true -Docr=bytedeco -DskipUpload=true clean deploy
+          python tools/packaging/central_bundle.py --bundle target/central-publishing/central-bundle.zip --version "$RELEASE_VERSION" --output packaging-report/central.json
         env:
-          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}   # use Sonatype USER TOKEN creds
-          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-          MAVEN_OPTS: -Docr=bytedeco
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: central-release-bundle
+          path: |
+            target/central-publishing/central-bundle.zip
+            packaging-report/central.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish the exact audited bundle to Maven Central
+        if: github.event_name == 'push' || inputs.publish_now
+        run: python tools/packaging/central_bundle.py --bundle target/central-publishing/central-bundle.zip --version "$RELEASE_VERSION" --output packaging-report/central.json --publish
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}

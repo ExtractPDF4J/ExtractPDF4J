@@ -60,6 +60,7 @@
     <properties>
         <java.version>17</java.version>
         <extractpdf4j.platformDistribution>false</extractpdf4j.platformDistribution>
+        <extractpdf4j.centralThin>false</extractpdf4j.centralThin>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <bytedeco.suffix>1.5.14</bytedeco.suffix>
@@ -267,6 +268,10 @@
         </profile>
         <profile>
             <id>release</id>
+            <properties>
+                <!-- Central publishes only project code; executable distributions go to GitHub. -->
+                <extractpdf4j.centralThin>true</extractpdf4j.centralThin>
+            </properties>
             <build>
                 <plugins>
                     <plugin>
@@ -275,7 +280,7 @@
                         <version>3.5.0</version>
                         <executions>
                             <execution>
-                                <id>portable-release-only</id>
+                                <id>thin-release-only</id>
                                 <phase>validate</phase>
                                 <goals><goal>enforce</goal></goals>
                                 <configuration>
@@ -283,7 +288,12 @@
                                         <requireProperty>
                                             <property>extractpdf4j.platformDistribution</property>
                                             <regex>false</regex>
-                                            <regexMessage>Portable Maven Central releases must not use a platform filter or platform-dist profile.</regexMessage>
+                                            <regexMessage>Maven Central releases must not use a platform filter or platform-dist profile.</regexMessage>
+                                        </requireProperty>
+                                        <requireProperty>
+                                            <property>extractpdf4j.centralThin</property>
+                                            <regex>true</regex>
+                                            <regexMessage>Maven Central releases must use thin JARs.</regexMessage>
                                         </requireProperty>
                                     </rules>
                                 </configuration>
@@ -293,12 +303,16 @@
                     <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>
-                        <version>0.8.0</version>
+                        <version>0.12.0</version>
                         <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
-                            <autoPublish>true</autoPublish>
-                            <waitUntil>published</waitUntil>
+                            <!-- Stage the signed ZIP locally. The release workflow audits and uploads
+                                 those exact bytes, not a second Maven build. -->
+                            <skipUpload>true</skipUpload>
+                            <excludeArtifacts>
+                                <excludeArtifact>extractpdf4j-example-batch-folder</excludeArtifact>
+                            </excludeArtifacts>
                         </configuration>
                     </plugin>
 

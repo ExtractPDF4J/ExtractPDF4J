@@ -87,8 +87,12 @@ The new semantic and layout heuristics are experimental; no ABBYY parity is clai
 
 ## Lightweight deployment packages
 
-Use the portable Maven artifacts for cross-platform Java applications,
-or build a smaller runnable JAR for the target OS and architecture.
+Use the thin Maven artifacts for Java applications: Maven or Gradle resolves
+the existing libraries and native dependencies transitively. From 2.4.0,
+download standalone CLI and service JARs (portable or platform-specific)
+from [GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases),
+or build them from source. The Central CLI and service JARs are no longer
+standalone `java -jar` distributions.
 See [platform-specific packaging](docs/installation.md#smaller-platform-specific-builds).
 The demonstration videos and animations are hosted by the existing web
 demo rather than stored with the Java release source.
@@ -224,7 +228,7 @@ The copy/paste quick start is at the top of this README under the project descri
 
 ## Install (Maven + Gradle)
 
-The Maven and Gradle examples below target ExtractPDF4J 2.4.0. See the [changelog](CHANGELOG.md) for the unified OCR release. Use the published artifact version available in Maven Central.
+The Maven and Gradle examples below target ExtractPDF4J 2.4.0. See the [changelog](CHANGELOG.md) for the unified OCR release. Use the published artifact version available in Maven Central. The 2.4.0 release profile publishes thin JARs; native and Java dependencies are still resolved through the POMs.
 
 ### **Maven**
 
@@ -479,6 +483,8 @@ HybridParser ── coordinates and merges results from the above
 ---
 
 ## CLI Quickstart
+
+Download the executable CLI from [GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases) (or build it with the default Maven profile), not from Maven Central.
 
 The CLI defaults to **hybrid mode**. If you do not pass `--mode`, it behaves like `--mode HYBRID`.
 
@@ -747,7 +753,7 @@ Once the image has been successfully built, you can run the microservice inside 
 docker run -p 8080:8080 extractpdf4j-service
 ```
 
-Alternatively, you can run the service directly from the command line after building the project.
+Alternatively, download the executable service JAR from GitHub Releases or build with the default Maven profile and run the service directly from the command line.
 
 ```bash
 java -jar target/extractpdf4j-service-<version>.jar
