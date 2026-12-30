@@ -1,7 +1,7 @@
 name: Enterprise OCR acceptance
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "feature/document-intelligence-*"]
     paths:
       - 'Dockerfile'
       - '.dockerignore'

@@ -256,3 +256,12 @@ tests remain intact.
 
 See [Phase 2 evidence contract and development audit](PHASE2_EVIDENCE.md).
 The legacy evaluator and its frozen acceptance definitions are unchanged.
+
+### Phase 3 opt-in spatial/layout reconstruction
+
+See [Phase 3 implementation and paired development evaluation](PHASE3_SPATIAL.md).
+The original frozen acceptance definitions and legacy default OCR are unchanged.
+
+### Phase 3 completion and external validation
+- [Advanced spatial and layout completion](PHASE3_COMPLETION.md) — connected merged/nested topology, local orientation, column reconstruction, evidence-linked semantics and page continuation.
+- [Independent evaluator instructions](INDEPENDENT_SPATIAL_VALIDATION.md) — standalone validation kit, separate from frozen acceptance. External evaluator/corpus required.

@@ -18,6 +18,7 @@ public final class OcrPipeline {
     private final OcrImageOptions imageOptions;
     private final List<OcrTableValidator> validators;
     private final boolean legacyTableFallback;
+    private final boolean recoverSpatialOrientation;
     public OcrPipeline(OcrEngine primary, List<OcrEngine> retries, OcrOptions options) {
         this(primary,retries,options,options.tableRegions()?new GeometricLayoutEngine():null);
     }
@@ -33,7 +34,14 @@ public final class OcrPipeline {
     /** A document OCR caller can disable legacy forced table reconstruction. */
     public OcrPipeline(OcrEngine primary,List<OcrEngine> retries,OcrOptions options,OcrLayoutEngine layoutEngine,
                        OcrImageOptions imageOptions,List<OcrTableValidator> validators,boolean legacyTableFallback) {
+        this(primary,retries,options,layoutEngine,imageOptions,validators,legacyTableFallback,false);
+    }
+    /** Opt-in geometry-only orientation recovery; preserves raw OCR text and coordinates. */
+    public OcrPipeline(OcrEngine primary,List<OcrEngine> retries,OcrOptions options,OcrLayoutEngine layoutEngine,
+                       OcrImageOptions imageOptions,List<OcrTableValidator> validators,boolean legacyTableFallback,
+                       boolean recoverSpatialOrientation) {
         this.legacyTableFallback=legacyTableFallback;
+        this.recoverSpatialOrientation=recoverSpatialOrientation;
         this.validators=List.copyOf(validators);
         this.imageOptions=Objects.requireNonNull(imageOptions);
         this.layoutEngine=layoutEngine;
@@ -45,12 +53,30 @@ public final class OcrPipeline {
         new Request(source,page,dpi,language,psm,options.content()); // validate before allocating preprocessing images
         if (!primary.supportedContent().contains(options.content()))
             throw new IOException("Engine " + primary.id() + " does not support " + options.content());
-        var prepared = OcrPreprocessor.prepare(source, dpi, options,imageOptions);
-        BufferedImage image = prepared.image();
-        Result result = primary.recognize(new Request(image,page,dpi,language,psm,options.content()));
-        if(result.words().size()>20_000)throw new IOException("OCR token budget exceeded (20,000 tokens per page)");
-        for(var w:result.words()){var b=w.box();if(b.x()<0||b.y()<0||!Double.isFinite(b.x()+b.width())||!Double.isFinite(b.y()+b.height())||b.x()+b.width()>image.getWidth()+1||b.y()+b.height()>image.getHeight()+1)throw new IOException("Engine returned out-of-image coordinates: "+primary.id());}
+        var initial = OcrPreprocessor.prepare(source, dpi, options,imageOptions);
+        BufferedImage initialImage = initial.image();
+        Result initialResult = primary.recognize(new Request(initialImage,page,dpi,language,psm,options.content()));
+        if(initialResult.words().size()>20_000)throw new IOException("OCR token budget exceeded (20,000 tokens per page)");
+        for(var w:initialResult.words()){var b=w.box();if(b.x()<0||b.y()<0||!Double.isFinite(b.x()+b.width())||!Double.isFinite(b.y()+b.height())||b.x()+b.width()>initialImage.getWidth()+1||b.y()+b.height()>initialImage.getHeight()+1)throw new IOException("Engine returned out-of-image coordinates: "+primary.id());}
+        // The primary engine may already have recognized sideways text
+        // correctly. Rotate only its analysis geometry and the prepared view
+        // when ordered line evidence independently supports one direction.
+        var orientation=recoverSpatialOrientation&&imageOptions.quarterTurnsClockwise()==0&&!initial.dewarped()
+                &&(long)initialImage.getWidth()*initialImage.getHeight()<=12_000_000L
+                ?OcrSpatialOrientation.propose(initialResult.words()).filter(p->p.clockwiseQuarterTurns()!=0)
+                :Optional.<OcrSpatialOrientation.Proposal>empty();
+        // The engine's existing +/-1 px tolerance is not widened by rotating;
+        // reject a proposal whose inverse would be outside the original view.
+        if(orientation.isPresent()&&initialResult.words().stream().anyMatch(w->
+                w.box().x()+w.box().width()>initialImage.getWidth()||w.box().y()+w.box().height()>initialImage.getHeight()))
+            orientation=Optional.empty();
+        int turns=orientation.map(OcrSpatialOrientation.Proposal::clockwiseQuarterTurns).orElse(0);
+        final var prepared=turns==0?initial:OcrPreprocessor.rotatePrepared(initial,turns);
+        final BufferedImage image=prepared.image();
+        final Result result=turns==0?initialResult:OcrSpatialOrientation.rotate(initialResult,initialImage.getWidth(),initialImage.getHeight(),turns);
         List<String> warnings=new ArrayList<>();
+        if(turns!=0)warnings.add("Spatial orientation: analysis rotated "+turns*90+" degrees from "+orientation.orElseThrow().supportingPairs()+
+                "/"+orientation.orElseThrow().eligiblePairs()+" ordered OCR word pairs; original source observations retained");
         if(prepared.dewarped())warnings.add("Curved-page rectification applied; source boxes enclose sampled inverse-mapped edges, polygons approximate curved boundaries");
         if(options.tableRegions()||imageOptions.normalizeIllumination())warnings.addAll(OcrImageQuality.assess(image).warnings());
         if (result.words().isEmpty()) warnings.add("No text recognized; page requires review");
@@ -118,7 +144,7 @@ public final class OcrPipeline {
                 :legacyTableFallback&&options.tableRegions()?TableRegionDetector.detect(result.words()):List.of();
         if (legacyTableFallback && options.tableRegions() && regions.isEmpty()) warnings.add("No supported table region detected; full-page reconstruction retained");
         boolean transformed=!imageOptions.documentCorners().isEmpty()||imageOptions.quarterTurnsClockwise()!=0
-                ||prepared.angle()!=0||prepared.dewarped();
+                ||prepared.angle()!=0||prepared.dewarped()||turns!=0;
         double pointScale=72/dpi;
         List<Box> analysisBoxes=transformed?result.words().stream().map(w->{
             Box b=w.box();return new Box(b.x()*pointScale,b.y()*pointScale,b.width()*pointScale,b.height()*pointScale);

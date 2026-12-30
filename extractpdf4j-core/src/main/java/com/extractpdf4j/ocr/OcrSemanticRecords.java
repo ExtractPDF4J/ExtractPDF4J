@@ -29,6 +29,14 @@ public final class OcrSemanticRecords {
         Map.entry("date","date"),Map.entry("transaction date","date"),Map.entry("debit","debit"),Map.entry("credit","credit"),
         Map.entry("balance","balance"),Map.entry("claimed amount","claimed_amount"),Map.entry("benefit","benefit"),Map.entry("paid","paid")
     );
+    /** Exact observed semantic header label; context-specific abbreviations are restricted to the corresponding type. */
+    public static Optional<String> headerRole(String text,Type type){
+        String label=normalize(text);String role=HEADERS.get(label);
+        if(role==null&&label.equals("reference")&&type==Type.LAB_REPORT)role="reference_range";
+        if(role==null&&label.equals("claimed")&&type==Type.INSURANCE_CLAIM)role="claimed_amount";
+        return Optional.ofNullable(role);
+    }
+
     public static List<Record> extract(Page page) {
         List<Record> records=new ArrayList<>();var tables=page.evidence().layout().tables();
         for(int t=0;t<tables.size();t++) {

@@ -1,0 +1,1601 @@
+{
+  "public abstract class com.extractpdf4j.parsers.BaseParser": [
+    "public abstract java.util.List<com.extractpdf4j.helpers.Table> parse(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;",
+    "public com.extractpdf4j.helpers.ExtractionResult parseResult() throws java.io.IOException;",
+    "public com.extractpdf4j.parsers.BaseParser diagnostics(boolean);",
+    "public com.extractpdf4j.parsers.BaseParser pages(java.lang.String);",
+    "public com.extractpdf4j.parsers.BaseParser stripText(boolean);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse() throws java.io.IOException;"
+  ],
+  "public class com.extractpdf4j.helpers.CsvExporter": [
+    "public com.extractpdf4j.helpers.CsvExporter();",
+    "public java.lang.String export(java.util.List<com.extractpdf4j.helpers.Table>);",
+    "public void setDelimiter(java.lang.String);"
+  ],
+  "public class com.extractpdf4j.helpers.ExtractionDiagnostics": [
+    "public com.extractpdf4j.helpers.ExtractionDiagnostics(com.extractpdf4j.helpers.ParserSelection, java.lang.String, java.time.Duration, java.time.Duration, java.time.Duration, int, int, java.util.List<java.lang.String>, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.helpers.ParserSelection parserSelected();",
+    "public int pagesProcessed();",
+    "public int tablesDetected();",
+    "public java.lang.String reason();",
+    "public java.lang.String toString();",
+    "public java.time.Duration ocrDuration();",
+    "public java.time.Duration parsingDuration();",
+    "public java.time.Duration totalDuration();",
+    "public java.util.List<java.lang.String> fallbackActions();",
+    "public java.util.List<java.lang.String> warnings();"
+  ],
+  "public class com.extractpdf4j.helpers.ExtractionResult": [
+    "public com.extractpdf4j.helpers.ExtractionDiagnostics diagnostics();",
+    "public com.extractpdf4j.helpers.ExtractionResult(java.util.List<com.extractpdf4j.helpers.Table>, com.extractpdf4j.helpers.ExtractionDiagnostics);",
+    "public com.extractpdf4j.helpers.ExtractionResult(java.util.List<com.extractpdf4j.helpers.Table>, com.extractpdf4j.helpers.ExtractionDiagnostics, com.extractpdf4j.ocr.OcrDocument);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> tables();",
+    "public java.util.Optional<com.extractpdf4j.ocr.OcrDocument> document();"
+  ],
+  "public class com.extractpdf4j.helpers.Ocr$OcrWord": [
+    "public com.extractpdf4j.helpers.Ocr$OcrWord(int, int, int, int, double, java.lang.String, int, int, int, int);",
+    "public com.extractpdf4j.helpers.Ocr$OcrWord(int, int, int, int, int, java.lang.String, int, int, int, int);",
+    "public final double confidence;",
+    "public final int block;",
+    "public final int conf;",
+    "public final int height;",
+    "public final int left;",
+    "public final int line;",
+    "public final int par;",
+    "public final int top;",
+    "public final int width;",
+    "public final int word;",
+    "public final java.lang.String text;"
+  ],
+  "public class com.extractpdf4j.helpers.Table": [
+    "public com.extractpdf4j.helpers.Table(java.util.List<java.util.List<java.lang.String>>, java.util.List<java.lang.Double>, java.util.List<java.lang.Double>);",
+    "public int ncols();",
+    "public int nrows();",
+    "public java.lang.String cell(int, int);",
+    "public java.lang.String toCSV(char);",
+    "public java.lang.String toJsonLines();",
+    "public java.util.List<java.lang.Double> getColBoundaries();",
+    "public java.util.List<java.lang.Double> getRowBoundaries();",
+    "public java.util.List<java.util.List<java.lang.String>> asList();",
+    "public void setCell(int, int, java.lang.String);"
+  ],
+  "public class com.extractpdf4j.parsers.HybridMlParser extends com.extractpdf4j.parsers.HybridParser": [
+    "public com.extractpdf4j.parsers.BaseParser pages(java.lang.String);",
+    "public com.extractpdf4j.parsers.BaseParser stripText(boolean);",
+    "public com.extractpdf4j.parsers.HybridMlParser debug(boolean);",
+    "public com.extractpdf4j.parsers.HybridMlParser dpi(float);",
+    "public com.extractpdf4j.parsers.HybridMlParser enableMlFallback(boolean);",
+    "public com.extractpdf4j.parsers.HybridMlParser failOnMlError(boolean);",
+    "public com.extractpdf4j.parsers.HybridMlParser pages(java.lang.String);",
+    "public com.extractpdf4j.parsers.HybridMlParser stripText(boolean);",
+    "public com.extractpdf4j.parsers.HybridMlParser(com.extractpdf4j.ml.MlTableExtractor);",
+    "public com.extractpdf4j.parsers.HybridMlParser(java.lang.String, com.extractpdf4j.ml.MlTableExtractor);",
+    "public com.extractpdf4j.parsers.HybridParser debug(boolean);",
+    "public com.extractpdf4j.parsers.HybridParser dpi(float);",
+    "public com.extractpdf4j.parsers.HybridParser stripText(boolean);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;"
+  ],
+  "public class com.extractpdf4j.parsers.HybridParser extends com.extractpdf4j.parsers.BaseParser": [
+    "public com.extractpdf4j.helpers.ExtractionResult parseResult() throws java.io.IOException;",
+    "public com.extractpdf4j.parsers.BaseParser diagnostics(boolean);",
+    "public com.extractpdf4j.parsers.BaseParser pages(java.lang.String);",
+    "public com.extractpdf4j.parsers.BaseParser stripText(boolean);",
+    "public com.extractpdf4j.parsers.HybridParser debug(boolean);",
+    "public com.extractpdf4j.parsers.HybridParser debugDir(java.io.File);",
+    "public com.extractpdf4j.parsers.HybridParser diagnostics(boolean);",
+    "public com.extractpdf4j.parsers.HybridParser dpi(float);",
+    "public com.extractpdf4j.parsers.HybridParser imagePreparation(com.extractpdf4j.ocr.OcrImageOptions);",
+    "public com.extractpdf4j.parsers.HybridParser keepCells(boolean);",
+    "public com.extractpdf4j.parsers.HybridParser layoutEngine(com.extractpdf4j.ocr.OcrLayoutEngine);",
+    "public com.extractpdf4j.parsers.HybridParser minScore(double);",
+    "public com.extractpdf4j.parsers.HybridParser ocrEngine(com.extractpdf4j.ocr.OcrEngine);",
+    "public com.extractpdf4j.parsers.HybridParser ocrOptions(com.extractpdf4j.ocr.OcrOptions);",
+    "public com.extractpdf4j.parsers.HybridParser qualityRouting(boolean);",
+    "public com.extractpdf4j.parsers.HybridParser retryEngines(java.util.List<com.extractpdf4j.ocr.OcrEngine>);",
+    "public com.extractpdf4j.parsers.HybridParser stripText(boolean);",
+    "public com.extractpdf4j.parsers.HybridParser tableValidators(java.util.List<com.extractpdf4j.ocr.OcrTableValidator>);",
+    "public com.extractpdf4j.parsers.HybridParser();",
+    "public com.extractpdf4j.parsers.HybridParser(java.lang.String);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse() throws java.io.IOException;",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEvidence> ocrEvidence();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrRoutingDecision> routingDecisions();"
+  ],
+  "public class com.extractpdf4j.parsers.LatticeParser extends com.extractpdf4j.parsers.BaseParser": [
+    "public com.extractpdf4j.parsers.LatticeParser debug(boolean);",
+    "public com.extractpdf4j.parsers.LatticeParser debugDir(java.io.File);",
+    "public com.extractpdf4j.parsers.LatticeParser dpi(float);",
+    "public com.extractpdf4j.parsers.LatticeParser keepCells(boolean);",
+    "public com.extractpdf4j.parsers.LatticeParser();",
+    "public com.extractpdf4j.parsers.LatticeParser(java.lang.String);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;"
+  ],
+  "public class com.extractpdf4j.parsers.OcrStreamParser extends com.extractpdf4j.parsers.BaseParser": [
+    "public com.extractpdf4j.parsers.OcrStreamParser debug(boolean);",
+    "public com.extractpdf4j.parsers.OcrStreamParser debugDir(java.io.File);",
+    "public com.extractpdf4j.parsers.OcrStreamParser dpi(float);",
+    "public com.extractpdf4j.parsers.OcrStreamParser imagePreparation(com.extractpdf4j.ocr.OcrImageOptions);",
+    "public com.extractpdf4j.parsers.OcrStreamParser layoutEngine(com.extractpdf4j.ocr.OcrLayoutEngine);",
+    "public com.extractpdf4j.parsers.OcrStreamParser normalizeText(boolean);",
+    "public com.extractpdf4j.parsers.OcrStreamParser ocrEngine(com.extractpdf4j.ocr.OcrEngine);",
+    "public com.extractpdf4j.parsers.OcrStreamParser ocrOptions(com.extractpdf4j.ocr.OcrOptions);",
+    "public com.extractpdf4j.parsers.OcrStreamParser requiredHeaders(java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.parsers.OcrStreamParser retryEngines(java.util.List<com.extractpdf4j.ocr.OcrEngine>);",
+    "public com.extractpdf4j.parsers.OcrStreamParser tableValidators(java.util.List<com.extractpdf4j.ocr.OcrTableValidator>);",
+    "public com.extractpdf4j.parsers.OcrStreamParser();",
+    "public com.extractpdf4j.parsers.OcrStreamParser(java.lang.String);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse() throws java.io.IOException;",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEvidence> ocrEvidence();"
+  ],
+  "public class com.extractpdf4j.parsers.StreamParser extends com.extractpdf4j.parsers.BaseParser": [
+    "public com.extractpdf4j.parsers.StreamParser();",
+    "public com.extractpdf4j.parsers.StreamParser(java.lang.String);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.annotations.ExtractPdfAnnotations": [
+    "public static com.extractpdf4j.parsers.BaseParser parserFrom(java.lang.Class<?>);",
+    "public static com.extractpdf4j.parsers.BaseParser parserFrom(java.lang.Class<?>, java.lang.String);"
+  ],
+  "public final class com.extractpdf4j.annotations.ParserMode extends java.lang.Enum<com.extractpdf4j.annotations.ParserMode>": [
+    "public static com.extractpdf4j.annotations.ParserMode valueOf(java.lang.String);",
+    "public static com.extractpdf4j.annotations.ParserMode[] values();",
+    "public static final com.extractpdf4j.annotations.ParserMode HYBRID;",
+    "public static final com.extractpdf4j.annotations.ParserMode LATTICE;",
+    "public static final com.extractpdf4j.annotations.ParserMode OCR;",
+    "public static final com.extractpdf4j.annotations.ParserMode OCRSTREAM;",
+    "public static final com.extractpdf4j.annotations.ParserMode STREAM;"
+  ],
+  "public final class com.extractpdf4j.helpers.ImagePdfUtils": [
+    "public static java.awt.image.BufferedImage renderPage(org.apache.pdfbox.pdmodel.PDDocument, int, float) throws java.io.IOException;",
+    "public static org.bytedeco.opencv.opencv_core.Mat binarizeForLines(org.bytedeco.opencv.opencv_core.Mat);",
+    "public static org.bytedeco.opencv.opencv_core.Mat bufferedToMat(java.awt.image.BufferedImage);"
+  ],
+  "public final class com.extractpdf4j.helpers.JsonExporter": [
+    "public static java.lang.String export(java.util.List<com.extractpdf4j.helpers.Table>);",
+    "public static java.lang.String exportLines(java.util.List<com.extractpdf4j.helpers.Table>);"
+  ],
+  "public final class com.extractpdf4j.helpers.Ocr": [
+    "public static java.lang.String ocrPng(java.lang.String);",
+    "public static java.util.List<com.extractpdf4j.helpers.Ocr$OcrWord> ocrTsv(java.lang.String);",
+    "public static java.util.List<com.extractpdf4j.helpers.Ocr$OcrWord> ocrTsv(java.lang.String, java.lang.String, java.lang.String);",
+    "public static java.util.List<com.extractpdf4j.helpers.Ocr$OcrWord> ocrTsvHeuristically(java.lang.String, java.lang.String);",
+    "public static java.util.List<com.extractpdf4j.helpers.Ocr$OcrWord> parseTsv(java.lang.String);"
+  ],
+  "public final class com.extractpdf4j.helpers.PageRange": [
+    "public static java.util.List<java.lang.Integer> parse(java.lang.String);"
+  ],
+  "public final class com.extractpdf4j.helpers.ParserSelection extends java.lang.Enum<com.extractpdf4j.helpers.ParserSelection>": [
+    "public static com.extractpdf4j.helpers.ParserSelection valueOf(java.lang.String);",
+    "public static com.extractpdf4j.helpers.ParserSelection[] values();",
+    "public static final com.extractpdf4j.helpers.ParserSelection HYBRID;",
+    "public static final com.extractpdf4j.helpers.ParserSelection LATTICE;",
+    "public static final com.extractpdf4j.helpers.ParserSelection OCR;",
+    "public static final com.extractpdf4j.helpers.ParserSelection OCR_STREAM;",
+    "public static final com.extractpdf4j.helpers.ParserSelection STREAM;"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentGraph": [
+    "public java.util.List<com.extractpdf4j.intelligence.DocumentGraph$Edge> edges();",
+    "public java.util.List<com.extractpdf4j.intelligence.DocumentGraph$Issue> issues();",
+    "public java.util.Map<java.lang.String, com.extractpdf4j.intelligence.DocumentGraph$Node> nodes();"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentGraph$Edge extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.DocumentGraph$Edge(java.lang.String, java.lang.String, com.extractpdf4j.intelligence.DocumentGraph$Relation);",
+    "public com.extractpdf4j.intelligence.DocumentGraph$Relation relation();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String from();",
+    "public java.lang.String to();"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentGraph$Issue extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.DocumentGraph$Issue(java.lang.String, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String nodeId();",
+    "public java.lang.String reason();"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentGraph$Kind extends java.lang.Enum<com.extractpdf4j.intelligence.DocumentGraph$Kind>": [
+    "public static com.extractpdf4j.intelligence.DocumentGraph$Kind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.DocumentGraph$Kind[] values();",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Kind BLOCK;",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Kind CELL;",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Kind NESTED_TABLE;",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Kind PAGE;",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Kind TABLE;"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentGraph$Node extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.DocumentGraph$Kind kind();",
+    "public com.extractpdf4j.intelligence.DocumentGraph$Node(java.lang.String, com.extractpdf4j.intelligence.DocumentGraph$Kind, int, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Ref>, java.util.Map<java.lang.String, java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public java.lang.String id();",
+    "public java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Ref> evidenceRefs();",
+    "public java.util.Map<java.lang.String, java.lang.String> attributes();"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentGraph$Relation extends java.lang.Enum<com.extractpdf4j.intelligence.DocumentGraph$Relation>": [
+    "public static com.extractpdf4j.intelligence.DocumentGraph$Relation valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.DocumentGraph$Relation[] values();",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Relation CONTAINS;",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Relation NESTED_IN;",
+    "public static final com.extractpdf4j.intelligence.DocumentGraph$Relation READING_ORDER;"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentIntelligenceJson": [
+    "public static java.lang.String export(com.extractpdf4j.intelligence.DocumentIntelligenceResult);",
+    "public static java.lang.String exportValue(com.extractpdf4j.intelligence.IntelligenceValue);"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentIntelligenceResult": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.intelligence.DocumentGraph graph();",
+    "public com.extractpdf4j.intelligence.EvidenceCatalog evidence();",
+    "public com.extractpdf4j.ocr.OcrDocument legacyDocument();",
+    "public java.util.List<com.extractpdf4j.intelligence.DocumentIntelligenceResult$CellClaim> cells();",
+    "public java.util.List<com.extractpdf4j.intelligence.DocumentIntelligenceResult$FieldClaim> fields();",
+    "public java.util.List<com.extractpdf4j.intelligence.DocumentIntelligenceResult$RecordClaim> records();",
+    "public static com.extractpdf4j.intelligence.DocumentIntelligenceResult from(com.extractpdf4j.ocr.OcrDocument);"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentIntelligenceResult$CellClaim extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.DocumentIntelligenceResult$CellClaim(java.lang.String, int, int, int, int, int, int, com.extractpdf4j.intelligence.IntelligenceValue);",
+    "public com.extractpdf4j.intelligence.IntelligenceValue value();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int column();",
+    "public int columnSpan();",
+    "public int page();",
+    "public int row();",
+    "public int rowSpan();",
+    "public int tableIndex();",
+    "public java.lang.String id();"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentIntelligenceResult$FieldClaim extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.DocumentIntelligenceResult$FieldClaim(java.lang.String, int, java.lang.String, java.lang.String, com.extractpdf4j.intelligence.IntelligenceValue);",
+    "public com.extractpdf4j.intelligence.IntelligenceValue value();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public java.lang.String id();",
+    "public java.lang.String key();",
+    "public java.lang.String label();"
+  ],
+  "public final class com.extractpdf4j.intelligence.DocumentIntelligenceResult$RecordClaim extends java.lang.Record": [
+    "public boolean complete();",
+    "public com.extractpdf4j.intelligence.DocumentIntelligenceResult$RecordClaim(java.lang.String, int, com.extractpdf4j.ocr.OcrSemanticRecords$Kind, int, int, java.util.Map<java.lang.String, com.extractpdf4j.intelligence.IntelligenceValue>);",
+    "public com.extractpdf4j.ocr.OcrSemanticRecords$Kind kind();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public int rowIndex();",
+    "public int tableIndex();",
+    "public java.lang.String id();",
+    "public java.util.Map<java.lang.String, com.extractpdf4j.intelligence.IntelligenceValue> values();"
+  ],
+  "public final class com.extractpdf4j.intelligence.EvidenceCatalog": [
+    "public java.lang.String observationSetId();",
+    "public java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Issue> issues();",
+    "public java.util.Map<com.extractpdf4j.intelligence.EvidenceCatalog$Ref, com.extractpdf4j.intelligence.EvidenceCatalog$Entry> entries();",
+    "public java.util.Map<java.lang.Integer, com.extractpdf4j.intelligence.EvidenceCatalog$PageInfo> pages();",
+    "public java.util.Optional<com.extractpdf4j.intelligence.EvidenceCatalog$Entry> get(com.extractpdf4j.intelligence.EvidenceCatalog$Ref);",
+    "public java.util.Optional<com.extractpdf4j.intelligence.EvidenceCatalog$Entry> get(int, int);",
+    "public static com.extractpdf4j.intelligence.EvidenceCatalog from(com.extractpdf4j.ocr.OcrDocument);"
+  ],
+  "public final class com.extractpdf4j.intelligence.EvidenceCatalog$Entry extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.EvidenceCatalog$Entry(com.extractpdf4j.intelligence.EvidenceCatalog$Ref, java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point>, com.extractpdf4j.ocr.OcrEngine$Box, java.lang.String, java.lang.String, double, com.extractpdf4j.ocr.OcrEngine$ConfidenceScope, com.extractpdf4j.ocr.OcrEngine$Granularity, com.extractpdf4j.ocr.OcrEvidence$Status, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Observation>);",
+    "public com.extractpdf4j.intelligence.EvidenceCatalog$Ref ref();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box analysisBox();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public com.extractpdf4j.ocr.OcrEngine$ConfidenceScope confidenceScope();",
+    "public com.extractpdf4j.ocr.OcrEngine$Granularity granularity();",
+    "public com.extractpdf4j.ocr.OcrEvidence$Status status();",
+    "public double confidence();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String engine();",
+    "public java.lang.String method();",
+    "public java.lang.String rawText();",
+    "public java.lang.String reason();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEvidence$Observation> alternatives();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point> sourcePolygon();"
+  ],
+  "public final class com.extractpdf4j.intelligence.EvidenceCatalog$Issue extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.EvidenceCatalog$Issue(int, int, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public int tokenIndex();",
+    "public java.lang.String reason();"
+  ],
+  "public final class com.extractpdf4j.intelligence.EvidenceCatalog$PageInfo extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.EvidenceCatalog$PageInfo(int, double, java.lang.String, java.util.List<java.lang.String>);",
+    "public double dpi();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public java.lang.String engine();",
+    "public java.util.List<java.lang.String> preparation();"
+  ],
+  "public final class com.extractpdf4j.intelligence.EvidenceCatalog$Ref extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.EvidenceCatalog$Ref(java.lang.String, int, int);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public int tokenIndex();",
+    "public java.lang.String id();",
+    "public java.lang.String observationSetId();"
+  ],
+  "public final class com.extractpdf4j.intelligence.IntelligenceValue$Derived implements com.extractpdf4j.intelligence.IntelligenceValue": [
+    "public com.extractpdf4j.intelligence.IntelligenceValue$Operation operation();",
+    "public com.extractpdf4j.intelligence.IntelligenceValue$State state();",
+    "public double minimumRawConfidence();",
+    "public java.lang.String method();",
+    "public java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Ref> evidenceRefs();",
+    "public java.util.List<com.extractpdf4j.intelligence.IntelligenceValue$Observed> inputs();",
+    "public java.util.Optional<com.extractpdf4j.intelligence.ValueNormalization$Normalized> normalized();"
+  ],
+  "public final class com.extractpdf4j.intelligence.IntelligenceValue$Observed implements com.extractpdf4j.intelligence.IntelligenceValue": [
+    "public com.extractpdf4j.intelligence.IntelligenceValue$State state();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public double minimumRawConfidence();",
+    "public int page();",
+    "public java.lang.String method();",
+    "public java.lang.String observedText();",
+    "public java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Entry> source();",
+    "public java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Ref> evidenceRefs();",
+    "public java.util.List<com.extractpdf4j.intelligence.IntelligenceValue$Piece> pieces();",
+    "public java.util.Optional<com.extractpdf4j.intelligence.ValueNormalization$Normalized> normalized();"
+  ],
+  "public final class com.extractpdf4j.intelligence.IntelligenceValue$Operation extends java.lang.Enum<com.extractpdf4j.intelligence.IntelligenceValue$Operation>": [
+    "public static com.extractpdf4j.intelligence.IntelligenceValue$Operation valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.IntelligenceValue$Operation[] values();",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Operation MULTIPLY;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Operation SUBTRACT;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Operation SUM;"
+  ],
+  "public final class com.extractpdf4j.intelligence.IntelligenceValue$Piece extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.EvidenceCatalog$Ref ref();",
+    "public com.extractpdf4j.intelligence.IntelligenceValue$Piece(com.extractpdf4j.intelligence.EvidenceCatalog$Ref, int, int);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int endExclusive();",
+    "public int startInclusive();"
+  ],
+  "public final class com.extractpdf4j.intelligence.IntelligenceValue$Reason extends java.lang.Enum<com.extractpdf4j.intelligence.IntelligenceValue$Reason>": [
+    "public static com.extractpdf4j.intelligence.IntelligenceValue$Reason valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.IntelligenceValue$Reason[] values();",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason ABSENT_VALUE;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason AMBIGUOUS_ASSOCIATION;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason AMBIGUOUS_SOURCE_GEOMETRY;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason AMBIGUOUS_SOURCE_SPAN;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason DIFFERENT_OBSERVATION_SETS;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason INVALID_DERIVATION;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason INVALID_EVIDENCE;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason MISSING_EVIDENCE;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason MIXED_CURRENCY;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason OUTSIDE_SOURCE_ENVELOPE;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason REUSED_EVIDENCE;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason SOURCE_TEXT_MISMATCH;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason UNCERTAIN_OBSERVATION;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason UNKNOWN_CURRENCY;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$Reason UNSUPPORTED_NORMALIZATION;"
+  ],
+  "public final class com.extractpdf4j.intelligence.IntelligenceValue$State extends java.lang.Enum<com.extractpdf4j.intelligence.IntelligenceValue$State>": [
+    "public static com.extractpdf4j.intelligence.IntelligenceValue$State valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.IntelligenceValue$State[] values();",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$State DERIVED;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$State OBSERVED;",
+    "public static final com.extractpdf4j.intelligence.IntelligenceValue$State UNRESOLVED;"
+  ],
+  "public final class com.extractpdf4j.intelligence.IntelligenceValue$Unresolved implements com.extractpdf4j.intelligence.IntelligenceValue": [
+    "public com.extractpdf4j.intelligence.IntelligenceValue$Reason reason();",
+    "public com.extractpdf4j.intelligence.IntelligenceValue$State state();",
+    "public java.lang.String method();",
+    "public java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Ref> evidenceRefs();",
+    "public java.util.Optional<com.extractpdf4j.intelligence.ValueNormalization$Normalized> normalized();",
+    "public java.util.Optional<java.lang.String> candidate();"
+  ],
+  "public final class com.extractpdf4j.intelligence.Reconciliation": [
+    "public static com.extractpdf4j.intelligence.Reconciliation$Result compare(com.extractpdf4j.intelligence.IntelligenceValue, com.extractpdf4j.intelligence.IntelligenceValue);"
+  ],
+  "public final class com.extractpdf4j.intelligence.Reconciliation$Reason extends java.lang.Enum<com.extractpdf4j.intelligence.Reconciliation$Reason>": [
+    "public static com.extractpdf4j.intelligence.Reconciliation$Reason valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.Reconciliation$Reason[] values();",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Reason DIFFERENT_OBSERVATION_SETS;",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Reason EXACT_COMPARISON;",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Reason INCOMPATIBLE_UNITS;",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Reason MISSING_OR_INVALID_VALUE;",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Reason REUSED_EVIDENCE;"
+  ],
+  "public final class com.extractpdf4j.intelligence.Reconciliation$Result extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.IntelligenceValue calculated();",
+    "public com.extractpdf4j.intelligence.IntelligenceValue observed();",
+    "public com.extractpdf4j.intelligence.Reconciliation$Reason reason();",
+    "public com.extractpdf4j.intelligence.Reconciliation$Result(com.extractpdf4j.intelligence.Reconciliation$Status, com.extractpdf4j.intelligence.Reconciliation$Reason, com.extractpdf4j.intelligence.IntelligenceValue, com.extractpdf4j.intelligence.IntelligenceValue, java.util.Optional<java.math.BigDecimal>);",
+    "public com.extractpdf4j.intelligence.Reconciliation$Status status();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.Optional<java.math.BigDecimal> difference();"
+  ],
+  "public final class com.extractpdf4j.intelligence.Reconciliation$Status extends java.lang.Enum<com.extractpdf4j.intelligence.Reconciliation$Status>": [
+    "public static com.extractpdf4j.intelligence.Reconciliation$Status valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.Reconciliation$Status[] values();",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Status MATCH;",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Status MISMATCH;",
+    "public static final com.extractpdf4j.intelligence.Reconciliation$Status UNRESOLVED;"
+  ],
+  "public final class com.extractpdf4j.intelligence.ValueNormalization": [
+    "public static java.lang.String text(java.lang.String);",
+    "public static java.util.Optional<com.extractpdf4j.intelligence.ValueNormalization$Normalized> normalize(java.lang.String, com.extractpdf4j.intelligence.ValueNormalization$Type);"
+  ],
+  "public final class com.extractpdf4j.intelligence.ValueNormalization$Normalized extends java.lang.Record": [
+    "public com.extractpdf4j.intelligence.ValueNormalization$Normalized(com.extractpdf4j.intelligence.ValueNormalization$Type, java.lang.String, java.lang.String);",
+    "public com.extractpdf4j.intelligence.ValueNormalization$Type type();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String currency();",
+    "public java.lang.String value();",
+    "public java.util.Optional<java.math.BigDecimal> decimal();"
+  ],
+  "public final class com.extractpdf4j.intelligence.ValueNormalization$Type extends java.lang.Enum<com.extractpdf4j.intelligence.ValueNormalization$Type>": [
+    "public static com.extractpdf4j.intelligence.ValueNormalization$Type valueOf(java.lang.String);",
+    "public static com.extractpdf4j.intelligence.ValueNormalization$Type[] values();",
+    "public static final com.extractpdf4j.intelligence.ValueNormalization$Type CURRENCY_CODE;",
+    "public static final com.extractpdf4j.intelligence.ValueNormalization$Type DECIMAL;",
+    "public static final com.extractpdf4j.intelligence.ValueNormalization$Type ISO_DATE;",
+    "public static final com.extractpdf4j.intelligence.ValueNormalization$Type MONEY;",
+    "public static final com.extractpdf4j.intelligence.ValueNormalization$Type TEXT;"
+  ],
+  "public final class com.extractpdf4j.ocr.GeometricLayoutEngine implements com.extractpdf4j.ocr.OcrLayoutEngine": [
+    "public com.extractpdf4j.ocr.GeometricLayoutEngine();",
+    "public com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrEngine$Result);",
+    "public com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>);"
+  ],
+  "public final class com.extractpdf4j.ocr.LedgerBalanceValidator implements com.extractpdf4j.ocr.OcrTableValidator": [
+    "public com.extractpdf4j.ocr.LedgerBalanceValidator(int, int, int, int);",
+    "public java.util.List<com.extractpdf4j.ocr.OcrTableValidator$Issue> validate(com.extractpdf4j.ocr.OcrLayout$Grid);"
+  ],
+  "public final class com.extractpdf4j.ocr.MrzDecoder": [
+    "public static java.util.Optional<com.extractpdf4j.ocr.MrzDecoder$Decoded> decode(java.util.List<java.lang.String>);"
+  ],
+  "public final class com.extractpdf4j.ocr.MrzDecoder$Decoded extends java.lang.Record": [
+    "public boolean checksumsValid();",
+    "public com.extractpdf4j.ocr.MrzDecoder$Decoded(com.extractpdf4j.ocr.MrzDecoder$Format, java.util.List<com.extractpdf4j.ocr.MrzDecoder$Value>, boolean, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.MrzDecoder$Format format();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.MrzDecoder$Value> values();",
+    "public java.util.List<java.lang.String> failedChecks();"
+  ],
+  "public final class com.extractpdf4j.ocr.MrzDecoder$Format extends java.lang.Enum<com.extractpdf4j.ocr.MrzDecoder$Format>": [
+    "public static com.extractpdf4j.ocr.MrzDecoder$Format valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.MrzDecoder$Format[] values();",
+    "public static final com.extractpdf4j.ocr.MrzDecoder$Format TD1;",
+    "public static final com.extractpdf4j.ocr.MrzDecoder$Format TD2;",
+    "public static final com.extractpdf4j.ocr.MrzDecoder$Format TD3;"
+  ],
+  "public final class com.extractpdf4j.ocr.MrzDecoder$Value extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.MrzDecoder$Value(java.lang.String, java.lang.String, int);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int line();",
+    "public java.lang.String key();",
+    "public java.lang.String rawValue();"
+  ],
+  "public final class com.extractpdf4j.ocr.NeuralLayoutEngine implements com.extractpdf4j.ocr.OcrLayoutEngine": [
+    "public com.extractpdf4j.ocr.NeuralLayoutEngine(com.extractpdf4j.ocr.NeuralLayoutEngine$Detector, com.extractpdf4j.ocr.NeuralLayoutEngine$Detector);",
+    "public com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrEngine$Result);",
+    "public com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>);",
+    "public static com.extractpdf4j.ocr.NeuralLayoutEngine configured();"
+  ],
+  "public final class com.extractpdf4j.ocr.NeuralLayoutEngine$Detection extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.NeuralLayoutEngine$Detection(java.lang.String, double, com.extractpdf4j.ocr.OcrEngine$Box);",
+    "public com.extractpdf4j.ocr.OcrEngine$Box box();",
+    "public double score();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String role();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrAdaptivePreparation": [
+    "public static com.extractpdf4j.ocr.OcrAdaptivePreparation$Decision propose(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrImageOptions, boolean, boolean);",
+    "public static com.extractpdf4j.ocr.OcrAdaptivePreparation$Decision proposePhotograph(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrImageOptions);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrAdaptivePreparation$Decision extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrAdaptivePreparation$Decision(com.extractpdf4j.ocr.OcrImageOptions, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrImageOptions options();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<java.lang.String> transformations();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrBatchProcessor": [
+    "public static void process(java.util.List<java.nio.file.Path>, int, java.time.Duration, java.util.function.Function<java.nio.file.Path, com.extractpdf4j.parsers.IntelligentOcrParser>, java.util.function.Consumer<com.extractpdf4j.ocr.OcrBatchProcessor$Result>) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrBatchProcessor$Result extends java.lang.Record": [
+    "public boolean success();",
+    "public com.extractpdf4j.ocr.OcrBatchProcessor$Result(int, com.extractpdf4j.ocr.OcrDocument, java.lang.String, long);",
+    "public com.extractpdf4j.ocr.OcrDocument document();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int inputIndex();",
+    "public java.lang.String errorCode();",
+    "public long elapsedMillis();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrConfidenceProfile": [
+    "public com.extractpdf4j.ocr.OcrConfidenceProfile(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrConfidenceProfile$Bin>);",
+    "public java.util.Optional<com.extractpdf4j.ocr.OcrConfidenceProfile$Estimate> estimate(com.extractpdf4j.ocr.OcrDocument$Page, com.extractpdf4j.ocr.OcrDocument$Field);",
+    "public static com.extractpdf4j.ocr.OcrConfidenceProfile load(java.nio.file.Path) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrConfidenceProfile$Bin extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrConfidenceProfile$Bin(int, int, int, int);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int correct();",
+    "public int lowerInclusive();",
+    "public int samples();",
+    "public int upperExclusive();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrConfidenceProfile$Estimate extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrConfidenceProfile$Estimate(java.lang.String, java.lang.String, java.lang.String, double, double, double, int);",
+    "public double empiricalAccuracy();",
+    "public double lower95();",
+    "public double upper95();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int samples();",
+    "public java.lang.String domain();",
+    "public java.lang.String engineVersion();",
+    "public java.lang.String profileId();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDewarp": [
+    "public static java.util.Optional<com.extractpdf4j.ocr.OcrDewarp$Warp> detect(java.awt.image.BufferedImage);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDewarp$Warp extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDewarp$Warp(int, int, double, double, int, double);",
+    "public com.extractpdf4j.ocr.OcrImageOptions$Point source(double, double);",
+    "public double fitError();",
+    "public double linear();",
+    "public double quadratic();",
+    "public double shift(double);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int anchors();",
+    "public int height();",
+    "public int width();",
+    "public java.awt.image.BufferedImage rectify(java.awt.image.BufferedImage);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence();",
+    "public com.extractpdf4j.ocr.OcrDocument$Type documentType();",
+    "public com.extractpdf4j.ocr.OcrDocument(java.util.List<com.extractpdf4j.ocr.OcrDocument$Page>);",
+    "public com.extractpdf4j.ocr.OcrDocument(java.util.List<com.extractpdf4j.ocr.OcrDocument$Page>, java.util.List<com.extractpdf4j.ocr.OcrDocument$DocumentIssue>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String text();",
+    "public java.util.List<com.extractpdf4j.helpers.Table> tables();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$DocumentIssue> crossPageIssues();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$DocumentIssue> schemaIssues();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$Page> pages();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrPageZones$Zone> repeatedMarginCandidates();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrStructureGraph$Link> structureLinks();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrTableSequences$Sequence> tableSequences();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$Classification extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDocument$Classification(com.extractpdf4j.ocr.OcrDocument$Type, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrDocument$Type type();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<java.lang.String> signals();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$DocumentIssue extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDocument$DocumentIssue(java.lang.String, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrDocument$FieldRef>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String code();",
+    "public java.lang.String message();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$FieldRef> sources();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$Field extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrDocument$Field(java.lang.String, java.lang.String, java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<java.lang.Integer>, double, boolean, java.lang.String);",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public double minimumOcrConfidence();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String association();",
+    "public java.lang.String key();",
+    "public java.lang.String label();",
+    "public java.lang.String value();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$FieldRef extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDocument$FieldRef(int, java.lang.String, java.util.List<java.lang.Integer>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public java.lang.String key();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$Page extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrDocument$Classification classification();",
+    "public com.extractpdf4j.ocr.OcrDocument$Page withArtifacts(java.util.List<com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact>);",
+    "public com.extractpdf4j.ocr.OcrDocument$Page withMrzRetry(com.extractpdf4j.ocr.OcrMrzRetry$Candidate);",
+    "public com.extractpdf4j.ocr.OcrDocument$Page withPreparation(java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrDocument$Page withRecovery(java.util.List<com.extractpdf4j.ocr.OcrPageRecovery$Attempt>);",
+    "public com.extractpdf4j.ocr.OcrDocument$Page(int, com.extractpdf4j.ocr.OcrDocument$Classification, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrDocument$Field>, java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation>, com.extractpdf4j.ocr.OcrEvidence);",
+    "public com.extractpdf4j.ocr.OcrDocument$Page(int, com.extractpdf4j.ocr.OcrDocument$Classification, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrDocument$Field>, java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation>, com.extractpdf4j.ocr.OcrEvidence, java.util.List<com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact>, java.util.List<java.lang.String>, com.extractpdf4j.ocr.OcrMrzRetry$Candidate);",
+    "public com.extractpdf4j.ocr.OcrDocument$Page(int, com.extractpdf4j.ocr.OcrDocument$Classification, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrDocument$Field>, java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation>, com.extractpdf4j.ocr.OcrEvidence, java.util.List<com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact>, java.util.List<java.lang.String>, com.extractpdf4j.ocr.OcrMrzRetry$Candidate, java.util.List<com.extractpdf4j.ocr.OcrPageRecovery$Attempt>);",
+    "public com.extractpdf4j.ocr.OcrEvidence evidence();",
+    "public com.extractpdf4j.ocr.OcrMrzRetry$Candidate mrzRetry();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int number();",
+    "public int observationCount();",
+    "public java.lang.String text();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$Field> fields();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation> validations();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEntityExtractor$Entity> entities();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrPageRecovery$Attempt> recoveryAttempts();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrSemanticRecords$Record> records();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact> artifacts();",
+    "public java.util.List<java.lang.String> preparation();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$Type extends java.lang.Enum<com.extractpdf4j.ocr.OcrDocument$Type>": [
+    "public static com.extractpdf4j.ocr.OcrDocument$Type valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrDocument$Type[] values();",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type BANK_STATEMENT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type FORM;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type IDENTITY_DOCUMENT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type INSURANCE_CLAIM;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type INVOICE;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type LAB_REPORT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type LEGAL_DOCUMENT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type MEDICAL_RECEIPT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type MEDICAL_RECORD;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type MIXED;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type PASSPORT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type PRESCRIPTION;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type RECEIPT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type TAX_DOCUMENT;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type UNKNOWN;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$Type UTILITY_BILL;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$Validation extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDocument$Validation(java.lang.String, com.extractpdf4j.ocr.OcrDocument$ValidationStatus, java.lang.String, java.util.List<java.lang.Integer>);",
+    "public com.extractpdf4j.ocr.OcrDocument$ValidationStatus status();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String code();",
+    "public java.lang.String message();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocument$ValidationStatus extends java.lang.Enum<com.extractpdf4j.ocr.OcrDocument$ValidationStatus>": [
+    "public static com.extractpdf4j.ocr.OcrDocument$ValidationStatus valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrDocument$ValidationStatus[] values();",
+    "public static final com.extractpdf4j.ocr.OcrDocument$ValidationStatus FAILED;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$ValidationStatus PASSED;",
+    "public static final com.extractpdf4j.ocr.OcrDocument$ValidationStatus UNVERIFIED;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocumentAnalyzer": [
+    "public com.extractpdf4j.ocr.OcrDocument$Page analyze(com.extractpdf4j.ocr.OcrEvidence);",
+    "public com.extractpdf4j.ocr.OcrDocumentAnalyzer();",
+    "public com.extractpdf4j.ocr.OcrDocumentAnalyzer(java.util.Map<java.lang.String, java.lang.String>);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocumentExports": [
+    "public static com.extractpdf4j.helpers.Table semanticTable(com.extractpdf4j.ocr.OcrDocument);",
+    "public static com.extractpdf4j.helpers.Table spreadsheetSafeTable(com.extractpdf4j.ocr.OcrDocument);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocumentJson": [
+    "public static java.lang.String export(com.extractpdf4j.ocr.OcrDocument);",
+    "public static java.lang.String export(com.extractpdf4j.ocr.OcrDocument, com.extractpdf4j.ocr.OcrConfidenceProfile);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrDocumentXlsx": [
+    "public static void write(com.extractpdf4j.ocr.OcrDocument, java.io.OutputStream) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngine$Box extends java.lang.Record": [
+    "public boolean contains(double, double);",
+    "public com.extractpdf4j.ocr.OcrEngine$Box(double, double, double, double);",
+    "public double height();",
+    "public double width();",
+    "public double x();",
+    "public double y();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngine$ConfidenceScope extends java.lang.Enum<com.extractpdf4j.ocr.OcrEngine$ConfidenceScope>": [
+    "public static com.extractpdf4j.ocr.OcrEngine$ConfidenceScope valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrEngine$ConfidenceScope[] values();",
+    "public static final com.extractpdf4j.ocr.OcrEngine$ConfidenceScope LINE;",
+    "public static final com.extractpdf4j.ocr.OcrEngine$ConfidenceScope UNKNOWN;",
+    "public static final com.extractpdf4j.ocr.OcrEngine$ConfidenceScope WORD;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngine$Content extends java.lang.Enum<com.extractpdf4j.ocr.OcrEngine$Content>": [
+    "public static com.extractpdf4j.ocr.OcrEngine$Content valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrEngine$Content[] values();",
+    "public static final com.extractpdf4j.ocr.OcrEngine$Content HANDWRITTEN;",
+    "public static final com.extractpdf4j.ocr.OcrEngine$Content MIXED;",
+    "public static final com.extractpdf4j.ocr.OcrEngine$Content PRINTED;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngine$Granularity extends java.lang.Enum<com.extractpdf4j.ocr.OcrEngine$Granularity>": [
+    "public static com.extractpdf4j.ocr.OcrEngine$Granularity valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrEngine$Granularity[] values();",
+    "public static final com.extractpdf4j.ocr.OcrEngine$Granularity LINE;",
+    "public static final com.extractpdf4j.ocr.OcrEngine$Granularity WORD;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngine$Request extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Content content();",
+    "public com.extractpdf4j.ocr.OcrEngine$Request(java.awt.image.BufferedImage, int, double, java.lang.String, int, com.extractpdf4j.ocr.OcrEngine$Content);",
+    "public double dpi();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public int psm();",
+    "public java.awt.image.BufferedImage image();",
+    "public java.lang.String language();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngine$Result extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Result(java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String engine();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEngine$Word> words();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngine$Word extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Box box();",
+    "public com.extractpdf4j.ocr.OcrEngine$ConfidenceScope confidenceScope();",
+    "public com.extractpdf4j.ocr.OcrEngine$Granularity granularity();",
+    "public com.extractpdf4j.ocr.OcrEngine$Word(java.lang.String, double, com.extractpdf4j.ocr.OcrEngine$Box, int, int, int, int);",
+    "public com.extractpdf4j.ocr.OcrEngine$Word(java.lang.String, double, com.extractpdf4j.ocr.OcrEngine$Box, int, int, int, int, com.extractpdf4j.ocr.OcrEngine$ConfidenceScope, com.extractpdf4j.ocr.OcrEngine$Granularity);",
+    "public double confidence();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int block();",
+    "public int index();",
+    "public int line();",
+    "public int paragraph();",
+    "public java.lang.String text();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEngines": [
+    "public static com.extractpdf4j.ocr.OcrEngine configured();",
+    "public static com.extractpdf4j.ocr.OcrEngine forContent(com.extractpdf4j.ocr.OcrEngine$Content);",
+    "public static java.util.Map<java.lang.String, com.extractpdf4j.ocr.OcrEngine> discover();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEntityExtractor": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrEntityExtractor$Entity> extract(com.extractpdf4j.ocr.OcrEvidence);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEntityExtractor$Entity extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public com.extractpdf4j.ocr.OcrEntityExtractor$Entity(com.extractpdf4j.ocr.OcrEntityExtractor$Kind, java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<java.lang.Integer>, java.lang.String, boolean);",
+    "public com.extractpdf4j.ocr.OcrEntityExtractor$Kind kind();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String observedText();",
+    "public java.lang.String validation();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEntityExtractor$Kind extends java.lang.Enum<com.extractpdf4j.ocr.OcrEntityExtractor$Kind>": [
+    "public static com.extractpdf4j.ocr.OcrEntityExtractor$Kind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrEntityExtractor$Kind[] values();",
+    "public static final com.extractpdf4j.ocr.OcrEntityExtractor$Kind CURRENCY_AMOUNT;",
+    "public static final com.extractpdf4j.ocr.OcrEntityExtractor$Kind DATE;",
+    "public static final com.extractpdf4j.ocr.OcrEntityExtractor$Kind EMAIL;",
+    "public static final com.extractpdf4j.ocr.OcrEntityExtractor$Kind IBAN;",
+    "public static final com.extractpdf4j.ocr.OcrEntityExtractor$Kind PHONE;",
+    "public static final com.extractpdf4j.ocr.OcrEntityExtractor$Kind URL;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEvidence extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrEvidence(int, double, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Field>, java.util.List<com.extractpdf4j.ocr.OcrEngine$Box>, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrEvidence(int, double, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Field>, java.util.List<com.extractpdf4j.ocr.OcrEngine$Box>, java.util.List<java.lang.String>, com.extractpdf4j.ocr.OcrLayout);",
+    "public com.extractpdf4j.ocr.OcrEvidence(int, double, java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Field>, java.util.List<com.extractpdf4j.ocr.OcrEngine$Box>, java.util.List<java.lang.String>, com.extractpdf4j.ocr.OcrLayout, java.util.List<com.extractpdf4j.ocr.OcrEngine$Box>);",
+    "public com.extractpdf4j.ocr.OcrLayout layout();",
+    "public double dpi();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public java.lang.String engine();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEngine$Box> analysisBoxes();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEngine$Box> tableRegions();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEvidence$Field> fields();",
+    "public java.util.List<java.lang.String> warnings();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEvidence$Field extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public com.extractpdf4j.ocr.OcrEngine$ConfidenceScope confidenceScope();",
+    "public com.extractpdf4j.ocr.OcrEngine$Granularity granularity();",
+    "public com.extractpdf4j.ocr.OcrEvidence$Field(java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, double, com.extractpdf4j.ocr.OcrEvidence$Status, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Observation>, java.lang.String);",
+    "public com.extractpdf4j.ocr.OcrEvidence$Field(java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, double, com.extractpdf4j.ocr.OcrEvidence$Status, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Observation>, java.lang.String, com.extractpdf4j.ocr.OcrEngine$ConfidenceScope, com.extractpdf4j.ocr.OcrEngine$Granularity);",
+    "public com.extractpdf4j.ocr.OcrEvidence$Field(java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, double, com.extractpdf4j.ocr.OcrEvidence$Status, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Observation>, java.lang.String, com.extractpdf4j.ocr.OcrEngine$ConfidenceScope, com.extractpdf4j.ocr.OcrEngine$Granularity, java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point>);",
+    "public com.extractpdf4j.ocr.OcrEvidence$Status status();",
+    "public double confidence();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String rawText();",
+    "public java.lang.String reason();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEvidence$Observation> observations();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point> sourcePolygon();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEvidence$Observation extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$ConfidenceScope confidenceScope();",
+    "public com.extractpdf4j.ocr.OcrEvidence$Observation(java.lang.String, java.lang.String, double, int);",
+    "public com.extractpdf4j.ocr.OcrEvidence$Observation(java.lang.String, java.lang.String, double, int, com.extractpdf4j.ocr.OcrEngine$ConfidenceScope);",
+    "public double confidence();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int psm();",
+    "public java.lang.String engine();",
+    "public java.lang.String text();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEvidence$Status extends java.lang.Enum<com.extractpdf4j.ocr.OcrEvidence$Status>": [
+    "public static com.extractpdf4j.ocr.OcrEvidence$Status valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrEvidence$Status[] values();",
+    "public static final com.extractpdf4j.ocr.OcrEvidence$Status CONFIRMED;",
+    "public static final com.extractpdf4j.ocr.OcrEvidence$Status REVIEW_REQUIRED;",
+    "public static final com.extractpdf4j.ocr.OcrEvidence$Status SINGLE_PASS;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrEvidenceJson": [
+    "public static java.lang.String export(java.util.List<com.extractpdf4j.ocr.OcrEvidence>);",
+    "public static java.lang.String export(java.util.List<com.extractpdf4j.ocr.OcrEvidence>, java.util.List<com.extractpdf4j.ocr.OcrRoutingDecision>);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrFieldSchema extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrFieldSchema(java.util.Set<java.lang.String>, java.util.Set<java.lang.String>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$DocumentIssue> validate(java.util.List<com.extractpdf4j.ocr.OcrDocument$Page>);",
+    "public java.util.Set<java.lang.String> requiredKeys();",
+    "public java.util.Set<java.lang.String> uniqueKeys();",
+    "public static com.extractpdf4j.ocr.OcrFieldSchema none();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrHierarchicalLayoutEngine implements com.extractpdf4j.ocr.OcrLayoutEngine": [
+    "public com.extractpdf4j.ocr.OcrHierarchicalLayoutEngine(com.extractpdf4j.ocr.OcrLayoutEngine);",
+    "public com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrEngine$Result);",
+    "public com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrImageEnhancement": [
+    "public static com.extractpdf4j.ocr.OcrImageEnhancement$Enhanced enhance(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrImageEnhancement$Strategy, boolean, long);",
+    "public static com.extractpdf4j.ocr.OcrImageEnhancement$Enhanced upscale(java.awt.image.BufferedImage, int, long);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrImageEnhancement$Enhanced extends java.lang.Record implements java.lang.AutoCloseable": [
+    "public com.extractpdf4j.ocr.OcrImageEnhancement$Enhanced(java.awt.image.BufferedImage, double, double, com.extractpdf4j.ocr.OcrImageEnhancement$Strategy);",
+    "public com.extractpdf4j.ocr.OcrImageEnhancement$Strategy strategy();",
+    "public double scaleX();",
+    "public double scaleY();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.awt.image.BufferedImage image();",
+    "public void close();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrImageEnhancement$Strategy extends java.lang.Enum<com.extractpdf4j.ocr.OcrImageEnhancement$Strategy>": [
+    "public static com.extractpdf4j.ocr.OcrImageEnhancement$Strategy valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrImageEnhancement$Strategy[] values();",
+    "public static final com.extractpdf4j.ocr.OcrImageEnhancement$Strategy DETAIL;",
+    "public static final com.extractpdf4j.ocr.OcrImageEnhancement$Strategy LOCAL_CONTRAST;",
+    "public static final com.extractpdf4j.ocr.OcrImageEnhancement$Strategy UPSCALE;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrImageOptions extends java.lang.Record": [
+    "public boolean dewarp();",
+    "public boolean normalizeIllumination();",
+    "public com.extractpdf4j.ocr.OcrImageOptions(int, boolean, java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point>);",
+    "public com.extractpdf4j.ocr.OcrImageOptions(int, boolean, java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point>, boolean);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int quarterTurnsClockwise();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point> documentCorners();",
+    "public static com.extractpdf4j.ocr.OcrImageOptions none();",
+    "public static com.extractpdf4j.ocr.OcrImageOptions photo();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrImageOptions$Point extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrImageOptions$Point(double, double);",
+    "public double x();",
+    "public double y();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrImageQuality": [
+    "public static com.extractpdf4j.ocr.OcrImageQuality$Report assess(java.awt.image.BufferedImage);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrImageQuality$Report extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrImageQuality$Report(double, double, java.util.List<java.lang.String>);",
+    "public double contrast();",
+    "public double edgeEnergy();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<java.lang.String> warnings();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLayout extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrLayout mapGeometry(java.util.function.Function<com.extractpdf4j.ocr.OcrEngine$Box, com.extractpdf4j.ocr.OcrEngine$Box>, java.util.function.Function<com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point>>);",
+    "public com.extractpdf4j.ocr.OcrLayout(java.util.List<com.extractpdf4j.ocr.OcrLayout$Block>, java.util.List<com.extractpdf4j.ocr.OcrLayout$Grid>, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrLayout(java.util.List<com.extractpdf4j.ocr.OcrLayout$Block>, java.util.List<com.extractpdf4j.ocr.OcrLayout$Grid>, java.util.List<java.lang.String>, java.util.List<com.extractpdf4j.ocr.OcrLayout$NestedGrid>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrLayout$Block> blocks();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrLayout$Grid> tables();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrLayout$NestedGrid> nestedTables();",
+    "public java.util.List<java.lang.String> warnings();",
+    "public static com.extractpdf4j.ocr.OcrLayout empty();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLayout$Block extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Box box();",
+    "public com.extractpdf4j.ocr.OcrLayout$Block(com.extractpdf4j.ocr.OcrLayout$Kind, com.extractpdf4j.ocr.OcrEngine$Box, java.lang.String, java.util.List<java.lang.Integer>, int);",
+    "public com.extractpdf4j.ocr.OcrLayout$Block(com.extractpdf4j.ocr.OcrLayout$Kind, com.extractpdf4j.ocr.OcrEngine$Box, java.lang.String, java.util.List<java.lang.Integer>, int, java.lang.String);",
+    "public com.extractpdf4j.ocr.OcrLayout$Kind kind();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int readingOrder();",
+    "public java.lang.String role();",
+    "public java.lang.String text();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLayout$Cell extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Box box();",
+    "public com.extractpdf4j.ocr.OcrLayout$Cell(int, int, int, int, com.extractpdf4j.ocr.OcrEngine$Box, java.lang.String, java.util.List<java.lang.Integer>);",
+    "public com.extractpdf4j.ocr.OcrLayout$Cell(int, int, int, int, com.extractpdf4j.ocr.OcrEngine$Box, java.lang.String, java.util.List<java.lang.Integer>, java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int column();",
+    "public int columnSpan();",
+    "public int row();",
+    "public int rowSpan();",
+    "public java.lang.String text();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point> sourcePolygon();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLayout$Grid extends java.lang.Record": [
+    "public com.extractpdf4j.helpers.Table asTable();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box box();",
+    "public com.extractpdf4j.ocr.OcrLayout$Grid(com.extractpdf4j.ocr.OcrLayout$Kind, com.extractpdf4j.ocr.OcrEngine$Box, int, int, java.util.List<com.extractpdf4j.ocr.OcrLayout$Cell>, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrLayout$Grid(com.extractpdf4j.ocr.OcrLayout$Kind, com.extractpdf4j.ocr.OcrEngine$Box, int, int, java.util.List<com.extractpdf4j.ocr.OcrLayout$Cell>, java.util.List<java.lang.String>, java.util.List<com.extractpdf4j.ocr.OcrTableValidator$Issue>);",
+    "public com.extractpdf4j.ocr.OcrLayout$Kind kind();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int columns();",
+    "public int rows();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrLayout$Cell> cells();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrTableValidator$Issue> issues();",
+    "public java.util.List<java.lang.String> warnings();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLayout$Kind extends java.lang.Enum<com.extractpdf4j.ocr.OcrLayout$Kind>": [
+    "public static com.extractpdf4j.ocr.OcrLayout$Kind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrLayout$Kind[] values();",
+    "public static final com.extractpdf4j.ocr.OcrLayout$Kind BORDERLESS_TABLE;",
+    "public static final com.extractpdf4j.ocr.OcrLayout$Kind RULED_TABLE;",
+    "public static final com.extractpdf4j.ocr.OcrLayout$Kind TEXT;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLayout$NestedGrid extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Box parentCell();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box parentTable();",
+    "public com.extractpdf4j.ocr.OcrLayout$Grid grid();",
+    "public com.extractpdf4j.ocr.OcrLayout$NestedGrid(com.extractpdf4j.ocr.OcrEngine$Box, com.extractpdf4j.ocr.OcrEngine$Box, com.extractpdf4j.ocr.OcrLayout$Grid);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLearnedRegionClassifier implements com.extractpdf4j.ocr.OcrRegionRouter$Classifier": [
+    "public com.extractpdf4j.ocr.OcrLearnedRegionClassifier(com.extractpdf4j.ocr.OcrLinearModel);",
+    "public com.extractpdf4j.ocr.OcrLinearModel$Prediction predict(java.awt.image.BufferedImage);",
+    "public com.extractpdf4j.ocr.OcrRegionRouter$RegionKind classify(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Field>, com.extractpdf4j.ocr.OcrEngine$Content);",
+    "public static com.extractpdf4j.ocr.OcrLearnedRegionClassifier load(java.nio.file.Path) throws java.io.IOException;",
+    "public static final java.lang.String SCHEMA;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLinearModel": [
+    "public com.extractpdf4j.ocr.OcrLinearModel$Prediction predict(double[]);",
+    "public int dimensions();",
+    "public java.lang.String schema();",
+    "public java.util.List<java.lang.String> labels();",
+    "public static com.extractpdf4j.ocr.OcrLinearModel load(java.nio.file.Path, java.lang.String, int) throws java.io.IOException;",
+    "public static com.extractpdf4j.ocr.OcrLinearModel train(java.lang.String, java.util.List<com.extractpdf4j.ocr.OcrLinearModel$Sample>, int, long);",
+    "public void save(java.nio.file.Path) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLinearModel$Prediction extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrLinearModel$Prediction(java.lang.String, double, double);",
+    "public double margin();",
+    "public double score();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String label();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrLinearModel$Sample extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrLinearModel$Sample(java.lang.String, double[]);",
+    "public double[] features();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String label();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrMrzRetry": [
+    "public static java.util.Optional<com.extractpdf4j.ocr.OcrMrzRetry$Candidate> tryRead(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrDocument$Page, com.extractpdf4j.ocr.OcrEngine, long) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrMrzRetry$Candidate extends java.lang.Record": [
+    "public boolean checksumVerified();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceRegion();",
+    "public com.extractpdf4j.ocr.OcrEvidence evidence();",
+    "public com.extractpdf4j.ocr.OcrMrzRetry$Candidate(com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.ocr.OcrDocument$Field>, java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation>, com.extractpdf4j.ocr.OcrEvidence);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$Field> fields();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation> validations();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrMultimodalTagger": [
+    "public com.extractpdf4j.ocr.OcrDocument$Page suggest(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrDocument$Page);",
+    "public com.extractpdf4j.ocr.OcrMultimodalTagger(com.extractpdf4j.ocr.OcrMultimodalTagger$Provider, java.util.Map<java.lang.String, java.lang.String>);",
+    "public static com.extractpdf4j.ocr.OcrMultimodalTagger configured();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrMultimodalTagger$Tag extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrMultimodalTagger$Tag(int, java.lang.String, double);",
+    "public double score();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int index();",
+    "public java.lang.String label();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrNativeMultimodalModel implements com.extractpdf4j.ocr.OcrMultimodalTagger$Provider": [
+    "public com.extractpdf4j.ocr.OcrLinearModel$Prediction predict(java.awt.image.BufferedImage, java.util.List<com.extractpdf4j.ocr.OcrNativeMultimodalModel$Token>, int);",
+    "public com.extractpdf4j.ocr.OcrNativeMultimodalModel(com.extractpdf4j.ocr.OcrLinearModel);",
+    "public java.util.List<com.extractpdf4j.ocr.OcrMultimodalTagger$Tag> classify(java.awt.image.BufferedImage, java.lang.String) throws java.io.IOException;",
+    "public java.util.Map<java.lang.String, java.lang.String> labelMap();",
+    "public static com.extractpdf4j.ocr.OcrNativeMultimodalModel load(java.nio.file.Path) throws java.io.IOException;",
+    "public static double[] features(java.awt.image.BufferedImage, java.util.List<com.extractpdf4j.ocr.OcrNativeMultimodalModel$Token>, int);",
+    "public static final int DIMENSIONS;",
+    "public static final java.lang.String SCHEMA;",
+    "public static java.util.List<com.extractpdf4j.ocr.OcrNativeMultimodalModel$Token> parse(java.lang.String) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrNativeMultimodalModel$Token extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrNativeMultimodalModel$Token(int, int, int, int, int, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int bottom();",
+    "public int index();",
+    "public int right();",
+    "public int x();",
+    "public int y();",
+    "public java.lang.String text();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrOptions extends java.lang.Record": [
+    "public boolean binarize();",
+    "public boolean deskew();",
+    "public boolean tableRegions();",
+    "public com.extractpdf4j.ocr.OcrEngine$Content content();",
+    "public com.extractpdf4j.ocr.OcrOptions withContent(com.extractpdf4j.ocr.OcrEngine$Content);",
+    "public com.extractpdf4j.ocr.OcrOptions(boolean, boolean, boolean, double, int, int, long, com.extractpdf4j.ocr.OcrEngine$Content);",
+    "public double minimumConfidence();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int maxRetryRegions();",
+    "public int retryPsm();",
+    "public long maxPixels();",
+    "public static com.extractpdf4j.ocr.OcrOptions defaults();",
+    "public static com.extractpdf4j.ocr.OcrOptions quality();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPageRecovery": [
+    "public static boolean needsRecovery(com.extractpdf4j.ocr.OcrDocument$Page);",
+    "public static com.extractpdf4j.ocr.OcrPageRecovery$Outcome recover(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrDocument$Page, com.extractpdf4j.ocr.OcrEngine, com.extractpdf4j.ocr.OcrEngine, com.extractpdf4j.ocr.OcrOptions, com.extractpdf4j.ocr.OcrImageOptions, com.extractpdf4j.ocr.OcrLayoutEngine, java.util.List<com.extractpdf4j.ocr.OcrTableValidator>, com.extractpdf4j.ocr.OcrDocumentAnalyzer, java.lang.String, int, com.extractpdf4j.ocr.OcrPageRecovery$Checkpoint) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPageRecovery$Attempt extends java.lang.Record": [
+    "public boolean selected();",
+    "public com.extractpdf4j.ocr.OcrDocument$Classification classification();",
+    "public com.extractpdf4j.ocr.OcrEvidence evidence();",
+    "public com.extractpdf4j.ocr.OcrPageRecovery$Attempt(java.lang.String, boolean, com.extractpdf4j.ocr.OcrEvidence, java.util.List<com.extractpdf4j.ocr.OcrDocument$Field>, com.extractpdf4j.ocr.OcrDocument$Classification);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String strategy();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$Field> fields();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPageRecovery$Outcome extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDocument$Page page();",
+    "public com.extractpdf4j.ocr.OcrPageRecovery$Outcome(com.extractpdf4j.ocr.OcrDocument$Page, java.util.List<com.extractpdf4j.ocr.OcrPageRecovery$Attempt>, java.util.List<java.lang.String>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrPageRecovery$Attempt> attempts();",
+    "public java.util.List<java.lang.String> notes();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPageZones": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrPageZones$Zone> detect(java.util.List<com.extractpdf4j.ocr.OcrDocument$Page>);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPageZones$Kind extends java.lang.Enum<com.extractpdf4j.ocr.OcrPageZones$Kind>": [
+    "public static com.extractpdf4j.ocr.OcrPageZones$Kind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrPageZones$Kind[] values();",
+    "public static final com.extractpdf4j.ocr.OcrPageZones$Kind FOOTER_CANDIDATE;",
+    "public static final com.extractpdf4j.ocr.OcrPageZones$Kind HEADER_CANDIDATE;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPageZones$Occurrence extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public com.extractpdf4j.ocr.OcrPageZones$Occurrence(int, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<java.lang.Integer>, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public java.lang.String observedText();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPageZones$Zone extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrPageZones$Kind kind();",
+    "public com.extractpdf4j.ocr.OcrPageZones$Zone(com.extractpdf4j.ocr.OcrPageZones$Kind, java.util.List<com.extractpdf4j.ocr.OcrPageZones$Occurrence>, boolean);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrPageZones$Occurrence> occurrences();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPipeline": [
+    "public com.extractpdf4j.ocr.OcrPipeline$Output recognize(java.awt.image.BufferedImage, int, double, java.lang.String, int) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.OcrPipeline(com.extractpdf4j.ocr.OcrEngine, java.util.List<com.extractpdf4j.ocr.OcrEngine>, com.extractpdf4j.ocr.OcrOptions);",
+    "public com.extractpdf4j.ocr.OcrPipeline(com.extractpdf4j.ocr.OcrEngine, java.util.List<com.extractpdf4j.ocr.OcrEngine>, com.extractpdf4j.ocr.OcrOptions, com.extractpdf4j.ocr.OcrLayoutEngine);",
+    "public com.extractpdf4j.ocr.OcrPipeline(com.extractpdf4j.ocr.OcrEngine, java.util.List<com.extractpdf4j.ocr.OcrEngine>, com.extractpdf4j.ocr.OcrOptions, com.extractpdf4j.ocr.OcrLayoutEngine, com.extractpdf4j.ocr.OcrImageOptions);",
+    "public com.extractpdf4j.ocr.OcrPipeline(com.extractpdf4j.ocr.OcrEngine, java.util.List<com.extractpdf4j.ocr.OcrEngine>, com.extractpdf4j.ocr.OcrOptions, com.extractpdf4j.ocr.OcrLayoutEngine, com.extractpdf4j.ocr.OcrImageOptions, java.util.List<com.extractpdf4j.ocr.OcrTableValidator>);",
+    "public com.extractpdf4j.ocr.OcrPipeline(com.extractpdf4j.ocr.OcrEngine, java.util.List<com.extractpdf4j.ocr.OcrEngine>, com.extractpdf4j.ocr.OcrOptions, com.extractpdf4j.ocr.OcrLayoutEngine, com.extractpdf4j.ocr.OcrImageOptions, java.util.List<com.extractpdf4j.ocr.OcrTableValidator>, boolean);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPipeline$Output extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEvidence evidence();",
+    "public com.extractpdf4j.ocr.OcrLayout layout();",
+    "public com.extractpdf4j.ocr.OcrPipeline$Output(java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>, java.util.List<com.extractpdf4j.ocr.OcrEngine$Box>, com.extractpdf4j.ocr.OcrEvidence);",
+    "public com.extractpdf4j.ocr.OcrPipeline$Output(java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>, java.util.List<com.extractpdf4j.ocr.OcrEngine$Box>, com.extractpdf4j.ocr.OcrEvidence, com.extractpdf4j.ocr.OcrLayout);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEngine$Box> pixelRegions();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEngine$Word> words();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPreprocessor": [
+    "public static com.extractpdf4j.ocr.OcrPreprocessor$Prepared prepare(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrOptions);",
+    "public static com.extractpdf4j.ocr.OcrPreprocessor$Prepared prepare(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrOptions, com.extractpdf4j.ocr.OcrImageOptions);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrPreprocessor$Prepared": [
+    "public boolean dewarped();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox(com.extractpdf4j.ocr.OcrEngine$Box);",
+    "public com.extractpdf4j.ocr.OcrPreprocessor$Prepared(java.awt.image.BufferedImage, java.awt.geom.AffineTransform, double, double);",
+    "public double angle();",
+    "public double dpi();",
+    "public java.awt.geom.AffineTransform toOriginal();",
+    "public java.awt.image.BufferedImage image();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point> sourcePolygon(com.extractpdf4j.ocr.OcrEngine$Box);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrRegionFeatures": [
+    "public static double[] extract(java.awt.image.BufferedImage);",
+    "public static final int DIMENSIONS;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrRegionRecovery": [
+    "public static com.extractpdf4j.ocr.OcrDocument$Page recover(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrDocument$Page, com.extractpdf4j.ocr.OcrEngine, java.lang.String, com.extractpdf4j.ocr.OcrDocumentAnalyzer, com.extractpdf4j.ocr.OcrPageRecovery$Checkpoint) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrRegionRouter": [
+    "public com.extractpdf4j.ocr.OcrDocument$Page recover(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrDocument$Page, com.extractpdf4j.ocr.OcrEngine$Content, java.lang.String, com.extractpdf4j.ocr.OcrDocumentAnalyzer, com.extractpdf4j.ocr.OcrPageRecovery$Checkpoint) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.OcrRegionRouter(java.util.Map<com.extractpdf4j.ocr.OcrRegionRouter$RegionKind, java.util.List<com.extractpdf4j.ocr.OcrRegionRouter$Route>>, com.extractpdf4j.ocr.OcrRegionRouter$Classifier, int);",
+    "public static com.extractpdf4j.ocr.OcrRegionRouter configured();",
+    "public static com.extractpdf4j.ocr.OcrRegionRouter$RegionKind conservative(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Field>, com.extractpdf4j.ocr.OcrEngine$Content);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrRegionRouter$RegionKind extends java.lang.Enum<com.extractpdf4j.ocr.OcrRegionRouter$RegionKind>": [
+    "public static com.extractpdf4j.ocr.OcrRegionRouter$RegionKind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrRegionRouter$RegionKind[] values();",
+    "public static final com.extractpdf4j.ocr.OcrRegionRouter$RegionKind DEGRADED;",
+    "public static final com.extractpdf4j.ocr.OcrRegionRouter$RegionKind HANDWRITING;",
+    "public static final com.extractpdf4j.ocr.OcrRegionRouter$RegionKind MIXED;",
+    "public static final com.extractpdf4j.ocr.OcrRegionRouter$RegionKind TABLE;",
+    "public static final com.extractpdf4j.ocr.OcrRegionRouter$RegionKind UNKNOWN_INK;",
+    "public static final com.extractpdf4j.ocr.OcrRegionRouter$RegionKind WEAK_PRINTED;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrRegionRouter$Route extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine engine();",
+    "public com.extractpdf4j.ocr.OcrEngine$Content content();",
+    "public com.extractpdf4j.ocr.OcrRegionRouter$Route(com.extractpdf4j.ocr.OcrEngine, com.extractpdf4j.ocr.OcrEngine$Content, int);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int psm();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrRoutingDecision extends java.lang.Record": [
+    "public com.extractpdf4j.helpers.ParserSelection parser();",
+    "public com.extractpdf4j.ocr.OcrRoutingDecision(int, com.extractpdf4j.helpers.ParserSelection, java.lang.String, java.util.List<java.lang.String>);",
+    "public com.extractpdf4j.ocr.OcrRoutingDecision(int, com.extractpdf4j.helpers.ParserSelection, java.lang.String, java.util.List<java.lang.String>, java.util.List<com.extractpdf4j.ocr.OcrRoutingDecision$Candidate>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public java.lang.String reason();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrRoutingDecision$Candidate> alternatives();",
+    "public java.util.List<java.lang.String> warnings();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrRoutingDecision$Candidate extends java.lang.Record": [
+    "public com.extractpdf4j.helpers.ParserSelection parser();",
+    "public com.extractpdf4j.ocr.OcrRoutingDecision$Candidate(com.extractpdf4j.helpers.ParserSelection, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String rawCsv();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrScriptRouting": [
+    "public static com.extractpdf4j.ocr.OcrScriptRouting$Decision route(java.awt.image.BufferedImage) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrScriptRouting$Decision extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrScriptRouting$Decision(java.lang.String, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String language();",
+    "public java.lang.String note();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrSemanticRecords": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrSemanticRecords$Record> extract(com.extractpdf4j.ocr.OcrDocument$Page);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrSemanticRecords$Kind extends java.lang.Enum<com.extractpdf4j.ocr.OcrSemanticRecords$Kind>": [
+    "public static com.extractpdf4j.ocr.OcrSemanticRecords$Kind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrSemanticRecords$Kind[] values();",
+    "public static final com.extractpdf4j.ocr.OcrSemanticRecords$Kind BANK_TRANSACTION;",
+    "public static final com.extractpdf4j.ocr.OcrSemanticRecords$Kind CLAIM_LINE;",
+    "public static final com.extractpdf4j.ocr.OcrSemanticRecords$Kind INVOICE_LINE;",
+    "public static final com.extractpdf4j.ocr.OcrSemanticRecords$Kind LAB_RESULT;",
+    "public static final com.extractpdf4j.ocr.OcrSemanticRecords$Kind MEDICATION;",
+    "public static final com.extractpdf4j.ocr.OcrSemanticRecords$Kind RECEIPT_LINE;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrSemanticRecords$Record extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrSemanticRecords$Kind kind();",
+    "public com.extractpdf4j.ocr.OcrSemanticRecords$Record(com.extractpdf4j.ocr.OcrSemanticRecords$Kind, int, int, java.util.Map<java.lang.String, com.extractpdf4j.ocr.OcrSemanticRecords$Value>, boolean, java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int rowIndex();",
+    "public int tableIndex();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrDocument$Validation> validations();",
+    "public java.util.Map<java.lang.String, com.extractpdf4j.ocr.OcrSemanticRecords$Value> values();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrSemanticRecords$Value extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public com.extractpdf4j.ocr.OcrSemanticRecords$Value(java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<java.lang.Integer>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String text();",
+    "public java.util.List<java.lang.Integer> tokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrStructureGraph": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrStructureGraph$Link> infer(com.extractpdf4j.ocr.OcrDocument);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrStructureGraph$Kind extends java.lang.Enum<com.extractpdf4j.ocr.OcrStructureGraph$Kind>": [
+    "public static com.extractpdf4j.ocr.OcrStructureGraph$Kind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrStructureGraph$Kind[] values();",
+    "public static final com.extractpdf4j.ocr.OcrStructureGraph$Kind FIGURE_CAPTION;",
+    "public static final com.extractpdf4j.ocr.OcrStructureGraph$Kind FOOTNOTE_REFERENCE;",
+    "public static final com.extractpdf4j.ocr.OcrStructureGraph$Kind TABLE_CAPTION;",
+    "public static final com.extractpdf4j.ocr.OcrStructureGraph$Kind TABLE_CONTINUATION;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrStructureGraph$Link extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrStructureGraph$Kind kind();",
+    "public com.extractpdf4j.ocr.OcrStructureGraph$Link(com.extractpdf4j.ocr.OcrStructureGraph$Kind, com.extractpdf4j.ocr.OcrStructureGraph$Ref, com.extractpdf4j.ocr.OcrStructureGraph$Ref, boolean);",
+    "public com.extractpdf4j.ocr.OcrStructureGraph$Ref from();",
+    "public com.extractpdf4j.ocr.OcrStructureGraph$Ref to();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrStructureGraph$Ref extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrStructureGraph$Ref(int, com.extractpdf4j.ocr.OcrStructureGraph$Source, int);",
+    "public com.extractpdf4j.ocr.OcrStructureGraph$Source source();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int index();",
+    "public int page();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrStructureGraph$Source extends java.lang.Enum<com.extractpdf4j.ocr.OcrStructureGraph$Source>": [
+    "public static com.extractpdf4j.ocr.OcrStructureGraph$Source valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrStructureGraph$Source[] values();",
+    "public static final com.extractpdf4j.ocr.OcrStructureGraph$Source ARTIFACT;",
+    "public static final com.extractpdf4j.ocr.OcrStructureGraph$Source BLOCK;",
+    "public static final com.extractpdf4j.ocr.OcrStructureGraph$Source TABLE;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTableSequences": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrTableSequences$Sequence> link(java.util.List<com.extractpdf4j.ocr.OcrDocument$Page>);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTableSequences$Ref extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrTableSequences$Ref(int, int);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public int tableIndex();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTableSequences$Row extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrTableSequences$Row(int, int, int, java.util.List<java.lang.String>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int page();",
+    "public int rowIndex();",
+    "public int tableIndex();",
+    "public java.util.List<java.lang.String> cells();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTableSequences$Sequence extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrTableSequences$Sequence(java.util.List<com.extractpdf4j.ocr.OcrTableSequences$Ref>, java.util.List<com.extractpdf4j.ocr.OcrTableSequences$Row>, boolean);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrTableSequences$Ref> sourceTables();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrTableSequences$Row> rows();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTableValidator$Issue extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrTableValidator$Issue(int, int, java.lang.String, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int column();",
+    "public int row();",
+    "public java.lang.String code();",
+    "public java.lang.String message();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTextOrder": [],
+  "public final class com.extractpdf4j.ocr.OcrTrainedDocumentClassifier": [
+    "public com.extractpdf4j.ocr.OcrDocument$Page suggest(com.extractpdf4j.ocr.OcrDocument$Page);",
+    "public java.util.Optional<com.extractpdf4j.ocr.OcrTrainedDocumentClassifier$Prediction> predict(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrTrainedDocumentClassifier train(java.util.List<com.extractpdf4j.ocr.OcrTrainedDocumentClassifier$Example>, double, double);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTrainedDocumentClassifier$Example extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDocument$Type type();",
+    "public com.extractpdf4j.ocr.OcrTrainedDocumentClassifier$Example(com.extractpdf4j.ocr.OcrDocument$Type, java.lang.String);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String text();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTrainedDocumentClassifier$Prediction extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrDocument$Type type();",
+    "public com.extractpdf4j.ocr.OcrTrainedDocumentClassifier$Prediction(com.extractpdf4j.ocr.OcrDocument$Type, double, double, java.util.List<java.lang.String>);",
+    "public double margin();",
+    "public double similarity();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<java.lang.String> matchedFeatures();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTrainedFieldTagger": [
+    "public com.extractpdf4j.ocr.OcrDocument$Page suggest(com.extractpdf4j.ocr.OcrDocument$Page);",
+    "public static com.extractpdf4j.ocr.OcrTrainedFieldTagger train(java.util.List<com.extractpdf4j.ocr.OcrTrainedFieldTagger$Example>, double, double);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrTrainedFieldTagger$Example extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrEvidence evidence();",
+    "public com.extractpdf4j.ocr.OcrTrainedFieldTagger$Example(com.extractpdf4j.ocr.OcrEvidence, java.util.Map<java.lang.Integer, java.lang.String>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.Map<java.lang.Integer, java.lang.String> annotations();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrVisualArtifacts": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact> detect(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrEvidence);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact extends java.lang.Record": [
+    "public boolean requiresReview();",
+    "public com.extractpdf4j.ocr.OcrEngine$Box sourceBox();",
+    "public com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact(com.extractpdf4j.ocr.OcrVisualArtifacts$Kind, java.lang.String, java.lang.String, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point>, java.util.List<java.lang.Integer>, boolean);",
+    "public com.extractpdf4j.ocr.OcrVisualArtifacts$Kind kind();",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.lang.String subtype();",
+    "public java.lang.String value();",
+    "public java.util.List<com.extractpdf4j.ocr.OcrImageOptions$Point> landmarks();",
+    "public java.util.List<java.lang.Integer> labelTokenIndices();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrVisualArtifacts$Kind extends java.lang.Enum<com.extractpdf4j.ocr.OcrVisualArtifacts$Kind>": [
+    "public static com.extractpdf4j.ocr.OcrVisualArtifacts$Kind valueOf(java.lang.String);",
+    "public static com.extractpdf4j.ocr.OcrVisualArtifacts$Kind[] values();",
+    "public static final com.extractpdf4j.ocr.OcrVisualArtifacts$Kind BARCODE;",
+    "public static final com.extractpdf4j.ocr.OcrVisualArtifacts$Kind CHECKBOX;",
+    "public static final com.extractpdf4j.ocr.OcrVisualArtifacts$Kind MARK_CANDIDATE;",
+    "public static final com.extractpdf4j.ocr.OcrVisualArtifacts$Kind VISUAL_REGION_CANDIDATE;"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrVisualRegions": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrVisualArtifacts$Artifact> detect(java.awt.image.BufferedImage, double, com.extractpdf4j.ocr.OcrEvidence);"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrWorkerPool implements java.lang.AutoCloseable": [
+    "public com.extractpdf4j.ocr.OcrEngine$Result recognize(java.lang.String, com.extractpdf4j.ocr.OcrEngine$Request) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.OcrWorkerPool$Metrics metrics();",
+    "public com.extractpdf4j.ocr.OcrWorkerPool(java.util.List<java.lang.String>, java.time.Duration, int, int, long, java.time.Duration);",
+    "public void close();"
+  ],
+  "public final class com.extractpdf4j.ocr.OcrWorkerPool$Metrics extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.OcrWorkerPool$Metrics(long, long, long, long, long, int, long);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public int runningWorkers();",
+    "public long admittedPixels();",
+    "public long completed();",
+    "public long failed();",
+    "public long latencyP95UpperMillis();",
+    "public long peakPixels();",
+    "public long rejected();"
+  ],
+  "public final class com.extractpdf4j.ocr.PaddleOcrEngine implements com.extractpdf4j.ocr.OcrEngine": [
+    "public com.extractpdf4j.ocr.OcrEngine$Result recognize(com.extractpdf4j.ocr.OcrEngine$Request) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.PaddleOcrEngine();",
+    "public com.extractpdf4j.ocr.PaddleOcrEngine(boolean);",
+    "public java.lang.String id();",
+    "public java.util.Set<com.extractpdf4j.ocr.OcrEngine$Content> supportedContent();"
+  ],
+  "public final class com.extractpdf4j.ocr.PersistentTsvWorker implements java.lang.AutoCloseable": [
+    "public com.extractpdf4j.ocr.OcrEngine$Result recognize(java.lang.String, com.extractpdf4j.ocr.OcrEngine$Request) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.PersistentTsvWorker(java.util.List<java.lang.String>, java.time.Duration);",
+    "public void close();"
+  ],
+  "public final class com.extractpdf4j.ocr.SearchablePdfExporter": [
+    "public static com.extractpdf4j.ocr.SearchablePdfExporter$Result export(java.nio.file.Path, java.nio.file.Path, com.extractpdf4j.ocr.OcrDocument, java.nio.file.Path) throws java.io.IOException;",
+    "public static com.extractpdf4j.ocr.SearchablePdfExporter$Result overlay(org.apache.pdfbox.pdmodel.PDDocument, com.extractpdf4j.ocr.OcrDocument, java.nio.file.Path) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.ocr.SearchablePdfExporter$Result extends java.lang.Record": [
+    "public com.extractpdf4j.ocr.SearchablePdfExporter$Result(java.util.List<java.lang.Integer>, java.util.List<java.lang.Integer>);",
+    "public final boolean equals(java.lang.Object);",
+    "public final int hashCode();",
+    "public final java.lang.String toString();",
+    "public java.util.List<java.lang.Integer> overlaidPages();",
+    "public java.util.List<java.lang.Integer> pagesWithExistingText();"
+  ],
+  "public final class com.extractpdf4j.ocr.TableRegionDetector": [
+    "public static java.util.List<com.extractpdf4j.ocr.OcrEngine$Box> detect(java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>);"
+  ],
+  "public final class com.extractpdf4j.ocr.TesseractOcrEngine implements com.extractpdf4j.ocr.OcrEngine": [
+    "public com.extractpdf4j.ocr.OcrEngine$Result recognize(com.extractpdf4j.ocr.OcrEngine$Request) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.TesseractOcrEngine();",
+    "public java.lang.String id();"
+  ],
+  "public final class com.extractpdf4j.ocr.TrocrOcrEngine implements com.extractpdf4j.ocr.OcrEngine": [
+    "public com.extractpdf4j.ocr.OcrEngine$Result recognize(com.extractpdf4j.ocr.OcrEngine$Request) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.TrocrOcrEngine();",
+    "public java.lang.String id();",
+    "public java.util.Set<com.extractpdf4j.ocr.OcrEngine$Content> supportedContent();",
+    "public static boolean provisioned();",
+    "public static synchronized com.extractpdf4j.ocr.OcrWorkerPool$Metrics sharedWorkerMetrics();",
+    "public static synchronized void closeSharedWorker();"
+  ],
+  "public final class com.extractpdf4j.ocr.TsvCommandEngine implements com.extractpdf4j.ocr.OcrEngine": [
+    "public com.extractpdf4j.ocr.OcrEngine$Result recognize(com.extractpdf4j.ocr.OcrEngine$Request) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.TsvCommandEngine(java.lang.String, java.util.List<java.lang.String>, java.util.Set<com.extractpdf4j.ocr.OcrEngine$Content>, java.time.Duration);",
+    "public java.lang.String id();",
+    "public java.util.Set<com.extractpdf4j.ocr.OcrEngine$Content> supportedContent();",
+    "public static com.extractpdf4j.ocr.OcrEngine$Result parse(java.lang.String, java.lang.String) throws java.io.IOException;"
+  ],
+  "public final class com.extractpdf4j.parsers.IntelligentOcrParser extends com.extractpdf4j.parsers.BaseParser": [
+    "public com.extractpdf4j.helpers.ExtractionResult parseResult() throws java.io.IOException;",
+    "public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence();",
+    "public com.extractpdf4j.intelligence.DocumentIntelligenceResult parseIntelligence() throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.OcrDocument document();",
+    "public com.extractpdf4j.ocr.OcrDocument parseDocument() throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.OcrDocument parseDocument(java.awt.image.BufferedImage, double) throws java.io.IOException;",
+    "public com.extractpdf4j.ocr.OcrDocument parseDocument(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;",
+    "public com.extractpdf4j.parsers.BaseParser pages(java.lang.String);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser adaptivePreparation(boolean, boolean);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser curvedPageDewarp(boolean);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser dedicatedMrzRetry(boolean);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser documentClassifier(com.extractpdf4j.ocr.OcrTrainedDocumentClassifier);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser dpi(float);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser fieldAliases(java.util.Map<java.lang.String, java.lang.String>);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser fieldSchema(com.extractpdf4j.ocr.OcrFieldSchema);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser fieldTagger(com.extractpdf4j.ocr.OcrTrainedFieldTagger);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser hierarchicalLayout();",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser imagePreparation(com.extractpdf4j.ocr.OcrImageOptions);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser language(java.lang.String);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser layoutEngine(com.extractpdf4j.ocr.OcrLayoutEngine);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser maxDocumentPixels(long);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser maxDocumentTokens(int);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser maxPages(int);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser multimodalTagger(com.extractpdf4j.ocr.OcrMultimodalTagger);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser neuralRecovery(com.extractpdf4j.ocr.OcrEngine);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser neuralRegionRecovery(boolean);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser ocrEngine(com.extractpdf4j.ocr.OcrEngine);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser ocrOptions(com.extractpdf4j.ocr.OcrOptions);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser pageRecovery(boolean);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser pages(java.lang.String);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser psm(int);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser regionRouting(com.extractpdf4j.ocr.OcrRegionRouter);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser renderSubsampling(boolean);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser retryEngines(java.util.List<com.extractpdf4j.ocr.OcrEngine>);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser tableValidators(java.util.List<com.extractpdf4j.ocr.OcrTableValidator>);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser timeBudget(java.time.Duration);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser visualArtifacts(boolean);",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser();",
+    "public com.extractpdf4j.parsers.IntelligentOcrParser(java.lang.String);",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse() throws java.io.IOException;",
+    "public java.util.List<com.extractpdf4j.helpers.Table> parse(org.apache.pdfbox.pdmodel.PDDocument) throws java.io.IOException;",
+    "public java.util.List<com.extractpdf4j.ocr.OcrEvidence> ocrEvidence();",
+    "public void parsePages(org.apache.pdfbox.pdmodel.PDDocument, java.util.function.Consumer<com.extractpdf4j.ocr.OcrDocument$Page>) throws java.io.IOException;"
+  ],
+  "public interface com.extractpdf4j.annotations.ExtractPdfConfig extends java.lang.annotation.Annotation": [
+    "public abstract boolean debug();",
+    "public abstract boolean keepCells();",
+    "public abstract boolean stripText();",
+    "public abstract com.extractpdf4j.annotations.ParserMode parser();",
+    "public abstract double minScore();",
+    "public abstract float dpi();",
+    "public abstract java.lang.String debugDir();",
+    "public abstract java.lang.String pages();",
+    "public abstract java.lang.String[] requiredHeaders();"
+  ],
+  "public interface com.extractpdf4j.intelligence.IntelligenceValue": [
+    "public abstract com.extractpdf4j.intelligence.IntelligenceValue$State state();",
+    "public abstract java.lang.String method();",
+    "public abstract java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Ref> evidenceRefs();",
+    "public abstract java.util.Optional<com.extractpdf4j.intelligence.ValueNormalization$Normalized> normalized();",
+    "public static com.extractpdf4j.intelligence.IntelligenceValue derive(com.extractpdf4j.intelligence.IntelligenceValue$Operation, java.util.List<? extends com.extractpdf4j.intelligence.IntelligenceValue>);",
+    "public static com.extractpdf4j.intelligence.IntelligenceValue resolve(com.extractpdf4j.intelligence.EvidenceCatalog, int, java.util.List<java.lang.Integer>, com.extractpdf4j.ocr.OcrEngine$Box, java.lang.String, java.lang.String, com.extractpdf4j.intelligence.ValueNormalization$Type, boolean);",
+    "public static com.extractpdf4j.intelligence.IntelligenceValue unresolved(com.extractpdf4j.intelligence.IntelligenceValue$Reason, java.lang.String, java.lang.String, java.util.List<com.extractpdf4j.intelligence.EvidenceCatalog$Ref>);"
+  ],
+  "public interface com.extractpdf4j.ml.MlTableExtractor": [
+    "public abstract java.util.List<com.extractpdf4j.helpers.Table> extract(java.lang.String, java.lang.String) throws java.io.IOException;",
+    "public abstract java.util.List<com.extractpdf4j.helpers.Table> extract(org.apache.pdfbox.pdmodel.PDDocument, java.lang.String) throws java.io.IOException;"
+  ],
+  "public interface com.extractpdf4j.ocr.NeuralLayoutEngine$Detector": [
+    "public abstract java.util.List<com.extractpdf4j.ocr.NeuralLayoutEngine$Detection> detect(java.awt.image.BufferedImage) throws java.io.IOException;"
+  ],
+  "public interface com.extractpdf4j.ocr.OcrEngine": [
+    "public abstract com.extractpdf4j.ocr.OcrEngine$Result recognize(com.extractpdf4j.ocr.OcrEngine$Request) throws java.io.IOException;",
+    "public abstract java.lang.String id();",
+    "public default java.util.Set<com.extractpdf4j.ocr.OcrEngine$Content> supportedContent();"
+  ],
+  "public interface com.extractpdf4j.ocr.OcrLayoutEngine": [
+    "public abstract com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, java.util.List<com.extractpdf4j.ocr.OcrEngine$Word>);",
+    "public default com.extractpdf4j.ocr.OcrLayout analyze(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrEngine$Result);"
+  ],
+  "public interface com.extractpdf4j.ocr.OcrMultimodalTagger$Provider": [
+    "public abstract java.util.List<com.extractpdf4j.ocr.OcrMultimodalTagger$Tag> classify(java.awt.image.BufferedImage, java.lang.String) throws java.io.IOException;"
+  ],
+  "public interface com.extractpdf4j.ocr.OcrPageRecovery$Checkpoint": [
+    "public abstract void run() throws java.io.IOException;"
+  ],
+  "public interface com.extractpdf4j.ocr.OcrRegionRouter$Classifier": [
+    "public abstract com.extractpdf4j.ocr.OcrRegionRouter$RegionKind classify(java.awt.image.BufferedImage, com.extractpdf4j.ocr.OcrEngine$Box, java.util.List<com.extractpdf4j.ocr.OcrEvidence$Field>, com.extractpdf4j.ocr.OcrEngine$Content);"
+  ],
+  "public interface com.extractpdf4j.ocr.OcrTableValidator": [
+    "public abstract java.util.List<com.extractpdf4j.ocr.OcrTableValidator$Issue> validate(com.extractpdf4j.ocr.OcrLayout$Grid);"
+  ]
+}

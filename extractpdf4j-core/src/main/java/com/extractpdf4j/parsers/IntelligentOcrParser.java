@@ -29,6 +29,7 @@ public final class IntelligentOcrParser extends BaseParser {
     // preserves the previous opt-out behavior.
     private Boolean autoBoundary;
     private boolean autoOrientation=false,mrzRetry=false,pageRecovery=true;
+    private boolean advancedSpatialLayout=false;
     private OcrEngine neuralRecovery;
     private boolean neuralRegionRecovery;
     private OcrRegionRouter regionRouter;
@@ -86,6 +87,9 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser multimodalTagger(OcrMultimodalTagger value){multimodalTagger=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser neuralRegionRecovery(boolean enabled){neuralRegionRecovery=enabled;return this;}
     public IntelligentOcrParser dedicatedMrzRetry(boolean enabled){mrzRetry=enabled;return this;}
+    /** Opt-in evidence-gated analysis orientation and irregular table reconstruction.
+     * Default and explicit custom layout engines keep their previous behavior. */
+    public IntelligentOcrParser advancedLayoutReconstruction(boolean enabled){advancedSpatialLayout=enabled;return this;}
     public IntelligentOcrParser adaptivePreparation(boolean boundary,boolean orientation){autoBoundary=boundary;autoOrientation=orientation;return this;}
     public IntelligentOcrParser maxDocumentPixels(long value){if(value<1)throw new IllegalArgumentException("Invalid document pixel budget");maxDocumentPixels=value;return this;}
     public IntelligentOcrParser timeBudget(java.time.Duration value){
@@ -191,14 +195,35 @@ public final class IntelligentOcrParser extends BaseParser {
             var routing=OcrScriptRouting.route(image);pageLanguage=routing.language();preparationNotes.add(routing.note());checkDeadline(started);
         }
         final String selectedLanguage=pageLanguage;
-        var pipeline=new OcrPipeline(provider,retries,options,layoutEngine,decision.options(),validators,false);
+        var effectiveLayout=advancedSpatialLayout&&layoutEngine instanceof GeometricLayoutEngine
+                ?new SpatialLayoutReconstruction(layoutEngine):layoutEngine;
+        boolean spatialOrientation=advancedSpatialLayout&&(autoBoundary==null||autoOrientation)
+                &&decision.options().quarterTurnsClockwise()==0;
+        if(advancedSpatialLayout)preparationNotes.add("Advanced spatial/layout reconstruction enabled");
+        var pipeline=new OcrPipeline(provider,retries,options,effectiveLayout,decision.options(),validators,false,spatialOrientation);
         var evidence=pipeline.recognize(image,pageNumber,dpi,selectedLanguage,psm).evidence();
         checkDeadline(started);
+        var spatialRotation=evidence.warnings().stream().filter(w->w.startsWith("Spatial orientation:")).findFirst();
+        spatialRotation.ifPresent(preparationNotes::add);
         var page=analyzer.analyze(evidence).withPreparation(preparationNotes);
-        if(pageRecovery) {
-            var recovered=OcrPageRecovery.recover(image,dpi,page,provider,neuralRecovery,options,decision.options(),layoutEngine,validators,analyzer,selectedLanguage,psm,()->checkDeadline(started));
+        boolean orientationAttempted=false;
+        if(spatialOrientation&&spatialRotation.isEmpty()&&pageRecovery&&autoBoundary==null){
+            var oriented=OcrPageOrientationRecovery.recover(image,dpi,page,provider,options,decision.options(),effectiveLayout,
+                    validators,analyzer,selectedLanguage,psm,()->checkDeadline(started));
+            preparationNotes.addAll(oriented.notes());
+            page=oriented.page().withRecovery(oriented.attempts()).withPreparation(preparationNotes);
+            orientationAttempted=oriented.attempted();
+        }
+        if(pageRecovery&&spatialRotation.isEmpty()&&!orientationAttempted) {
+            var recovered=OcrPageRecovery.recover(image,dpi,page,provider,neuralRecovery,options,decision.options(),effectiveLayout,validators,analyzer,selectedLanguage,psm,()->checkDeadline(started));
             var notes=new ArrayList<>(preparationNotes);notes.addAll(recovered.notes());
             page=recovered.page().withRecovery(recovered.attempts()).withPreparation(notes);
+        }
+        if(advancedSpatialLayout&&options.content()==OcrEngine.Content.PRINTED&&
+                OcrPageOrientationRecovery.requiresIndependentReview(page.evidence())){
+            var notes=new ArrayList<>(page.preparation());
+            notes.add("Advanced page evidence unresolved: insufficient reliable word observations");
+            page=page.withPreparation(notes);
         }
         if(regionRouter!=null)page=regionRouter.recover(image,dpi,page,options.content(),selectedLanguage,analyzer,()->checkDeadline(started));
         else if(neuralRegionRecovery&&neuralRecovery!=null)page=OcrRegionRecovery.recover(image,dpi,page,neuralRecovery,selectedLanguage,analyzer,()->checkDeadline(started));
