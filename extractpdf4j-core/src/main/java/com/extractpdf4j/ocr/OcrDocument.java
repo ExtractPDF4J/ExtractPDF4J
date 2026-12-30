@@ -53,6 +53,10 @@ public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
         return types.isEmpty() ? Type.UNKNOWN : types.size() == 1 ? types.get(0) : Type.MIXED;
     }
     public String text() { return String.join("\n\f\n", pages.stream().map(Page::text).toList()); }
+    /** Opt-in strict evidence-first result; does not modify the legacy document or rerun OCR. */
+    public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence() {
+        return com.extractpdf4j.intelligence.DocumentIntelligenceResult.from(this);
+    }
     public List<Table> tables() {
         return pages.stream().flatMap(p -> p.evidence().layout().tables().stream()).map(OcrLayout.Grid::asTable).toList();
     }
