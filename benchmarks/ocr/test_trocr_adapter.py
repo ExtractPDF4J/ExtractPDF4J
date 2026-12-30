@@ -33,3 +33,30 @@ class ReadingOrderTest(unittest.TestCase):
 
     def test_empty_no_fabrication(self):
         self.assertEqual([],module.reading_order([]))
+
+class SmallLineTest(unittest.TestCase):
+    def test_bounded_enhancement_and_blank_abstention(self):
+        from PIL import Image, ImageDraw
+        crop = Image.new("RGB", (100, 18), "white")
+        self.assertIs(module.enhance_line(crop), crop)
+        ImageDraw.Draw(crop).line((8, 3, 82, 15), fill="black", width=2)
+        original = crop.tobytes()
+        self.assertEqual(module.enhance_line(crop).size, (300, 54))
+        self.assertEqual(crop.tobytes(), original)
+        large = Image.new("RGB", (8000, 40), "white")
+        self.assertIs(module.enhance_line(large), large)
+
+class RuntimeIsolationTest(unittest.TestCase):
+    def test_runtime_rejects_external_encoder_before_loading_models(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+        with patch("sys.argv", ["trocr", "--model-dir", ".", "--encoder-onnx", "model.onnx"]):
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+                module.main()
+            self.assertIn("unrecognized arguments: --encoder-onnx", err.getvalue())
+
+    def test_runtime_uses_original_pixels(self):
+        obj = module.Recognizer.__new__(module.Recognizer)
+        pixels = object()
+        self.assertEqual({"pixel_values": pixels}, obj._inputs(pixels))

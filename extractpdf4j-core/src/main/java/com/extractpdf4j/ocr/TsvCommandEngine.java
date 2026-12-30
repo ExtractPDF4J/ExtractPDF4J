@@ -47,14 +47,25 @@ public final class TsvCommandEngine implements OcrEngine {
     }
 
     public Result recognize(Request request) throws IOException {
+        return parse(id,execute(request,List.of(request.image())));
+    }
+
+    String execute(Request request,List<java.awt.image.BufferedImage> images) throws IOException {
+        if(images.isEmpty()||images.size()>32)throw new IOException("Invalid OCR batch size");
         if (!content.contains(request.content())) throw new IOException("Engine does not support requested content: " + request.content());
         Path directory=Files.createTempDirectory("ocr-adapter-");
-        Path image=directory.resolve("page.png");
+        Path image=directory.resolve(images.size()==1?"page.png":"pages.txt");
         Process process=null;
         Set<ProcessHandle> descendants=new HashSet<>();
         Thread reader=null;
         try {
-            if(!ImageIO.write(request.image(),"png",image.toFile()))throw new IOException("PNG encoder unavailable");
+            List<String> names=new ArrayList<>();
+            for(int i=0;i<images.size();i++) {
+                Path target=images.size()==1?image:directory.resolve("crop-"+i+".png");
+                if(!ImageIO.write(images.get(i),"png",target.toFile()))throw new IOException("PNG encoder unavailable");
+                names.add(target.getFileName().toString());
+            }
+            if(images.size()>1)Files.write(image,names,StandardCharsets.US_ASCII);
             List<String> args = command.stream().map(s -> s.replace("{image}",image.toString())
                     .replace("{language}",request.language()).replace("{psm}",String.valueOf(request.psm()))).toList();
             var builder=new ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD);
@@ -101,7 +112,7 @@ public final class TsvCommandEngine implements OcrEngine {
             try{bytes=output.get(remaining,TimeUnit.NANOSECONDS);}
             catch(java.util.concurrent.TimeoutException e){throw new IOException("OCR adapter output stream timed out: "+id,e);}
             catch(ExecutionException e){throw new IOException("OCR adapter output could not be read",e.getCause());}
-            return parse(id,new String(bytes,StandardCharsets.UTF_8));
+            return new String(bytes,StandardCharsets.UTF_8);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();throw new java.io.InterruptedIOException("OCR interrupted");
         } finally {
@@ -116,7 +127,7 @@ public final class TsvCommandEngine implements OcrEngine {
             }
             if(reader!=null&&reader.isAlive())reader.interrupt();
             try{Files.deleteIfExists(image);}finally{
-                if(id.equals("trocr")){
+                if(id.equals("trocr")||images.size()>1){
                     // Local ML runtimes may create caches under the isolated HOME.
                     try(var paths=Files.walk(directory)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}
                 }else Files.deleteIfExists(directory);

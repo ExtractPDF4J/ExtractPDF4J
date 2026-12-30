@@ -36,6 +36,7 @@ def main():
     p.add_argument('--det-limit',type=int,default=1536)
     p.add_argument('--threads',type=int,default=2)
     p.add_argument('--batch-size',type=int,default=2)
+    p.add_argument('--beams',type=int,choices=range(1,5),default=1)
     p.add_argument('--timeout',type=int,default=120)
     p.add_argument('--warm',action='store_true',help='Development session; no per-page timeout, report warm timings separately')
     a=p.parse_args()
@@ -49,7 +50,7 @@ def main():
     if any(c.get('input_kind','image')!='image' or c.get('content')!='handwritten' or
            c.get('mode','full-page')!=('single-line' if a.single_line else 'full-page') for c in manifest['cases']):
         p.error('Use only handwritten image labels and explicitly matching full-page or single-line mode')
-    settings={'language':'eng','cpu_threads':a.threads,'batch_size':a.batch_size,'det_limit':a.det_limit,'max_new_tokens':128,'use_cache':True,
+    settings={'language':'eng','cpu_threads':a.threads,'batch_size':a.batch_size,'beams':a.beams,'det_limit':a.det_limit,'max_new_tokens':128,'use_cache':True,
               'execution':'warm-model-development' if a.warm else 'isolated-process','timeout':None if a.warm else a.timeout,
               'input_mode':'single-line' if a.single_line else 'full-page','adapter_sha256':sha256(ADAPTER),
               'model_hashes':{f.name:sha256(f) for f in sorted(a.model_dir.iterdir()) if f.is_file()},
@@ -68,7 +69,7 @@ def main():
         begin=time.monotonic()
         with contextlib.redirect_stdout(sys.stderr):
             detector=None if a.single_line else Detector(a.det_model_dir,a.det_limit,a.threads)
-            recognizer=Recognizer(a.model_dir,a.threads,a.batch_size)
+            recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,beams=a.beams)
         result['model_initialization_seconds']=time.monotonic()-begin
     for c in manifest['cases']:
         start=time.monotonic()
@@ -82,7 +83,7 @@ def main():
                 lines=[text.strip() for text,_ in observed if text.strip()]
             else:
                 args=[sys.executable,str(ADAPTER),'--image',str(path),'--model-dir',str(a.model_dir),'--det-limit',str(a.det_limit),
-                      '--threads',str(a.threads),'--batch-size',str(a.batch_size)]
+                      '--threads',str(a.threads),'--batch-size',str(a.batch_size),'--beams',str(a.beams)]
                 args+=['--single-line'] if a.single_line else ['--det-model-dir',str(a.det_model_dir)]
                 run=subprocess.run(args,capture_output=True,text=True,check=True,timeout=a.timeout,env=env)
                 reader=csv.DictReader(io.StringIO(run.stdout),delimiter='\t')

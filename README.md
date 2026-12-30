@@ -90,7 +90,7 @@ The new semantic and layout heuristics are experimental; no ABBYY parity is clai
 | Capability in the 2.4.0 source candidate | Status and scope |
 |---|---|
 | Unified OCR for PDF/PNG/JPEG | Implemented; text, actual detected tables, source-linked fields, review flags and explicit empty results. |
-| Intelligent routing and handwriting | Optional provisioned region routing, PaddleOCR and TrOCR; development tests only, clinical/cursive accuracy remains open. |
+| Intelligent routing and handwriting | PaddleOCR and region consensus are experimental and off by default. Handwriting requires review. |
 | Advanced layout and tables | Geometric reconstruction, optional neural layout/table adapters, nested-table and cross-page candidates; complex reading order and merged-cell accuracy remain open. |
 | Semantic intelligence | Domain rules, review-only learned classifiers and optional multimodal adapters. No production model or calibrated correctness guarantee distributed. |
 | Medical, insurance and financial documents | Supported field/record patterns, validation and source evidence; realistic AU/NZ corpus and independent accuracy gates remain open. |
@@ -1063,6 +1063,8 @@ ExtractPDF4J is licensed under Apache-2.0 (See `LICENSE`).
 
 
 ### Optional OCR providers and benchmark work (2.4.0 candidate)
+
+PaddleOCR and multi-engine consensus are experimental and disabled by default. No handwriting improvement or calibrated confidence is claimed.
 
 The source tree adds opt-in pluggable OCR providers, an optional local PaddleOCR
 adapter for printed/handwritten/mixed content, bounded uncertain-region retries,

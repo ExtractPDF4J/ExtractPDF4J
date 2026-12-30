@@ -15,17 +15,19 @@ public final class OcrTableSequences {
     public static List<Sequence> link(List<OcrDocument.Page> pages) {
         List<Sequence> result=new ArrayList<>();
         List<Ref> refs=new ArrayList<>();List<Row> rows=new ArrayList<>();
-        OcrLayout.Grid previous=null;OcrDocument.Page priorPage=null;int previousPage=-1,previousIndex=-1,previousCount=0;
+        OcrLayout.Grid previous=null;OcrDocument.Page priorPage=null,anchor=null;int previousPage=-1,previousIndex=-1,previousCount=0;
         for(var page:pages) {
             var grids=page.evidence().layout().tables();
             for(int t=0;t<grids.size();t++) {
                 var grid=grids.get(t);
-                boolean adjacent=previous!=null&&page.number()==previousPage+1&&previousIndex==previousCount-1&&t==0&&!conflictingDocuments(priorPage,page);
-                boolean repeatedHeader=adjacent&&matches(previous,grid);
-                boolean continuation=repeatedHeader||adjacent&&dataContinuation(priorPage,page,previous,grid);
+                boolean adjacent=previous!=null&&page.number()==previousPage+1&&previousIndex==previousCount-1&&t==0&&!conflictingDocuments(priorPage,page)
+                        && !conflictingDocuments(anchor,page);
+                boolean repeatedHeader=adjacent&&(matches(previous,grid)||
+                        (refs.size()>1 && matches(anchor.evidence().layout().tables().get(refs.get(0).tableIndex()),grid)));
+                boolean continuation=repeatedHeader||adjacent&&dataContinuation(anchor,page,previous,grid);
                 if(!continuation) {
                     if(refs.size()>1)result.add(new Sequence(refs,rows,true));
-                    refs=new ArrayList<>();rows=new ArrayList<>();
+                    refs=new ArrayList<>();rows=new ArrayList<>();anchor=page;
                 }
                 refs.add(new Ref(page.number(),t));
                 var values=grid.asTable().asList();
@@ -38,7 +40,7 @@ public final class OcrTableSequences {
     }
     private static boolean conflictingDocuments(OcrDocument.Page a,OcrDocument.Page b){
         if(a==null)return true;
-        for(String key:List.of("invoice_number","account_number","claim_number","policy_number","patient_name","passport_number")){
+        for(String key:List.of("invoice_number","receipt_number","account_number","claim_number","policy_number","patient_name","passport_number")){
             var left=a.fields().stream().filter(f->f.key().equals(key)).map(OcrDocument.Field::value).distinct().toList();
             var right=b.fields().stream().filter(f->f.key().equals(key)).map(OcrDocument.Field::value).distinct().toList();
             if(!left.isEmpty()&&!right.isEmpty()&&!left.equals(right))return true;

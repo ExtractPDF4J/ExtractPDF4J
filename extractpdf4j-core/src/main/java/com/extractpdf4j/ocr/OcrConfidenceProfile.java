@@ -37,6 +37,8 @@ public final class OcrConfidenceProfile {
         }catch(IllegalArgumentException e){throw new IOException("Invalid calibration profile",e);}
     }
     public Optional<Estimate> estimate(OcrDocument.Page page,OcrDocument.Field field){
+        // A raw-token profile does not calibrate inferred or corrected values.
+        if(Set.of("numeric_retry","currency_context").contains(field.association()))return Optional.empty();
         if(page.recoveryAttempts().stream().anyMatch(OcrPageRecovery.Attempt::selected)||!page.evidence().engine().equals(engine)||field.minimumOcrConfidence()<0||field.tokenIndices().isEmpty())return Optional.empty();
         for(int i:field.tokenIndices()){
             if(i<0||i>=page.evidence().fields().size()||page.evidence().fields().get(i).confidenceScope()!=OcrEngine.ConfidenceScope.WORD)return Optional.empty();

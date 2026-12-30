@@ -140,7 +140,7 @@ public class Main implements Runnable {
             "  bytedeco - Use Tesseract via Bytedeco native bindings")
     private String ocrMode;
 
-    @Option(names = "--ocr-engine", description = "OCR provider ID: tesseract, paddleocr, trocr (English handwriting), or an installed ServiceLoader provider")
+    @Option(names = "--ocr-engine", description = "OCR provider ID: tesseract, paddleocr (experimental, opt-in), trocr (English handwriting), or an installed ServiceLoader provider")
     private String ocrEngineId;
 
     @Option(names = "--ocr-language", description = "OCR language(s), for example eng+hin (installed provider language models required)")
@@ -158,9 +158,9 @@ public class Main implements Runnable {
     private String calibrationProfile;
     @Option(names="--ocr-no-recovery",description="OCR: disable adaptive low-quality page recovery")
     private boolean noRecovery;
-    @Option(names="--ocr-neural-recovery",description="OCR: allow provisioned local PaddleOCR for weak-page and region recovery")
+    @Option(names="--ocr-neural-recovery",description="OCR: allow experimental provisioned local PaddleOCR for weak-page and region recovery")
     private boolean neuralRecovery;
-    @Option(names="--ocr-region-routing",description="OCR: bounded per-region provisioned provider routing") private boolean regionRouting;
+    @Option(names="--ocr-region-routing",description="OCR: experimental region routing, off by default. Consensus also requires -Dextractpdf4j.ocr.ensemble=true") private boolean regionRouting;
     @Option(names="--ocr-hierarchical-layout",description="OCR: nested ruled-table proposals") private boolean hierarchicalLayout;
     @Option(names="--ocr-neural-layout",description="OCR: provisioned neural layout and optional table structure proposals") private boolean neuralLayout;
     @Option(names="--ocr-multimodal",description="OCR: provisioned multimodal semantic token classifier (review-only)") private boolean multimodal;

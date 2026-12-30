@@ -67,6 +67,7 @@ public final class OcrPipeline {
         }
         layout=new OcrLayout(layout.blocks(),validated,layout.warnings(),layout.nestedTables());
         List<OcrEvidence.Field> fields=new ArrayList<>();
+        Map<Integer,Optional<Result>> batched=batchRetries(result,image,validationTokens,page,dpi,language,warnings);
         int retried=0;
         for (int tokenIndex=0;tokenIndex<result.words().size();tokenIndex++) {
             if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("OCR cancelled");
@@ -81,15 +82,15 @@ public final class OcrPipeline {
             if (uncertain && (!primary.id().equals("trocr") || !retries.isEmpty()) && retried<options.maxRetryRegions() && box.width()>0 && box.height()>0
                     && (semanticIssue || word.confidence()<options.minimumConfidence() || !retries.isEmpty())) {
                 retried++;
-                int x=Math.max(0,(int)Math.floor(box.x())-3), y=Math.max(0,(int)Math.floor(box.y())-3);
-                int width=Math.min(image.getWidth()-x,(int)Math.ceil(box.x()+box.width())+3-x);
-                int height=Math.min(image.getHeight()-y,(int)Math.ceil(box.y()+box.height())+3-y);
-                BufferedImage crop=image.getSubimage(x,y,width,height);
+                BufferedImage crop=crop(image,box);
                 List<OcrEngine> engines=retries.isEmpty()?List.of(primary):retries;
                 for (OcrEngine engine:engines) {
                     if (!engine.supportedContent().contains(options.content())) { failed=true; continue; }
                     try {
-                        Result retry=engine.recognize(new Request(crop,page,dpi,language,options.retryPsm(),options.content()));
+                        var entry=batched.get(tokenIndex);
+                        if(entry!=null && entry.isEmpty()){failed=true;continue;}
+                        Result retry=entry==null?null:entry.get();
+                        if(retry==null)retry=engine.recognize(new Request(crop,page,dpi,language,options.retryPsm(),options.content()));
                         if (retry.words().stream().anyMatch(w -> w.box().x()<0 || w.box().y()<0
                                 || w.box().x()+w.box().width()>crop.getWidth()+1
                                 || w.box().y()+w.box().height()>crop.getHeight()+1))
@@ -124,5 +125,48 @@ public final class OcrPipeline {
         }).toList():List.of();
         return new Output(result.words(),regions,new OcrEvidence(page,dpi,result.engine(),fields,
                 regions.stream().map(prepared::sourceBox).toList(),warnings,layout.mapGeometry(prepared::sourceBox,prepared::sourcePolygon),analysisBoxes),layout);
+    }
+
+    private static BufferedImage crop(BufferedImage image,Box box) {
+        int x=Math.max(0,(int)Math.floor(box.x())-3), y=Math.max(0,(int)Math.floor(box.y())-3);
+        int width=Math.min(image.getWidth()-x,(int)Math.ceil(box.x()+box.width())+3-x);
+        int height=Math.min(image.getHeight()-y,(int)Math.ceil(box.y()+box.height())+3-y);
+        return image.getSubimage(x,y,width,height);
+    }
+
+    // Only group same-page, same-provider retries. Keep the original retry
+    // count and retain per-token boundaries, including empty OCR pages.
+    private Map<Integer,Optional<Result>> batchRetries(Result result,BufferedImage image,Set<Integer> flagged,
+            int page,double dpi,String language,List<String> warnings) throws IOException {
+        int limit=options.maxRetryRegions();
+        if(!(primary instanceof TesseractOcrEngine tess)||!retries.isEmpty()||limit<2||limit>32||
+                options.retryPsm()!=7||Boolean.getBoolean("extractpdf4j.ocr.disableBatch"))return Map.of();
+        var crops=new ArrayList<BufferedImage>();
+        var indices=new ArrayList<Integer>();
+        long pixels=0;
+        for(int i=0;i<result.words().size()&&crops.size()<limit;i++) {
+            Word w=result.words().get(i);
+            if(!flagged.contains(i)&&w.confidence()>=options.minimumConfidence())continue;
+            if(w.box().width()<=0||w.box().height()<=0)continue;
+            var region=crop(image,w.box());
+            pixels+=(long)region.getWidth()*region.getHeight();
+            if(pixels>2_000_000)return Map.of();
+            indices.add(i);
+            crops.add(region);
+        }
+        if(crops.size()<2)return Map.of();
+        try {
+            var req=new Request(crops.get(0),page,dpi,language,7,options.content());
+            var pages=tess.retryBatch(req,crops);
+            Map<Integer,Optional<Result>> out=new HashMap<>();
+            for(int i=0;i<pages.size();i++)out.put(indices.get(i),Optional.of(pages.get(i)));
+            return out;
+        } catch(IOException e) {
+            if(Thread.currentThread().isInterrupted())throw e;
+            warnings.add("Batch unavailable. Keeping primary evidence for review");
+            Map<Integer,Optional<Result>> unavailable=new HashMap<>();
+            for(int i:indices)unavailable.put(i,Optional.empty());
+            return unavailable;
+        }
     }
 }

@@ -201,8 +201,24 @@ def line_crop(image, polygon):
     return Image.fromarray(crop)
 
 
+def enhance_line(image):
+    """Bounded, non-generative upsampling for short line crops. Geometry stays with the caller."""
+    if image.height >= 48 or image.height < 6 or image.width < image.height:
+        return image
+    factor = 3 if image.height < 24 else 2
+    if image.width * image.height * factor * factor > 1_000_000:
+        return image
+    from PIL import Image, ImageFilter
+    gray = image.convert("L")
+    low, high = gray.getextrema()
+    if high - low < 16:
+        return image
+    resized = image.resize((image.width * factor, image.height * factor), Image.Resampling.LANCZOS)
+    return resized.filter(ImageFilter.UnsharpMask(radius=1.0, percent=55, threshold=6))
+
+
 class Recognizer:
-    def __init__(self, directory, threads, batch, encoder_onnx=None, beams=1):
+    def __init__(self, directory, threads, batch, *, beams=1, enhance=False):
         import torch
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
         torch.set_num_threads(threads)
@@ -210,14 +226,13 @@ class Recognizer:
         self.processor=TrOCRProcessor.from_pretrained(str(directory),local_files_only=True,trust_remote_code=False,use_fast=False)
         self.model=VisionEncoderDecoderModel.from_pretrained(str(directory),local_files_only=True,
                     use_safetensors=True,trust_remote_code=False).eval().to('cpu')
+        self.enhance = enhance
         self.batch=batch
         if not 1<=beams<=4:raise ValueError("Beam size must be 1..4")
         self.beams=beams
-        self.encoder_session=None
-        if encoder_onnx is not None:
-            import onnxruntime as ort
-            config=ort.SessionOptions();config.intra_op_num_threads=threads;config.inter_op_num_threads=1
-            self.encoder_session=ort.InferenceSession(str(encoder_onnx),sess_options=config,providers=['CPUExecutionProvider'])
+
+    def _inputs(self, pixels):
+        return {"pixel_values": pixels}
 
     def run(self, crops, scores=False):
         out=[]
@@ -225,18 +240,29 @@ class Recognizer:
             images=crops[start:start+self.batch]
             pixels=self.processor(images=images,return_tensors='pt').pixel_values
             with self.torch.inference_mode():
-                args={}
-                if self.encoder_session is not None:
-                    from transformers.modeling_outputs import BaseModelOutput
-                    hidden=self.encoder_session.run(['last_hidden_state'],{'pixel_values':pixels.cpu().numpy()})[0]
-                    args['encoder_outputs']=BaseModelOutput(last_hidden_state=self.torch.from_numpy(hidden))
-                else:
-                    args['pixel_values']=pixels
+                args=self._inputs(pixels)
                 generation=self.model.generate(**args,max_new_tokens=128,num_beams=self.beams,do_sample=False,use_cache=True,
                                                 return_dict_in_generate=scores,output_scores=scores)
             seq=generation.sequences if scores else generation
             text=self.processor.batch_decode(seq,skip_special_tokens=True)
             if not scores:
+                if self.enhance:
+                    # Only retry abstentions. Do not choose between competing
+                    # nonblank readings using uncalibrated sequence scores.
+                    for index, reading in enumerate(text):
+                        if reading.strip():
+                            continue
+                        alternate = enhance_line(images[index])
+                        if alternate is images[index]:
+                            continue
+                        try:
+                            retry_pixels = self.processor(images=[alternate], return_tensors='pt').pixel_values
+                            with self.torch.inference_mode():
+                                retry = self.model.generate(pixel_values=retry_pixels, max_new_tokens=128,
+                                                            num_beams=self.beams, do_sample=False, use_cache=True)
+                            text[index] = self.processor.batch_decode(retry, skip_special_tokens=True)[0]
+                        finally:
+                            alternate.close()
                 out.extend(text)
                 continue
             transitions=self.model.compute_transition_scores(seq,generation.scores,beam_indices=getattr(generation,"beam_indices",None),normalize_logits=True)
@@ -331,9 +357,9 @@ def rows(image, model, detector=None):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--image',type=Path)
+    p.add_argument('--enhance-lines',action='store_true')
     p.add_argument('--worker',action='store_true')
     p.add_argument('--worker-root',type=Path)
-    p.add_argument('--encoder-onnx',type=Path)
     p.add_argument('--beams',type=int,choices=range(1,5),default=1)
     p.add_argument('--model-dir',type=Path,required=True)
     p.add_argument('--det-model-dir',type=Path)
@@ -362,16 +388,18 @@ def main():
                 lines.append(f"5\t1\t1\t1\t{line}\t1\t{x0}\t{y0}\t{x1-x0}\t{y1-y0}\t-1\t{text}\tUNKNOWN\tLINE")
         return ('\n'.join(lines)+'\n').encode('utf-8')
     detector=None
-    with contextlib.redirect_stdout(sys.stderr):
-        recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,a.encoder_onnx,a.beams)
+    recognizer=None
     def process(path,mode):
-        nonlocal detector
+        nonlocal detector,recognizer
         with Image.open(path) as image:
             if image.width*image.height>MAX_PIXELS:raise ValueError('Input pixel budget exceeded')
             with contextlib.redirect_stdout(sys.stderr):
                 if mode=='PAGE' and detector is None:
                     if a.det_model_dir is None:raise ValueError('Missing provisioned detector')
                     detector=Detector(a.det_model_dir,a.det_limit,a.threads)
+                if recognizer is None:
+                    recognizer=Recognizer(a.model_dir,a.threads,a.batch_size,beams=a.beams,
+                                          enhance=a.enhance_lines)
                 return encode(rows(image,recognizer,detector if mode=='PAGE' else None))
     if a.worker:
         import base64

@@ -48,6 +48,7 @@ public final class OcrRegionRouter {
         var ambiguous=new ArrayList<Route>();ambiguous.add(mixed);
         if(TrocrOcrEngine.provisioned())ambiguous.add(new Route(new TrocrOcrEngine(),Content.HANDWRITTEN,7));
         ambiguous.add(printed);
+        if(Boolean.getBoolean("extractpdf4j.ocr.ensemble"))Collections.rotate(ambiguous,1);
         Classifier classifier=OcrRegionRouter::conservative;
         String model=System.getProperty("extractpdf4j.routing.model","");
         if(!model.isBlank())try{classifier=OcrLearnedRegionClassifier.load(java.nio.file.Path.of(model));}
@@ -78,6 +79,32 @@ public final class OcrRegionRouter {
             var overlapping=tokens.stream().filter(f->overlap(f.sourceBox(),region)>0).toList();
             BufferedImage crop=source.getSubimage(c.x(),c.y(),c.w(),c.h());
             RegionKind kind=Objects.requireNonNull(classifier.classify(crop,region,overlapping,content));
+            if(Boolean.getBoolean("extractpdf4j.ocr.ensemble")) {
+                var choices=routes.getOrDefault(kind,List.of());
+                var candidate=RegionConsensus.read(choices,crop,region,baseline.number(),dpi,
+                        language,analyzer,checkpoint,attempts,notes);
+                if(candidate!=null) {
+                    // Reject a whole overlapping region rather than splicing fragments into a value.
+                    var fields=candidate.evidence().fields();
+                    boolean disjoint=fields.stream().noneMatch(f->tokens.stream()
+                            .anyMatch(t->overlap(t.sourceBox(),f.sourceBox())>0));
+                    if(disjoint && tokens.size()+fields.size()<=20_000) {
+                        List<Integer> ids=new ArrayList<>();
+                        for(var field:fields) {
+                            ids.add(tokens.size());
+                            tokens.add(field);
+                            recovered++;
+                        }
+                        String text=String.join(" ",fields.stream().map(OcrEvidence.Field::rawText).toList());
+                        blocks.add(new OcrLayout.Block(OcrLayout.Kind.TEXT,bounds(ids,tokens),text,ids,blocks.size()));
+                        int index=attempts.size()-1;
+                        while(attempts.get(index)!=candidate)index--;
+                        attempts.set(index,new OcrPageRecovery.Attempt(candidate.strategy(),true,candidate.evidence(),
+                                candidate.fields(),candidate.classification()));
+                    }
+                }
+                continue;
+            }
             boolean observed=false;
             for(var route:routes.getOrDefault(kind,List.of())){
                 // A TrOCR line model is not a page recognizer. Ambiguous

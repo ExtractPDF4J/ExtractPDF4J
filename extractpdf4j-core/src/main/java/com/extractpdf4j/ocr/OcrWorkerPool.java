@@ -22,10 +22,13 @@ public final class OcrWorkerPool implements AutoCloseable {
     private final ScheduledExecutorService reaper;
     private final AtomicBoolean closed=new AtomicBoolean();
     public OcrWorkerPool(List<String> command,Duration timeout,int workers,int queued,long maxPixels,Duration idle){
+        this(command,timeout,workers,queued,maxPixels,idle,-1);
+    }
+    OcrWorkerPool(List<String> command,Duration timeout,int workers,int queued,long maxPixels,Duration idle,long weights){
         if(workers<1||workers>2||queued<0||queued>32||maxPixels<10_000||maxPixels>160_000_000||idle==null||idle.toSeconds()<1||idle.toMinutes()>30||timeout==null||timeout.isNegative()||timeout.isZero()||timeout.toMinutes()>5)
             throw new IllegalArgumentException("Invalid model-worker resource budget");
         this.timeout=timeout;this.maxPixels=maxPixels;admission=new Semaphore(workers+queued,true);available=new ArrayBlockingQueue<>(workers,true);
-        var list=new ArrayList<PersistentTsvWorker>();for(int i=0;i<workers;i++){var v=new PersistentTsvWorker(command,timeout);list.add(v);available.add(v);}all=List.copyOf(list);
+        var list=new ArrayList<PersistentTsvWorker>();for(int i=0;i<workers;i++){var v=new PersistentTsvWorker(command,timeout,weights);list.add(v);available.add(v);}all=List.copyOf(list);
         reaper=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"extractpdf4j-model-idle-reaper");t.setDaemon(true);return t;});
         reaper.scheduleWithFixedDelay(()->all.forEach(w->w.reapIdle(idle)),Math.max(1,idle.toSeconds()/2),Math.max(1,idle.toSeconds()/2),TimeUnit.SECONDS);
     }

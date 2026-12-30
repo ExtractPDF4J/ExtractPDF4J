@@ -86,7 +86,8 @@ public final class OcrPreprocessor {
     private static int sample(BufferedImage image,double x,double y) {
         if(x<0||y<0||x>image.getWidth()-1||y>image.getHeight()-1)return 0xffffff;
         int x0=(int)x,y0=(int)y,x1=Math.min(x0+1,image.getWidth()-1),y1=Math.min(y0+1,image.getHeight()-1);double dx=x-x0,dy=y-y0;int result=0;
-        for(int shift:new int[]{16,8,0}){double a=(image.getRGB(x0,y0)>>shift)&255,b=(image.getRGB(x1,y0)>>shift)&255,c=(image.getRGB(x0,y1)>>shift)&255,d=(image.getRGB(x1,y1)>>shift)&255;int v=(int)Math.round(a*(1-dx)*(1-dy)+b*dx*(1-dy)+c*(1-dx)*dy+d*dx*dy);result|=v<<shift;}return result;
+        int tl=image.getRGB(x0,y0),tr=image.getRGB(x1,y0),bl=image.getRGB(x0,y1),br=image.getRGB(x1,y1);
+        for(int shift=16;shift>=0;shift-=8){double a=(tl>>shift)&255,b=(tr>>shift)&255,c=(bl>>shift)&255,d=(br>>shift)&255;int v=(int)Math.round(a*(1-dx)*(1-dy)+b*dx*(1-dy)+c*(1-dx)*dy+d*dx*dy);result|=v<<shift;}return result;
     }
     /** Estimate slowly varying background on a bounded grid; preserve source and avoid hard thresholding. */
     private static BufferedImage normalize(BufferedImage image) {
@@ -147,16 +148,17 @@ public final class OcrPreprocessor {
         for(int y=0;y<height;y+=2)for(int x=0;x<width;x+=2)
             if((small.getRGB(x,y)&255)<=160)ink[count++]=y*width+x;
         if(count==0)return 0;
-        double baseline = projectionScore(small, ink, count, 0), best = baseline, angle = 0;
+        int[] rows=new int[width+height+4];
+        double baseline = projectionScore(small, ink, count, rows, 0), best = baseline, angle = 0;
         for (double a = -3; a <= 3; a += 0.5) {
-            double score = projectionScore(small, ink, count, a);
+            double score = projectionScore(small, ink, count, rows, a);
             if (score > best) { best = score; angle = a; }
         }
         return best > baseline * 1.08 ? angle : 0;
     }
-    private static double projectionScore(BufferedImage image, int[] ink, int size, double degrees) {
+    private static double projectionScore(BufferedImage image, int[] ink, int size, int[] rows, double degrees) {
         double radians = Math.toRadians(degrees), sin = Math.sin(radians), cos = Math.cos(radians);
-        int[] rows = new int[image.getHeight() + image.getWidth() + 4];
+        java.util.Arrays.fill(rows,0);
         int offset = image.getWidth()/2 + 2;
         for(int i=0;i<size;i++) {
             int x=ink[i]%image.getWidth(),y=ink[i]/image.getWidth();

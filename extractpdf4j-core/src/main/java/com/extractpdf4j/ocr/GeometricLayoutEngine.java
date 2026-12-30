@@ -48,7 +48,7 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         }
         List<Integer> remaining=IntStream.range(0,words.size()).filter(i->!used.contains(i)).boxed().toList();
         double height=medianHeight(words);
-        for(var region:OcrReadingOrder.regions(remaining,words,height)) {
+        for(var region:paragraphs(OcrReadingOrder.regions(remaining,words,height),words,height)) {
             String text=lines(region,words).stream().map(line->text(line,words)).collect(Collectors.joining("\n"));
             blocks.add(new Block(Kind.TEXT,bounds(region,words),text,region,0));
         }
@@ -59,6 +59,22 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         for(int i:order) {var b=blocks.get(i);ordered.add(new Block(b.kind(),b.box(),b.text(),b.tokenIndices(),ordered.size()));}
         return new OcrLayout(ordered,tables,warnings.stream().distinct().toList());
     }
+    /** Regroup aligned prose after column ordering without folding form fields into paragraphs. */
+    private static List<List<Integer>> paragraphs(List<List<Integer>> regions,List<Word> words,double height) {
+        List<List<Integer>> result=new ArrayList<>();
+        Box prior=null;
+        for(var ids:regions) {
+            Box box=bounds(ids,words);
+            boolean prose=ids.size()>=3 && box.height()<2*height && box.width()>6*height
+                    && ids.stream().noneMatch(i->words.get(i).text().endsWith(":"));
+            double gap=prior==null?0:box.y()-prior.y()-prior.height();
+            if(prose && prior!=null && gap>=0 && gap<=1.8*height && Math.abs(box.x()-prior.x())<=height)
+                result.get(result.size()-1).addAll(ids);
+            else result.add(new ArrayList<>(ids));
+            prior=prose?box:null;
+        }
+        return result;
+    }
     private List<Grid> ruled(BufferedImage source,List<Word> words) {
         int step=Math.max(1,(int)Math.ceil(Math.max(source.getWidth(),source.getHeight())/1400.0));
         int width=(source.getWidth()+step-1)/step,height=(source.getHeight()+step-1)/step;
@@ -66,9 +82,11 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         // Estimate the paper tone locally, letting faint gray rules through
         // only if they are genuinely darker than their own background.
         int[][] gray=new int[height][width];for(int[] row:gray)Arrays.fill(row,255);
-        for(int y=0;y<source.getHeight();y++)for(int x=0;x<source.getWidth();x++) {
-            int rgb=source.getRGB(x,y);int value=(((rgb>>16)&255)*30+((rgb>>8)&255)*59+(rgb&255)*11)/100;
-            gray[y/step][x/step]=Math.min(gray[y/step][x/step],value);
+        var scan=new LuminanceRows(source);
+        for(int y=0;y<source.getHeight();y++) {
+            int[] row=scan.read(y),dest=gray[y/step];
+            if(step==1)System.arraycopy(row,0,dest,0,width);
+            else for(int x=0;x<row.length;x++)dest[x/step]=Math.min(dest[x/step],row[x]);
         }
         boolean[][] ink=new boolean[height][width];
         int tile=32;
@@ -83,7 +101,7 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
                 ink[y][x]=value<120 || value<=180&&paper-value>=48;
             }
         }
-        List<Segment> horizontal=segments(ink,true,Math.max(30,width/8),step);
+        List<Segment> horizontal=consolidate(segments(ink,true,Math.max(30,width/8),step),step);
         List<Segment> vertical=segments(ink,false,Math.max(25,height/20),step);
         List<List<Segment>> groups=new ArrayList<>();
         for(Segment s:horizontal) {
@@ -124,6 +142,34 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
             }
         }
         return result;
+    }
+    // A slightly slanted rule projects onto several adjacent scanlines. Join
+    // strongly overlapping projections within one thin band, never across a gutter.
+    private static List<Segment> consolidate(List<Segment> lines,int step) {
+        var bands=new ArrayList<Segment>();
+        var starts=new ArrayList<Double>();
+        for(var line:lines) {
+            int match=-1;
+            for(int i=bands.size()-1;i>=0;i--) {
+                if(line.fixed-starts.get(i)>6*step)break;
+                var band=bands.get(i);
+                if(line.fixed<=band.fixed || line.fixed-band.fixed>2*step)continue;
+                double shared=overlap(band.start,band.end,line.start,line.end);
+                if(shared>=.5*Math.min(band.end-band.start,line.end-line.start)){match=i;break;}
+            }
+            if(match<0) {
+                bands.add(line);
+                starts.add(line.fixed);
+            } else {
+                var band=bands.get(match);
+                bands.set(match,new Segment(line.fixed,Math.min(band.start,line.start),Math.max(band.end,line.end)));
+            }
+        }
+        for(int i=0;i<bands.size();i++) {
+            var band=bands.get(i);
+            bands.set(i,new Segment((starts.get(i)+band.fixed)/2,band.start,band.end));
+        }
+        return bands;
     }
     private static List<Segment> segments(boolean[][] ink,boolean horizontal,int minimum,int step) {
         List<Segment> raw=new ArrayList<>();int outer=horizontal?ink.length:ink[0].length,inner=horizontal?ink[0].length:ink.length;
@@ -199,13 +245,45 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
                 if(crosses)warnings.add("OCR token crosses a cell border; content was not split or guessed");
                 assigned.add(i);
             }
-            ids=assigned;
-            cells.add(new Cell(r0,c0,r1-r0+1,c1-c0+1,box,multiline(ids,words),ids));
+            // Preserve raw token references, even when a physical divider is
+            // mistaken for punctuation in an otherwise populated cell.
+            var visible=assigned.stream().filter(i->!divider(words.get(i),box,vs,tolerance)).toList();
+            if(visible.isEmpty())visible=assigned;
+            if(visible.size()!=assigned.size())
+                warnings.add("Vertical rule omitted from cell text; original OCR token retained for review");
+            cells.add(new Cell(r0,c0,r1-r0+1,c1-c0+1,box,multiline(visible,words),assigned));
         }
         return new Grid(kind,outer,rows,cols,cells,warnings.stream().distinct().toList());
     }
+    private static boolean divider(Word word,Box cell,List<Segment> rules,double tolerance) {
+        if(!word.text().equals("|") || word.granularity()!=Granularity.WORD)return false;
+        Box ink=word.box();
+        if(ink.width()>=ink.height() || ink.height()<cell.height()*.2)return false;
+        for(var line:rules) {
+            if(Math.min(Math.abs(line.fixed-cell.x()),Math.abs(line.fixed-cell.x()-cell.width()))>tolerance)continue;
+            if(line.fixed>=ink.x() && line.fixed<=ink.x()+ink.width()
+                    && line.start<=cell.y()+tolerance && line.end>=cell.y()+cell.height()-tolerance
+                    && line.start<ink.y() && line.end>ink.y()+ink.height())return true;
+        }
+        return false;
+    }
     private static boolean border(List<Segment> lines,double fixed,double start,double end,double tolerance) {
-        return lines.stream().anyMatch(s->Math.abs(s.fixed-fixed)<=tolerance&&overlap(s.start,s.end,start,end)>=(end-start)*.8);
+        // A short dropout in a scanned rule should not create a merged cell.
+        // Require both endpoints, a narrow gap and actual ink on both sides.
+        double length=end-start;
+        double fromStart=start,fromEnd=end;
+        for(Segment segment:lines) {
+            if(Math.abs(segment.fixed-fixed)>tolerance)continue;
+            double covered=overlap(segment.start,segment.end,start,end);
+            if(covered>=length*.8)return true;
+            // Nearby parallel strokes or overlapping projections can come from
+            // different rules on a slanted page. Only join collinear fragments.
+            if(covered<length*.2 || Math.abs(segment.fixed-fixed)>.5)continue;
+            if(segment.start<=start+tolerance)fromStart=Math.max(fromStart,segment.end);
+            if(segment.end>=end-tolerance)fromEnd=Math.min(fromEnd,segment.start);
+        }
+        return fromStart>start && fromEnd<end && fromEnd>fromStart && fromEnd-fromStart<=Math.min(length*.12,3*tolerance)
+                && fromStart>=start+length*.2 && fromEnd<=end-length*.2;
     }
     private static int root(int[] p,int i){while(p[i]!=i){p[i]=p[p[i]];i=p[i];}return i;}
     private static void union(int[] p,int a,int b){p[root(p,a)]=root(p,b);}
