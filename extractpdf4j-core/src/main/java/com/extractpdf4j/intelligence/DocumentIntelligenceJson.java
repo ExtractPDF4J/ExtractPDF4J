@@ -61,6 +61,46 @@ public final class DocumentIntelligenceJson {
         });
         return s.append('}').toString();
     }
+    /** Additive semantic export. The same strict v1 projection remains readable
+     * by existing evaluators; new interpretation and derived diagnostics are
+     * a separate extension and never counted as observed values. */
+    public static String export(SemanticDocumentResult result){
+        Objects.requireNonNull(result);
+        String base=export(result.projection());var s=new StringBuilder(base.substring(0,base.length()-1));
+        s.append(",\"semantic\":{\"schemaVersion\":1,\"requiresReview\":").append(result.requiresReview());
+        s.append(",\"confidenceMeaning\":\"heuristic support scores, not calibrated probabilities\",\"associations\":");
+        array(s,result.associations(),a->{
+            s.append("{\"claimId\":").append(q(a.claimId())).append(",\"verified\":").append(a.verified())
+                .append(",\"heuristicSupport\":").append(a.heuristicSupport()).append(",\"labelEvidence\":");
+            refs(s,a.labelEvidence());s.append(",\"valueEvidence\":");refs(s,a.valueEvidence());
+            s.append(",\"reasons\":");strings(s,a.reasons());s.append('}');
+        });
+        s.append(",\"sections\":");array(s,result.sections(),x->{
+            s.append("{\"id\":").append(q(x.id())).append(",\"page\":").append(x.page()).append(",\"observedHeading\":").append(q(x.observedHeading()))
+                .append(",\"kind\":").append(q(x.kind())).append(",\"sourceBox\":");box(s,x.sourceBox());s.append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
+        });
+        s.append(",\"contexts\":");array(s,result.contexts(),x->{
+            s.append("{\"page\":").append(x.page()).append(",\"legacyType\":").append(q(x.legacyType().name())).append(",\"semanticType\":").append(q(x.semanticType().name()))
+                .append(",\"basis\":").append(q(x.basis())).append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
+        });
+        s.append(",\"reconciliations\":");array(s,result.reconciliations(),c->{
+            s.append("{\"id\":").append(q(c.id())).append(",\"page\":").append(c.page()).append(",\"status\":").append(q(c.status().name()))
+                .append(",\"operation\":").append(q(c.operation().name())).append(",\"formula\":").append(q(c.formula())).append(",\"reason\":").append(q(c.reason()))
+                .append(",\"inputs\":");array(s,c.inputs(),i->financialInput(s,i));s.append(",\"target\":");
+            if(c.target()==null)s.append("null");else financialInput(s,c.target());
+            s.append(",\"derived\":");
+            if(c.derived().isEmpty())s.append("null");else{
+                var d=c.derived().orElseThrow();
+                s.append("{\"state\":").append(q(d.state())).append(",\"method\":").append(q(d.method())).append(",\"value\":").append(q(d.value().toPlainString())).append(",\"currency\":").append(q(d.currency())).append(",\"evidenceRefs\":");
+                refs(s,d.evidenceRefs());s.append(",\"inputs\":");array(s,d.inputs(),i->financialInput(s,i));s.append('}');
+            }
+            s.append(",\"difference\":").append(q(c.difference().map(java.math.BigDecimal::toPlainString).orElse(null))).append(",\"evidenceRefs\":");refs(s,c.evidenceRefs());s.append('}');
+        });
+        return s.append("}}").toString();
+    }
+    private static void financialInput(StringBuilder s,SemanticFinancialReconciliation.Input i){
+        s.append("{\"claimId\":").append(q(i.claimId())).append(",\"role\":").append(q(i.role())).append(",\"assertion\":");value(s,i.assertion());s.append('}');
+    }
     /** Serialize an explicitly calculated value separately, never replacing a source assertion. */
     public static String exportValue(IntelligenceValue assertion){
         var s=new StringBuilder();value(s,Objects.requireNonNull(assertion));return s.toString();

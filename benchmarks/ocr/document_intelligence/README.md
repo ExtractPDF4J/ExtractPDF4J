@@ -265,3 +265,11 @@ The original frozen acceptance definitions and legacy default OCR are unchanged.
 ### Phase 3 completion and external validation
 - [Advanced spatial and layout completion](PHASE3_COMPLETION.md) — connected merged/nested topology, local orientation, column reconstruction, evidence-linked semantics and page continuation.
 - [Independent evaluator instructions](INDEPENDENT_SPATIAL_VALIDATION.md) — standalone validation kit, separate from frozen acceptance. External evaluator/corpus required.
+
+## Phase 4: opt-in semantic intelligence
+
+See [PHASE4_SEMANTIC.md](PHASE4_SEMANTIC.md) for architecture, API examples,
+measured development results and limitations, and
+[INDEPENDENT_SEMANTIC_VALIDATION.md](INDEPENDENT_SEMANTIC_VALIDATION.md)
+for the executable independent evaluator protocol. The semantic engine does
+not change the ordinary OCR/table outputs or previous strict opt-in result.

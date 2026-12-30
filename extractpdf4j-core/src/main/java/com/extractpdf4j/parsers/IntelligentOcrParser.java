@@ -114,6 +114,10 @@ public final class IntelligentOcrParser extends BaseParser {
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence() {return lastDocument.intelligence();}
     /** Parse using the existing unified OCR mode, then project an evidence-first result. */
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult parseIntelligence() throws IOException {return parseDocument().intelligence();}
+    /** Explicit Phase 4 result without rerunning OCR or changing legacy modes. */
+    public com.extractpdf4j.intelligence.SemanticDocumentResult semanticIntelligence(){return lastDocument.semanticIntelligence();}
+    /** Use the caller's existing unified OCR configuration, then interpret its evidence. */
+    public com.extractpdf4j.intelligence.SemanticDocumentResult parseSemanticIntelligence() throws IOException {return parseDocument().semanticIntelligence();}
     public List<OcrEvidence> ocrEvidence() {return lastDocument.pages().stream().map(OcrDocument.Page::evidence).toList();}
 
     /** Parses PDF files or single-frame PNG/JPEG files. For images, DPI determines coordinate units. */

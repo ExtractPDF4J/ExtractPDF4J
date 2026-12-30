@@ -29,6 +29,10 @@ public final class DocumentIntelligenceResult {
         this.document=document;this.evidence=evidence;this.graph=graph;this.fields=List.copyOf(fields);
         this.cells=List.copyOf(cells);this.records=List.copyOf(records);
     }
+    static DocumentIntelligenceResult enriched(DocumentIntelligenceResult base,DocumentGraph graph,List<FieldClaim> fields,
+                                                List<CellClaim> cells,List<RecordClaim> records){
+        return new DocumentIntelligenceResult(base.document,base.evidence,graph,fields,cells,records);
+    }
     public OcrDocument legacyDocument(){return document;}
     public EvidenceCatalog evidence(){return evidence;}
     public DocumentGraph graph(){return graph;}

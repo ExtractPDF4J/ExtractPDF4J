@@ -89,6 +89,26 @@ public sealed interface IntelligenceValue permits IntelligenceValue.Observed,Int
 
     static IntelligenceValue resolve(EvidenceCatalog catalog,int page,List<Integer> indices,Box declaredEnvelope,
                                      String candidate,String method,ValueNormalization.Type type,boolean associationUncertain){
+        return resolveInternal(catalog,page,indices,declaredEnvelope,candidate,method,type,associationUncertain,false);
+    }
+    /** Opt-in explicit recognition corroboration: unchanged literal and
+     * raw confidence, a strong agreeing retry, no reliable contradiction.
+     * No earlier API path uses this additional rule. */
+    static IntelligenceValue resolveCorroborated(EvidenceCatalog catalog,int page,List<Integer> indices,Box declaredEnvelope,
+                                     String candidate,String method,ValueNormalization.Type type,boolean associationUncertain){
+        return resolveInternal(catalog,page,indices,declaredEnvelope,candidate,method,type,associationUncertain,true);
+    }
+    static boolean corroborated(EvidenceCatalog.Entry entry){
+        if(entry.status()!=OcrEvidence.Status.CONFIRMED||entry.confidence()<50||entry.confidenceScope()!=com.extractpdf4j.ocr.OcrEngine.ConfidenceScope.WORD)return false;
+        String raw=ValueNormalization.text(entry.rawText());
+        var agreeing=entry.alternatives().stream().filter(a->a.text()!=null&&a.engine()!=null&&
+                a.confidenceScope()==com.extractpdf4j.ocr.OcrEngine.ConfidenceScope.WORD&&ValueNormalization.text(a.text()).equals(raw)).toList();
+        return agreeing.stream().anyMatch(a->a.confidence()>=90)&&agreeing.stream().map(a->a.engine()+":"+a.psm()).distinct().count()>=2&&
+                entry.alternatives().stream().noneMatch(a->a.text()==null||a.engine()==null||a.confidence()>=65&&
+                        !ValueNormalization.text(a.text()).isEmpty()&&!ValueNormalization.text(a.text()).equals(raw));
+    }
+    private static IntelligenceValue resolveInternal(EvidenceCatalog catalog,int page,List<Integer> indices,Box declaredEnvelope,
+                                     String candidate,String method,ValueNormalization.Type type,boolean associationUncertain,boolean useCorroboration){
         Objects.requireNonNull(catalog);Objects.requireNonNull(indices);Objects.requireNonNull(type);
         String provenance=method==null||method.isBlank()?"unspecified":method;
         var refs=new ArrayList<EvidenceCatalog.Ref>();var sources=new ArrayList<EvidenceCatalog.Entry>();
@@ -144,7 +164,7 @@ public sealed interface IntelligenceValue permits IntelligenceValue.Observed,Int
         // an apparent multi-line/rotated span must wait for layout recovery.
         if("legacy_field:inline".equals(provenance)&&!commonHorizontalBand(selected))
             return unresolved(Reason.AMBIGUOUS_SOURCE_GEOMETRY,candidate,provenance,selectedRefs);
-        if(selected.stream().anyMatch(IntelligenceValue::uncertain))
+        if(selected.stream().anyMatch(e->uncertain(e)&&!(useCorroboration&&corroborated(e))))
             return unresolved(Reason.UNCERTAIN_OBSERVATION,candidate,provenance,selectedRefs);
         var raw=new ArrayList<String>();
         for(int i=0;i<pieces.size();i++){
