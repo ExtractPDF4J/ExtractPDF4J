@@ -108,4 +108,24 @@ class LayoutUpgradeTest {
         assertEquals(List.of(0,1,2),grid.cells().get(0).tokenIndices());
         assertTrue(grid.warnings().stream().anyMatch(s->s.contains("Vertical rule")));
     }
+
+    @Test void shortPartialDuplicateOfCompleteRowBoundaryDoesNotShiftItems(){
+        for(boolean fullWidth:List.of(false,true)){
+            var image=new java.awt.image.BufferedImage(320,170,java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+            var g=image.createGraphics();g.setColor(java.awt.Color.WHITE);g.fillRect(0,0,320,170);g.setColor(java.awt.Color.BLACK);
+            for(int y:new int[]{20,55,90,125})g.drawLine(20,y,280,y);
+            for(int x:new int[]{20,145,280})g.drawLine(x,20,x,125);
+            g.drawLine(fullWidth?20:145,60,280,60);
+            g.dispose();
+            var words=List.of(new OcrEngine.Word("Item",95,new OcrEngine.Box(35,30,40,12),0,0,0,0),
+                    new OcrEngine.Word("Amount",95,new OcrEngine.Box(170,30,50,12),0,0,0,1),
+                    new OcrEngine.Word("Filter",95,new OcrEngine.Box(35,65,40,12),0,0,0,2),
+                    new OcrEngine.Word("12.00",95,new OcrEngine.Box(185,65,40,12),0,0,0,3),
+                    new OcrEngine.Word("Clamp",95,new OcrEngine.Box(35,100,40,12),0,0,0,4),
+                    new OcrEngine.Word("8.00",95,new OcrEngine.Box(190,100,35,12),0,0,0,5));
+            var grid=new GeometricLayoutEngine().analyze(image,words).tables().get(0);
+            assertEquals(fullWidth?4:3,grid.rows());
+            assertEquals("Filter",grid.asTable().cell(fullWidth?2:1,0));
+        }
+    }
 }

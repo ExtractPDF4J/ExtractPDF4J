@@ -33,6 +33,32 @@ class AdaptiveCoverageTest {
         assertFalse(OcrAdaptivePreparation.unevenPaper(image));
     }
 
+    @Test void defaultPhotographProbeOnlyActsOnSupportedBoundary() throws Exception {
+        var photo=new BufferedImage(500,650,BufferedImage.TYPE_BYTE_GRAY);
+        var polygon=new java.awt.Polygon(new int[]{55,455,430,30},new int[]{40,66,603,558},4);
+        for(int y=0;y<photo.getHeight();y++)for(int x=0;x<photo.getWidth();x++)
+            photo.getRaster().setSample(x,y,0,polygon.contains(x,y)?240:105);
+        var decision=OcrAdaptivePreparation.proposePhotograph(photo,OcrImageOptions.none());
+        assertEquals(4,decision.options().documentCorners().size());
+        assertTrue(decision.options().normalizeIllumination());
+        assertTrue(OcrAdaptivePreparation.proposePhotograph(photo,new OcrImageOptions(1,false,List.of())).options().documentCorners().isEmpty());
+        var engine=new OcrEngine(){
+            public String id(){return "fixture";}
+            public java.util.Set<Content> supportedContent(){return java.util.Set.of(Content.PRINTED);}
+            public Result recognize(Request request){
+                return new Result(id(),List.of(new Word("Receipt",95,new Box(10,10,50,10),0,0,0,0)));
+            }
+        };
+        var parser=new com.extractpdf4j.parsers.IntelligentOcrParser().ocrEngine(engine).pageRecovery(false).visualArtifacts(false);
+        var page=parser.parseDocument(photo,150).pages().get(0);
+        assertTrue(page.preparation().stream().anyMatch(n->n.contains("perspective correction")));
+        var optOut=parser.adaptivePreparation(false,false).parseDocument(photo,150).pages().get(0);
+        assertTrue(optOut.preparation().isEmpty());
+        for(int y=0;y<photo.getHeight();y++)for(int x=0;x<photo.getWidth();x++)
+            photo.getRaster().setSample(x,y,0,220+x/25);
+        assertTrue(OcrAdaptivePreparation.proposePhotograph(photo,OcrImageOptions.none()).options().documentCorners().isEmpty());
+    }
+
     private static List<OcrSemanticRecords.Record> rows(OcrDocument.Type type,String[] headers,String... values) {
         var cells=new ArrayList<OcrLayout.Cell>();
         var tokens=new ArrayList<OcrEvidence.Field>();

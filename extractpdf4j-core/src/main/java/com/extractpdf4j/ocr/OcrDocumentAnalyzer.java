@@ -37,7 +37,7 @@ public final class OcrDocumentAnalyzer {
         add(map,"identity_number","identity number","identity card number","id number");
         add(map,"licence_number","licence number","license number","driver licence number");
         add(map,"patient_name","patient name","name of patient","patient");
-        add(map,"provider","doctor","practitioner","healthcare provider","provider name","physician");
+        add(map,"provider","doctor","practitioner","healthcare provider","provider name","physician","provider");
         add(map,"provider_number","provider number","provider id");
         add(map,"consultation_date","consultation date","service date","visit date");
         add(map,"diagnosis","diagnosis","clinical diagnosis");
@@ -48,8 +48,11 @@ public final class OcrDocumentAnalyzer {
         add(map,"policy_number","policy number","policy no","policy id");
         add(map,"invoice_number","invoice number","invoice no","invoice #");
         add(map,"invoice_date","invoice date");
-        add(map,"receipt_number","receipt number","receipt no");
-        add(map,"customer_name","customer name","customer","bill to");
+        add(map,"transaction_date","transaction date");
+        add(map,"reference_number","reference number","reference no","reference id");
+        add(map,"organisation","organisation name","organization name","merchant name","supplier name");
+        add(map,"receipt_number","receipt number","receipt no","receipt id","receipt #");
+        add(map,"customer_name","customer name","customer","bill to","client name");
         add(map,"account_number","account number","account no");
         add(map,"billing_period","billing period");
         add(map,"subtotal","subtotal","sub total","net amount");
@@ -177,6 +180,8 @@ public final class OcrDocumentAnalyzer {
         var evidence=new OcrEvidence(original.page(),original.dpi(),original.engine(),source,
                 tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->retained.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()),original.analysisBoxes());
         List<Field> fields=new ArrayList<>();
+        double contentWidth=words.isEmpty()?0:bounds(IntStream.range(0,words.size()).boxed().toList(),
+                words.stream().map(Word::box).toList()).width();
         Set<Integer> consumed=new HashSet<>();
         Set<Integer> tableTokens=tables.stream().flatMap(t->t.cells().stream()).flatMap(c->c.tokenIndices().stream()).collect(Collectors.toSet());
         for(int i=0;i<lines.size();i++) {
@@ -207,9 +212,14 @@ public final class OcrDocumentAnalyzer {
                 // Explicit delimiters permit wider form fields such as payment totals;
                 // an unlabelled phrase retains the previous tighter distance limit.
                 double gapLimit=height*(line.text().endsWith(":")?30:15);
-                boolean right=b.x()>=a.x()+a.width()&&b.x()-a.x()-a.width()<=gapLimit;
-                boolean left=b.x()+b.width()<=a.x()&&a.x()-b.x()-b.width()<=gapLimit;
-                if(aligned&&(OcrTextOrder.rtl(line.text())?left:right))sameRow.add(candidate);
+                boolean rtl=OcrTextOrder.rtl(line.text());
+                double gap=rtl?a.x()-b.x()-b.width():b.x()-a.x()-a.width();
+                boolean distant=gap>gapLimit;
+                if(aligned&&distant&&line.text().endsWith(":")&&supportsDistantValue(label.key(),candidate.text())&&
+                        !interveningLabel(lines,first,line,candidate,height,rtl)){
+                    gapLimit=Math.max(gapLimit,contentWidth*.95);
+                }
+                if(aligned&&gap>=0&&gap<=gapLimit)sameRow.add(candidate);
                 else if(b.y()>=a.y()+a.height()*.65&&b.y()-a.y()-a.height()<=height*1.6
                         &&Math.abs(b.x()-a.x())<=height*1.5)below.add(candidate);
             }
@@ -235,18 +245,64 @@ public final class OcrDocumentAnalyzer {
             validations.add(new Validation("IBAN_CHECKSUM",valid?ValidationStatus.PASSED:ValidationStatus.FAILED,
                     valid?"Observed IBAN checksum agrees; bank account existence is not verified":"Observed IBAN checksum mismatch; verify source",f.tokenIndices()));
         }
+        String rawText=readingText(evidence,words);
+        Classification classification=classify(rawText,fields,validations);
+        // A provider heading is an observed but unlabelled candidate. Do not
+        // invent a provider from general prose or override an explicit field.
+        if(classification.type()==Type.MEDICAL_RECEIPT&&fields.stream().noneMatch(f->Set.of("provider","facility").contains(f.key()))){
+            var headings=lines.stream().limit(4).filter(l->l.text().matches("(?i).*\\b(?:clinic|hospital|medical cent(?:re|er)|health cent(?:re|er)|medical practice)$"))
+                    .filter(l->l.ids().size()>1&&label(l.text())==null).toList();
+            if(headings.size()==1){
+                var heading=headings.get(0);
+                fields.add(field(new Label("","provider",""),heading.text(),heading.ids(),"heading_candidate",source,true));
+            }
+        }
+        if(inferred==null){
+            var provisional=new Page(original.page(),classification,rawText,fields,validations,evidence);
+            OcrSpatialLineItems.validateObservedRecords(provisional,validations);
+        }
         // Failed/unverified relationships mark affected fields as well as the page.
         Set<Integer> reviewTokens=validations.stream().filter(v->v.status()!=ValidationStatus.PASSED)
                 .flatMap(v->v.tokenIndices().stream()).collect(Collectors.toSet());
         fields=fields.stream().map(f->f.tokenIndices().stream().anyMatch(reviewTokens::contains)&&!f.requiresReview()
                 ?new Field(f.key(),f.label(),f.value(),f.sourceBox(),f.tokenIndices(),f.minimumOcrConfidence(),true,f.association()):f).toList();
-        String rawText=readingText(evidence,words);
-        return new Page(original.page(),classify(rawText,fields,validations),rawText,fields,validations,evidence);
+        return new Page(original.page(),classification,rawText,fields,validations,evidence);
+    }
+
+    // Widen the search only for explicit labels with independently
+    // recognizable value syntax. Arbitrary prose is not a distant value.
+    private boolean supportsDistantValue(String key,String value){
+        if(!aliases.containsValue(key))return false;
+        if(key.equals("payment_currency")){
+            try{Currency.getInstance(value.strip().toUpperCase(Locale.ROOT));return true;}
+            catch(IllegalArgumentException e){return false;}
+        }
+        if(DATE_KEYS.contains(key))return value.matches("[0-9]{1,4}[-./][0-9]{1,2}[-./][0-9]{1,4}");
+        if(Set.of("total","subtotal","tax","amount_paid","amount_due","discount","shipping",
+                "claim_amount","benefit_amount","eligible_amount","patient_contribution","deductible").contains(key))
+            return OcrDomainValidation.validAmountSyntax(value);
+        if(key.endsWith("_number")||key.endsWith("_identifier"))
+            return value.length()<=80&&value.matches("(?=.*[0-9])[A-Za-z0-9-]+");
+        if(key.equals("payment_method"))return value.matches("(?i)cash|card|credit card|debit card|transfer|bank transfer|eftpos|cheque|check");
+        return false;
+    }
+
+    private boolean interveningLabel(List<Line> lines,int first,Line from,Line to,double h,boolean rtl){
+        double left=rtl?to.box().x()+to.box().width():from.box().x()+from.box().width();
+        double right=rtl?from.box().x():to.box().x();
+        double center=from.box().y()+from.box().height()/2;
+        for(int i=first;i<lines.size();i++){
+            Line l=lines.get(i);
+            if(l.box().y()-from.box().y()>2*h)break;
+            if(l!=from&&l!=to&&l.box().x()>=left&&l.box().x()<right&&
+                    Math.abs(l.box().y()+l.box().height()/2-center)<=h*.7&&label(l.text())!=null)return true;
+        }
+        return false;
     }
 
     // Estimate residual skew from nearby word pairs. Use only a consistent
     // majority and keep the original boxes for all returned evidence.
-    private static List<Word> alignReceipt(List<Word> words,double h) {
+    static List<Word> alignReceipt(List<Word> words,double h) {
         if(words.stream().anyMatch(w->w.granularity()!=Granularity.WORD))return words;
         List<Double> slopes=new ArrayList<>();
         for(int i=0;i<words.size();i++) {
@@ -319,7 +375,7 @@ public final class OcrDocumentAnalyzer {
         try {Currency.getInstance(code);}catch(IllegalArgumentException invalidDeclaration){return;}
         for(int i=0;i<fields.size();i++) {
             Field f=fields.get(i);
-            if(!f.key().equals("amount_due")||!f.value().matches("[a-zA-Z]{3} [0-9]+[.][0-9]{2}"))continue;
+            if(!f.key().equals("amount_due")||!f.value().matches("[a-zA-Z0-9]{3} [0-9]+[.][0-9]{2}"))continue;
             String observed=f.value().substring(0,3).toUpperCase(Locale.ROOT);
             if(IntStream.range(0,3).filter(j->observed.charAt(j)!=code.charAt(j)).count()!=1)continue;
             try {Currency.getInstance(observed);continue;}catch(IllegalArgumentException invalidCode) {
@@ -470,7 +526,7 @@ public final class OcrDocumentAnalyzer {
         for(int i:ids){Box box=boxes.get(i);x=Math.min(x,box.x());y=Math.min(y,box.y());r=Math.max(r,box.x()+box.width());b=Math.max(b,box.y()+box.height());}
         return new Box(x,y,r-x,b-y);
     }
-    private static double medianHeight(List<Word> words) {
+    static double medianHeight(List<Word> words) {
         var h=words.stream().mapToDouble(w->w.box().height()).filter(v->v>0).sorted().toArray();
         return h.length==0?10:Math.max(1,h[h.length/2]);
     }
@@ -564,7 +620,7 @@ public final class OcrDocumentAnalyzer {
     private static String joined(List<Integer> ids,List<Word> words) {
         return ids.stream().map(i->words.get(i).text()).collect(Collectors.joining()).replaceAll("\\s+","");
     }
-    private static final Set<String> DATE_KEYS=Set.of("date","date_of_birth","date_of_issue","date_of_expiry","invoice_date","consultation_date","admission_date","discharge_date","collection_date","claim_date","effective_date","termination_date");
+    private static final Set<String> DATE_KEYS=Set.of("date","date_of_birth","date_of_issue","date_of_expiry","invoice_date","consultation_date","transaction_date","admission_date","discharge_date","collection_date","claim_date","effective_date","termination_date");
     private static void validateDates(List<Field> fields,List<Validation> validations) {
         Map<String,List<Field>> grouped=fields.stream().collect(Collectors.groupingBy(Field::key));
         for(var f:fields)if(DATE_KEYS.contains(f.key())) {
@@ -630,3 +686,4 @@ public final class OcrDocumentAnalyzer {
                 parts.stream().flatMap(f->f.tokenIndices().stream()).distinct().toList()));
     }
 }
+

@@ -6,6 +6,10 @@ import static com.extractpdf4j.ocr.OcrEvidenceJson.quote;
 /** Versioned document response. The evidence contains layout/table geometry and raw OCR tokens. */
 public final class OcrDocumentJson {
     private OcrDocumentJson() {}
+    private static String observed(OcrDocument.Page page,List<Integer> indices){
+        return String.join(" ",indices.stream().filter(i->i>=0&&i<page.evidence().fields().size())
+                .map(i->page.evidence().fields().get(i).rawText()).toList());
+    }
     public static String export(OcrDocument document) {return export(document,null);}
     public static String export(OcrDocument document,OcrConfidenceProfile profile) {
         StringBuilder out=new StringBuilder("{\"schemaVersion\":1,\"mode\":\"OCR\",\"documentType\":")
@@ -23,7 +27,9 @@ public final class OcrDocumentJson {
                 out.append("{\"key\":").append(quote(f.key())).append(",\"label\":").append(quote(f.label())).append(",\"value\":")
                     .append(quote(f.value())).append(",\"sourceBox\":[").append(b.x()).append(',').append(b.y()).append(',').append(b.width()).append(',').append(b.height())
                     .append("],\"tokenIndices\":").append(f.tokenIndices()).append(",\"minimumOcrConfidence\":").append(f.minimumOcrConfidence())
-                    .append(",\"requiresReview\":").append(f.requiresReview()).append(",\"association\":").append(quote(f.association()));
+                    .append(",\"requiresReview\":").append(f.requiresReview()).append(",\"association\":").append(quote(f.association()))
+                    .append(",\"page\":").append(p.number()).append(",\"observedSourceText\":")
+                    .append(quote(observed(p,f.tokenIndices()))).append(",\"normalizedValue\":").append(quote(f.value()));
                 if(profile!=null)profile.estimate(p,f).ifPresent(e->out.append(",\"empiricalCalibration\":{\"profileId\":").append(quote(e.profileId()))
                         .append(",\"engineVersion\":").append(quote(e.engineVersion())).append(",\"domain\":").append(quote(e.domain()))
                         .append(",\"accuracy\":").append(e.empiricalAccuracy()).append(",\"lower95\":").append(e.lower95()).append(",\"upper95\":").append(e.upper95())
@@ -59,7 +65,26 @@ public final class OcrDocumentJson {
                 if(j>0)out.append(',');var record=records.get(j);
                 out.append("{\"kind\":").append(quote(record.kind().name())).append(",\"tableIndex\":").append(record.tableIndex())
                     .append(",\"rowIndex\":").append(record.rowIndex()).append(",\"requiresReview\":").append(record.requiresReview()).append(",\"values\":{");
-                int k=0;for(var e:record.values().entrySet()){if(k++>0)out.append(',');out.append(quote(e.getKey())).append(":{\"text\":").append(quote(e.getValue().text())).append(",\"sourceBox\":");box(out,e.getValue().sourceBox());out.append(",\"tokenIndices\":").append(e.getValue().tokenIndices()).append('}');}
+                int k=0;for(var e:record.values().entrySet()){
+                    if(k++>0)out.append(',');
+                    var value=e.getValue();
+                    out.append(quote(e.getKey())).append(":{\"text\":").append(quote(value.text())).append(",\"sourceBox\":");
+                    box(out,value.sourceBox());
+                    var tokenIds=value.tokenIndices();
+                    double confidence=tokenIds.stream().filter(id->id>=0&&id<p.evidence().fields().size())
+                            .mapToDouble(id->p.evidence().fields().get(id).confidence()).min().orElse(-1);
+                    boolean uncertain=record.requiresReview()||tokenIds.isEmpty()||tokenIds.stream().anyMatch(id->
+                            id<0||id>=p.evidence().fields().size()||p.evidence().fields().get(id).status()==OcrEvidence.Status.REVIEW_REQUIRED);
+                    out.append(",\"tokenIndices\":").append(tokenIds)
+                            .append(",\"observedText\":").append(quote(observed(p,tokenIds)))
+                            .append(",\"normalizedValue\":").append(quote(value.text().strip()))
+                            .append(",\"page\":").append(p.number())
+                            .append(",\"minimumOcrConfidence\":").append(confidence)
+                            .append(",\"requiresReview\":").append(uncertain)
+                            .append(",\"provenance\":").append(quote(record.tableIndex()>=0?"table_cell":
+                                    record.kind()==OcrSemanticRecords.Kind.MEDICATION?"explicit_label_group":"spatial_line_item"))
+                            .append('}');
+                }
                 out.append("},\"validations\":[");for(int k2=0;k2<record.validations().size();k2++){if(k2>0)out.append(',');validation(out,record.validations().get(k2));}
                 out.append("]}");
             }
@@ -128,3 +153,4 @@ public final class OcrDocumentJson {
         for(int i=0;i<values.size();i++){if(i>0)out.append(',');out.append(quote(values.get(i)));}
     }
 }
+

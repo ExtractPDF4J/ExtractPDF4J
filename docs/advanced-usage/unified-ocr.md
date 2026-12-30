@@ -148,6 +148,14 @@ deadline (not a hard subprocess timeout). `parsePages(PDDocument, Consumer<Page>
 streams each page without retaining earlier pages. Use `parseDocument` for
 whole-document validation and table continuation candidates.
 
+The default Java document parser now probes for a strongly supported bright
+photographic page quadrilateral before its first recognition pass. When detected,
+the parser rectifies perspective and normalizes illumination while mapping evidence
+back to the original source page. Ordinary scans with no supported boundary and
+explicit image geometry are left unchanged. Call `adaptivePreparation(false, false)`
+to opt out; the explicit adaptive option additionally permits illumination-only
+normalization on uneven paper. This is a heuristic, not a guarantee of crop accuracy.
+
 For photos, explicit quarter rotation and document corners, illumination
 normalization, and deskew are supported by the shared pipeline. Opt in with
 `--ocr-adaptive` for prominent bright quadrilateral detection and
@@ -251,6 +259,40 @@ extractpdf4j receipt.pdf --mode OCR --require-fields total,receipt_number --out 
 extractpdf4j scan.pdf --mode OCR --searchable-pdf searchable.pdf --out doc.json
 extractpdf4j passport.jpg --mode OCR --ocr-adaptive --ocr-mrz-retry --out doc.json
 ```
+
+For receipt and invoice pages with no grid-derived semantic records, the core
+can emit conservative two-column line-item candidates from observed upright
+word geometry. This fallback requires repeated alignment, a uniquely matching
+adjacent run, and exact BigDecimal reconciliation to an observed subtotal or
+unadjusted total/payment in compatible currency. It does not invent a table,
+a header, a quantity, or a monetary value. These records carry `tableIndex: -1`
+and require review, with the original source boxes and token indices preserved.
+When available, an explicit provider field takes precedence over a review-required
+medical provider heading candidate.
+
+Document JSON (schema version 1) retains all existing properties and adds
+page-local source evidence metadata on fields and record values. The
+`observedSourceText` on a field includes its label tokens if present; `normalizedValue`
+is the selected extraction text, not a guarantee of verification. Record values
+also include `observedText`, `minimumOcrConfidence`, `requiresReview`, and
+`provenance` (table cell, explicit label group, or spatial line item).
+These scores are raw OCR confidence evidence, not calibrated probabilities.
+A successful item sum validation establishes arithmetic consistency only.
+When a projected horizontal divider produces a thin, token-empty band next
+to a much stronger full-width rule, the ruled layout engine can suppress the
+partial duplicate. It retains distinct full-width rules and occupied narrow
+bands, emits a layout warning for the suppression, and preserves source tokens.
+
+Financial format validation flags ambiguous codes or amounts and explicit
+currency conflicts without inventing or converting values. A constrained
+balance-currency correction can use a valid explicit declaration corroborated
+by the paid amount; the original remains available in observed source text,
+and the correction requires review.
+Explicit currency, date, reference and monetary labels can associate across
+a wider page-relative gap only when value syntax supports the association
+and no competing label lies between them. A unique explicitly currency-marked
+summary can ground otherwise unmarked item candidates when no separate currency
+declaration is available; incompatible explicit item currencies still cause abstention.
 
 The long-form CSV/XLSX export includes fields, supported records, artifacts and unlabelled format candidates. CSV exports protect spreadsheet formula prefixes with a leading apostrophe; the JSON and XLSX string cells retain original values.
 Use `--unique-fields` for keys whose observed values should agree. Java clients

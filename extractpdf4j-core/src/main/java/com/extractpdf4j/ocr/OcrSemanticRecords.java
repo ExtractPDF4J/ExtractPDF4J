@@ -88,6 +88,8 @@ public final class OcrSemanticRecords {
                         !grid.issues().isEmpty()||validations.stream().anyMatch(v->v.status()!=ValidationStatus.PASSED),validations));
             }
         }
+        // Preserve reliable grid-derived records; do not duplicate them with a spatial fallback.
+        if(records.isEmpty())records.addAll(OcrSpatialLineItems.extract(page));
         // Explicit repeated medication labels provide grouping boundaries; incomplete groups still preserve evidence.
         Map<String,Value> current=null;int row=0;
         if(page.classification().type()==Type.PRESCRIPTION||page.classification().type()==Type.MEDICAL_RECORD) {
@@ -134,3 +136,4 @@ public final class OcrSemanticRecords {
                 same?"Observed quantity × unit price equals line total":"Observed line total differs; discounts, rounding or OCR may explain it",ids));
     }
 }
+

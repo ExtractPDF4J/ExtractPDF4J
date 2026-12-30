@@ -43,6 +43,22 @@ public final class OcrAdaptivePreparation {
         }
         return new Decision(new OcrImageOptions(turns,illumination,corners,explicit.dewarp()),notes);
     }
+    /**
+     * Default parser path: rectify only a strongly supported photographic
+     * boundary. Explicit image options take precedence, and an ordinary scan
+     * with uneven illumination alone is left unchanged. No extra OCR pass.
+     */
+    public static Decision proposePhotograph(BufferedImage source,OcrImageOptions explicit){
+        if(explicit.quarterTurnsClockwise()!=0||explicit.normalizeIllumination()||
+                !explicit.documentCorners().isEmpty()||explicit.dewarp())
+            return new Decision(explicit,List.of());
+        var corners=quadrilateral(source);
+        if(corners.isEmpty())return new Decision(explicit,List.of());
+        return new Decision(new OcrImageOptions(0,true,corners,false),
+                List.of("Automatic bright-page quadrilateral; perspective correction applied",
+                        "Local illumination normalization on detected photographic page"));
+    }
+
     // Sample a fixed grid of tile upper quartiles. Text occupies a minority
     // of each paper tile. Require a broad gradient, not a single dark logo.
     static boolean unevenPaper(BufferedImage source) {

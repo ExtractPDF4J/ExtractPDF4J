@@ -115,6 +115,12 @@ jobs:
         if: runner.os == 'Linux'
         run: python -m unittest discover -s benchmarks/ocr -v
 
+      - name: Validate document intelligence evaluator and additive core API
+        if: runner.os == 'Linux'
+        run: |
+          python -m unittest discover -s benchmarks/ocr/document_intelligence -v
+          python benchmarks/ocr/document_intelligence/api_contract.py --classes extractpdf4j-core/target/classes --snapshot benchmarks/ocr/document_intelligence/api-pr164.json
+
       - name: Run actual unified OCR layout and domain development benchmarks
         if: runner.os == 'Linux'
         run: |
@@ -140,10 +146,15 @@ jobs:
           assert len(json.loads(Path("ocr-quality/anz-complex.json").read_text())["documents"]) == 6
           base=json.loads(Path("ocr-quality/layout-baseline-report.json").read_text())["engines"]["extractpdf4j"]["layout"]
           adaptive=json.loads(Path("ocr-quality/layout-adaptive-report.json").read_text())["engines"]["extractpdf4j"]["layout"]
-          # The held-out-real-world gate is separate. This is a fixed synthetic
-          # regression specifically for the previously missed shadowed grid.
-          assert adaptive["table_recall"] == 1.0, adaptive
-          assert adaptive["cell_text_recall"] > base["cell_text_recall"], (base,adaptive)
+          # The held-out-real-world gate is separate. This fixed synthetic
+          # regression previously required adaptive OCR to recover the shadowed
+          # grid. Default OCR now recovers it too, so strict improvement is
+          # impossible at the 100% ceiling. Require exact recovery in both modes.
+          for variant, result in (("default", base), ("adaptive", adaptive)):
+              for metric in ("table_recall", "table_precision", "cell_text_recall",
+                             "cell_text_precision", "cell_span_recall"):
+                  assert result[metric] == 1.0, (variant, metric, result)
+              assert result["expected_cells"] == result["predicted_cells"] == 44, (variant, result)
           summary = json.loads(Path("ocr-quality/domains.jsonl").read_text().splitlines()[-1])
           assert summary["exact_fields"] == summary["expected_fields"], summary
           assert summary["classification_correct"] == summary["cases"], summary

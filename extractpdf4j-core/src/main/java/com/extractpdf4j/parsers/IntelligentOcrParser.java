@@ -25,7 +25,10 @@ public final class IntelligentOcrParser extends BaseParser {
     private int maxPages=200;
     private int maxDocumentTokens=100_000;
     private boolean visualArtifacts=true;
-    private boolean autoBoundary=false,autoOrientation=false,mrzRetry=false,pageRecovery=true;
+    // Null means the conservative default photo probe; an explicit false
+    // preserves the previous opt-out behavior.
+    private Boolean autoBoundary;
+    private boolean autoOrientation=false,mrzRetry=false,pageRecovery=true;
     private OcrEngine neuralRecovery;
     private boolean neuralRegionRecovery;
     private OcrRegionRouter regionRouter;
@@ -172,7 +175,9 @@ public final class IntelligentOcrParser extends BaseParser {
     }
     private OcrDocument.Page recognizePage(BufferedImage image,int pageNumber,double dpi,long started)throws IOException {
         checkDeadline(started);
-        var decision=OcrAdaptivePreparation.propose(image,imageOptions,autoBoundary,autoOrientation);
+        var decision=autoBoundary==null
+                ? OcrAdaptivePreparation.proposePhotograph(image,imageOptions)
+                : OcrAdaptivePreparation.propose(image,imageOptions,autoBoundary,autoOrientation);
         checkDeadline(started);
         var provider=engine==null?OcrEngines.forContent(options.content()):engine;
         String pageLanguage=language;
