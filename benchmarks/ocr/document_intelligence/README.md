@@ -256,3 +256,8 @@ tests remain intact.
 
 See [Phase 2 evidence contract and development audit](PHASE2_EVIDENCE.md).
 The legacy evaluator and its frozen acceptance definitions are unchanged.
+
+### Phase 3 opt-in spatial/layout reconstruction
+
+See [Phase 3 implementation and paired development evaluation](PHASE3_SPATIAL.md).
+The original frozen acceptance definitions and legacy default OCR are unchanged.

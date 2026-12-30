@@ -35,6 +35,24 @@ public final class OcrPreprocessor {
             return new OcrEngine.Box(x,y,points.stream().mapToDouble(OcrImageOptions.Point::x).max().orElse(x)-x,points.stream().mapToDouble(OcrImageOptions.Point::y).max().orElse(y)-y);
         }
     }
+    /** Rotate the prepared analysis view without modifying source observations.
+     * Nonlinear dewarp is intentionally excluded; its inverse cannot be
+     * composed with this affine-only path. */
+    static Prepared rotatePrepared(Prepared prepared,int turns){
+        if(turns<1||turns>3||prepared.dewarped())throw new IllegalArgumentException("Unsupported analysis rotation");
+        BufferedImage original=prepared.image();
+        int w=original.getWidth(),h=original.getHeight();
+        AffineTransform forward=switch(turns){
+            case 1 -> new AffineTransform(0,1,-1,0,h,0);
+            case 2 -> new AffineTransform(-1,0,0,-1,w,h);
+            default -> new AffineTransform(0,-1,1,0,0,w);
+        };
+        BufferedImage rotated=draw(original,forward,turns%2==0?w:h,turns%2==0?h:w);
+        try {
+            return new Prepared(rotated,prepared.mapping.multiply(ProjectiveTransform.affine(forward.createInverse())),
+                    prepared.dpi,prepared.angle,null);
+        }catch(NoninvertibleTransformException impossible){rotated.flush();throw new IllegalStateException(impossible);}
+    }
     public static Prepared prepare(BufferedImage image,double dpi,OcrOptions options) {return prepare(image,dpi,options,OcrImageOptions.none());}
     public static Prepared prepare(BufferedImage image,double dpi,OcrOptions options,OcrImageOptions extra) {
         if(image==null||options==null||extra==null||!Double.isFinite(dpi)||dpi<=0)throw new IllegalArgumentException("Image, options and positive finite DPI required");

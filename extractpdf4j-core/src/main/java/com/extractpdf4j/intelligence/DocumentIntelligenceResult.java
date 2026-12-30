@@ -47,6 +47,9 @@ public final class DocumentIntelligenceResult {
         var fields=new ArrayList<FieldClaim>();var cells=new ArrayList<CellClaim>();var records=new ArrayList<RecordClaim>();
         for(var page:document.pages()){
             int n=page.number();String pid=DocumentGraph.pageId(catalog,n);
+            // A provisional advanced orientation/layout hypothesis can be
+            // useful for review without supporting factual assertions.
+            boolean pageUncertain=page.preparation().stream().anyMatch(note->note.startsWith("Advanced page evidence unresolved:"));
             var occurrences=new HashMap<String,Set<String>>();
             for(var f:page.fields())occurrences.computeIfAbsent(f.key(),k->new HashSet<>()).add(f.value());
             for(int i=0;i<page.fields().size();i++){
@@ -54,7 +57,7 @@ public final class DocumentIntelligenceResult {
                 // Existing legacy candidate correction paths remain untouched;
                 // source text matching + uncertainty flags cannot promote them
                 // into a factual result even when plausibly corroborated.
-                boolean uncertain=f.requiresReview()||occurrences.get(f.key()).size()>1||
+                boolean uncertain=pageUncertain||f.requiresReview()||occurrences.get(f.key()).size()>1||
                         "numeric_retry".equals(f.association())||"currency_context".equals(f.association());
                 var v=IntelligenceValue.resolve(catalog,n,f.tokenIndices(),f.sourceBox(),f.value(),
                         "legacy_field:"+f.association(),typeFor(f.key()),uncertain||f.association()==null||f.association().isBlank());
@@ -65,7 +68,7 @@ public final class DocumentIntelligenceResult {
                 var grid=tables.get(i);
                 for(var cell:grid.cells()){
                     var v=IntelligenceValue.resolve(catalog,n,cell.tokenIndices(),cell.box(),cell.text(),
-                            "layout_cell:"+grid.kind(),Type.TEXT,!grid.issues().isEmpty()||!grid.warnings().isEmpty());
+                            "layout_cell:"+grid.kind(),Type.TEXT,pageUncertain||!grid.issues().isEmpty()||!grid.warnings().isEmpty());
                     cells.add(new CellClaim(DocumentGraph.cellId(DocumentGraph.tableId(catalog,n,i),cell.row(),cell.column()),
                             n,i,cell.row(),cell.column(),cell.rowSpan(),cell.columnSpan(),v));
                 }
@@ -76,7 +79,7 @@ public final class DocumentIntelligenceResult {
                 // A record inferred from a table must not bypass the same
                 // structural warnings that withhold that table's cell claims.
                 int tableIndex=record.tableIndex();
-                boolean uncertain=record.requiresReview()||tableIndex>=0&&(tableIndex>=tables.size()||
+                boolean uncertain=pageUncertain||record.requiresReview()||tableIndex>=0&&(tableIndex>=tables.size()||
                         !tables.get(tableIndex).issues().isEmpty()||!tables.get(tableIndex).warnings().isEmpty());
                 for(var x:record.values().entrySet()){
                     var role=x.getKey();var value=x.getValue();
