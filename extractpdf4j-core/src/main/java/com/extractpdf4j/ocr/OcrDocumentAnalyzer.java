@@ -180,6 +180,8 @@ public final class OcrDocumentAnalyzer {
         var evidence=new OcrEvidence(original.page(),original.dpi(),original.engine(),source,
                 tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->retained.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()),original.analysisBoxes());
         List<Field> fields=new ArrayList<>();
+        double contentWidth=words.isEmpty()?0:bounds(IntStream.range(0,words.size()).boxed().toList(),
+                words.stream().map(Word::box).toList()).width();
         Set<Integer> consumed=new HashSet<>();
         Set<Integer> tableTokens=tables.stream().flatMap(t->t.cells().stream()).flatMap(c->c.tokenIndices().stream()).collect(Collectors.toSet());
         for(int i=0;i<lines.size();i++) {
@@ -210,9 +212,14 @@ public final class OcrDocumentAnalyzer {
                 // Explicit delimiters permit wider form fields such as payment totals;
                 // an unlabelled phrase retains the previous tighter distance limit.
                 double gapLimit=height*(line.text().endsWith(":")?30:15);
-                boolean right=b.x()>=a.x()+a.width()&&b.x()-a.x()-a.width()<=gapLimit;
-                boolean left=b.x()+b.width()<=a.x()&&a.x()-b.x()-b.width()<=gapLimit;
-                if(aligned&&(OcrTextOrder.rtl(line.text())?left:right))sameRow.add(candidate);
+                boolean rtl=OcrTextOrder.rtl(line.text());
+                double gap=rtl?a.x()-b.x()-b.width():b.x()-a.x()-a.width();
+                boolean distant=gap>gapLimit;
+                if(aligned&&distant&&line.text().endsWith(":")&&supportsDistantValue(label.key(),candidate.text())&&
+                        !interveningLabel(lines,first,line,candidate,height,rtl)){
+                    gapLimit=Math.max(gapLimit,contentWidth*.95);
+                }
+                if(aligned&&gap>=0&&gap<=gapLimit)sameRow.add(candidate);
                 else if(b.y()>=a.y()+a.height()*.65&&b.y()-a.y()-a.height()<=height*1.6
                         &&Math.abs(b.x()-a.x())<=height*1.5)below.add(candidate);
             }
@@ -260,6 +267,37 @@ public final class OcrDocumentAnalyzer {
         fields=fields.stream().map(f->f.tokenIndices().stream().anyMatch(reviewTokens::contains)&&!f.requiresReview()
                 ?new Field(f.key(),f.label(),f.value(),f.sourceBox(),f.tokenIndices(),f.minimumOcrConfidence(),true,f.association()):f).toList();
         return new Page(original.page(),classification,rawText,fields,validations,evidence);
+    }
+
+    // Widen the search only for explicit labels with independently
+    // recognizable value syntax. Arbitrary prose is not a distant value.
+    private boolean supportsDistantValue(String key,String value){
+        if(!aliases.containsValue(key))return false;
+        if(key.equals("payment_currency")){
+            try{Currency.getInstance(value.strip().toUpperCase(Locale.ROOT));return true;}
+            catch(IllegalArgumentException e){return false;}
+        }
+        if(DATE_KEYS.contains(key))return value.matches("[0-9]{1,4}[-./][0-9]{1,2}[-./][0-9]{1,4}");
+        if(Set.of("total","subtotal","tax","amount_paid","amount_due","discount","shipping",
+                "claim_amount","benefit_amount","eligible_amount","patient_contribution","deductible").contains(key))
+            return OcrDomainValidation.validAmountSyntax(value);
+        if(key.endsWith("_number")||key.endsWith("_identifier"))
+            return value.length()<=80&&value.matches("(?=.*[0-9])[A-Za-z0-9-]+");
+        if(key.equals("payment_method"))return value.matches("(?i)cash|card|credit card|debit card|transfer|bank transfer|eftpos|cheque|check");
+        return false;
+    }
+
+    private boolean interveningLabel(List<Line> lines,int first,Line from,Line to,double h,boolean rtl){
+        double left=rtl?to.box().x()+to.box().width():from.box().x()+from.box().width();
+        double right=rtl?from.box().x():to.box().x();
+        double center=from.box().y()+from.box().height()/2;
+        for(int i=first;i<lines.size();i++){
+            Line l=lines.get(i);
+            if(l.box().y()-from.box().y()>2*h)break;
+            if(l!=from&&l!=to&&l.box().x()>=left&&l.box().x()<right&&
+                    Math.abs(l.box().y()+l.box().height()/2-center)<=h*.7&&label(l.text())!=null)return true;
+        }
+        return false;
     }
 
     // Estimate residual skew from nearby word pairs. Use only a consistent

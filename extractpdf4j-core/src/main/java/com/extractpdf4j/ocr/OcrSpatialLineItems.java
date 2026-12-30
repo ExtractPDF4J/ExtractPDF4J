@@ -38,6 +38,10 @@ final class OcrSpatialLineItems {
         if(anchor==null||anchor.tokenIndices().isEmpty()||anchor.requiresReview()&&anchor.association().equals("currency_context"))return List.of();
         Amount expected=money(anchor.value(),currency);
         if(expected==null||expected.number().signum()<=0)return List.of();
+        // An explicitly marked unique summary can corroborate the unit of
+        // unmarked item candidates when the standalone currency field is absent.
+        // A conflicting explicit item code is still rejected.
+        String itemCurrency=currency.isEmpty()&&expected.unit().length()==3?expected.unit():currency;
 
         var words=IntStream.range(0,source.size()).mapToObj(i->{
             var t=source.get(i);Box b=evidence.analysisBoxes().isEmpty()?t.sourceBox():evidence.analysisBoxes().get(i);
@@ -58,7 +62,7 @@ final class OcrSpatialLineItems {
             if(Thread.currentThread().isInterrupted())return List.of();
             double y=box(ids,geometry).y();
             if(y>=end-h*.5)break;
-            Row candidate=ids.stream().anyMatch(fieldTokens::contains)?null:row(ids,geometry,h,currency);
+            Row candidate=ids.stream().anyMatch(fieldTokens::contains)?null:row(ids,geometry,h,itemCurrency);
             if(candidate==null||(!current.isEmpty()&&
                     (y-lastY>4*h||!aligned(current.get(0),candidate,h)))){
                 if(current.size()>=2)groups.add(new Group(List.copyOf(current),lastY));
@@ -100,6 +104,7 @@ final class OcrSpatialLineItems {
         if(anchor==null)return;
         Amount expected=money(anchor.value(),declared);
         if(expected==null)return;
+        String itemCurrency=declared.isEmpty()&&expected.unit().length()==3?expected.unit():declared;
         var kind=receipt?OcrSemanticRecords.Kind.RECEIPT_LINE:OcrSemanticRecords.Kind.INVOICE_LINE;
         var records=page.records().stream().filter(r->r.kind()==kind).toList();
         if(records.isEmpty())return;
@@ -111,7 +116,7 @@ final class OcrSpatialLineItems {
             var value=record.values().get("amount");
             if(value==null||value.tokenIndices().isEmpty()||value.tokenIndices().stream().anyMatch(used::contains))return;
             used.addAll(value.tokenIndices());
-            Amount amount=money(value.text(),declared);
+            Amount amount=money(value.text(),itemCurrency);
             if(amount==null||!amount.unit().equals(expected.unit()))return;
             sum=sum.add(amount.number());ids.addAll(value.tokenIndices());
         }

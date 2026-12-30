@@ -140,4 +140,18 @@ class SpatialBusinessRecordsTest {
             assertTrue(OcrDocumentJson.export(new OcrDocument(List.of(p))).contains(observed));
         }
     }
+
+    @Test void typedDistantCurrencyAndExplicitSummaryCanGroundUnmarkedAmounts(){
+        for(boolean declaration:List.of(true,false)){
+            Fixture f=new Fixture(1,0);
+            f.text("Receipt",20,10);
+            if(declaration)f.row("Currency:","CAD",40,550);
+            f.row("Cable","23.50",80,550);
+            f.row("Adapter","14.25",100,550);
+            f.row("Total paid:","CAD 37.75",135,550);
+            var p=f.page();
+            if(declaration)assertEquals("CAD",p.fields().stream().filter(v->v.key().equals("payment_currency")).findFirst().orElseThrow().value());
+            assertEquals(2,p.records().size());
+        }
+    }
 }

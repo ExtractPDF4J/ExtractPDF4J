@@ -288,6 +288,11 @@ currency conflicts without inventing or converting values. A constrained
 balance-currency correction can use a valid explicit declaration corroborated
 by the paid amount; the original remains available in observed source text,
 and the correction requires review.
+Explicit currency, date, reference and monetary labels can associate across
+a wider page-relative gap only when value syntax supports the association
+and no competing label lies between them. A unique explicitly currency-marked
+summary can ground otherwise unmarked item candidates when no separate currency
+declaration is available; incompatible explicit item currencies still cause abstention.
 
 The long-form CSV/XLSX export includes fields, supported records, artifacts and unlabelled format candidates. CSV exports protect spreadsheet formula prefixes with a leading apostrophe; the JSON and XLSX string cells retain original values.
 Use `--unique-fields` for keys whose observed values should agree. Java clients

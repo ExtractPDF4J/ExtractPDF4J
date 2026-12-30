@@ -28,6 +28,7 @@ final class OcrDomainValidation {
         // Bare dollar is intentionally distinct from named NZD/AUD/USD.
         return new Amount(new BigDecimal(m.group(3).replace(",","")),code.isEmpty()?symbol:code);
     }
+    static boolean validAmountSyntax(String text){return amount(text)!=null;}
     static void validate(List<Field> fields,List<Validation> validations){
         var byKey=new HashMap<String,List<Field>>();
         for(var f:fields)byKey.computeIfAbsent(f.key(),key->new ArrayList<>()).add(f);
