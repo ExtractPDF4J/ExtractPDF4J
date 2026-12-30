@@ -106,6 +106,10 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser documentClassifier(OcrTrainedDocumentClassifier value){documentClassifier=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser fieldSchema(OcrFieldSchema value){fieldSchema=Objects.requireNonNull(value);return this;}
     public OcrDocument document() {return lastDocument;}
+    /** Opt-in strict evidence-first result of the last parse, without another OCR pass. */
+    public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence() {return lastDocument.intelligence();}
+    /** Parse using the existing unified OCR mode, then project an evidence-first result. */
+    public com.extractpdf4j.intelligence.DocumentIntelligenceResult parseIntelligence() throws IOException {return parseDocument().intelligence();}
     public List<OcrEvidence> ocrEvidence() {return lastDocument.pages().stream().map(OcrDocument.Page::evidence).toList();}
 
     /** Parses PDF files or single-frame PNG/JPEG files. For images, DPI determines coordinate units. */

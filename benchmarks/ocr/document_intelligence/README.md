@@ -251,3 +251,8 @@ names, legacy mutable table and CSV/JSON output, OcrEngine request/word
 constructors, default unified parser document/evidence access, schema v1
 JSON and semantic export column names. Existing CI and legacy regression
 tests remain intact.
+
+### Phase 2 opt-in evidence projection
+
+See [Phase 2 evidence contract and development audit](PHASE2_EVIDENCE.md).
+The legacy evaluator and its frozen acceptance definitions are unchanged.
