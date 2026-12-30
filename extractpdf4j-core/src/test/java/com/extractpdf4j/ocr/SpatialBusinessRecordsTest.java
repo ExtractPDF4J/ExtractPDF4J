@@ -1,0 +1,93 @@
+package com.extractpdf4j.ocr;
+
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SpatialBusinessRecordsTest {
+    private static final class Fixture {
+        final List<OcrEvidence.Field> tokens=new ArrayList<>();
+        final List<OcrEngine.Box> upright=new ArrayList<>();
+        final double scale, slope;
+        Fixture(double scale,double slope){this.scale=scale;this.slope=slope;}
+        void text(String text,double x,double y) {
+            for(String word:text.split(" ")) {
+                double width=word.length()*5.0*scale;
+                var box=new OcrEngine.Box(x*scale,y*scale,width,10*scale);
+                upright.add(box);
+                var source=new OcrEngine.Box(box.x(),box.y()+slope*box.x(),box.width(),box.height());
+                tokens.add(new OcrEvidence.Field(word,source,95,OcrEvidence.Status.SINGLE_PASS,List.of(),""));
+                x+=word.length()*5.0+4;
+            }
+        }
+        void row(String left,String right,double y,double rightEdge){
+            text(left,20,y);
+            double width=Arrays.stream(right.split(" ")).mapToDouble(w->w.length()*5+4).sum()-4;
+            text(right,rightEdge-width,y);
+        }
+        OcrDocument.Page page(){
+            return new OcrDocumentAnalyzer().analyze(new OcrEvidence(1,300,"test",tokens,List.of(),List.of(),OcrLayout.empty(),upright));
+        }
+    }
+
+    @Test void distortedMedicalReceiptWithUnrecognisedHeaderRecoversObservedItems() {
+        Fixture f=new Fixture(1,.10);
+        f.text("FICTIONAL HARBOUR CLINIC",20,15);
+        f.text("Medical receipt",20,35);
+        f.row("Receipt number:","TEST-GP-1042",60,260);
+        f.row("Patient:","SAMPLE PATIENT",80,260);
+        f.row("Visit date:","29/12/2026",100,260);
+        f.row("Currency:","NZD",120,260);
+        f.row("Payment method:","CARD",140,260);
+        f.row("Descnption","Am0unt",170,260);
+        f.row("GP consultation","50.00",190,260);
+        f.row("Administration","7.50",210,260);
+        f.row("Total paid:","NZD 57.50",245,260);
+        f.row("Balance due:","NZD 0.00",265,260);
+        var p=f.page();
+        assertEquals(OcrDocument.Type.MEDICAL_RECEIPT,p.classification().type());
+        assertTrue(p.evidence().layout().tables().isEmpty());
+        assertEquals(2,p.records().size());
+        assertEquals("GP consultation",p.records().get(0).values().get("description").text());
+        assertEquals("7.50",p.records().get(1).values().get("amount").text());
+        var a=p.records().get(1).values().get("amount");
+        assertEquals(f.tokens.get(a.tokenIndices().get(0)).sourceBox(),a.sourceBox());
+        assertTrue(p.records().stream().allMatch(OcrSemanticRecords.Record::requiresReview));
+    }
+
+    @Test void headerlessRowsWithRightAlignedAmountsAndIndependentCurrencies() {
+        for(double scale:new double[]{.75,2})for(String currency:List.of("AUD","EUR","CAD")) {
+            Fixture f=new Fixture(scale,-.07);
+            f.text("Receipt",20,10);
+            f.row("Currency:",currency,40,250);
+            f.row("Replacement filter","124.00",80,250);
+            f.row("Installation labour","8.50",100,250);
+            f.row("Total paid:",currency+" 132.50",135,250);
+            var p=f.page();
+            assertEquals(2,p.records().size(),currency+" "+scale);
+            assertEquals("124.00",p.records().get(0).values().get("amount").text());
+            assertEquals(-1,p.records().get(0).tableIndex());
+        }
+    }
+
+    @Test void ambiguityAndMismatchPreventUnsupportedHeaderlessRecords(){
+        for(String amount:List.of("9.00","4.00 5.00","USD 8.00")) {
+            Fixture f=new Fixture(1,0);
+            f.text("Receipt",20,10);
+            f.row("Currency:","AUD",40,250);
+            f.row("Filter","12.00",80,250);
+            f.row("Labour",amount,100,250);
+            f.row("Total paid:","AUD 20.00",135,250);
+            assertTrue(f.page().records().isEmpty(),amount);
+        }
+    }
+
+    @Test void dateAndOtherDocumentTypesAreNotLineItems(){
+        Fixture f=new Fixture(1,0);
+        f.text("Clinical notes",20,10);
+        f.row("Patient:","SAMPLE PERSON",40,250);
+        f.row("Temperature","37.00",80,250);
+        f.row("Pulse","80.00",100,250);
+        assertTrue(f.page().records().isEmpty());
+    }
+}
