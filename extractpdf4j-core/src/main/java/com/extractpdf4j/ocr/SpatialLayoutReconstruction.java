@@ -23,13 +23,20 @@ public final class SpatialLayoutReconstruction implements OcrLayoutEngine {
     private record Run(List<Integer> ids,Box box){}
     private record Candidate(Grid grid,int lastRow){}
     @Override public OcrLayout analyze(BufferedImage image,List<Word> words){
-        return reconstruct(base.analyze(image,words),words);
+        return advanced(image,words,base.analyze(image,words));
     }
     @Override public OcrLayout analyze(BufferedImage image,Result result){
-        return reconstruct(base.analyze(image,result),result.words());
+        return advanced(image,result.words(),base.analyze(image,result));
     }
 
-    private static OcrLayout reconstruct(OcrLayout original,List<Word> words){
+    private static OcrLayout advanced(BufferedImage image,List<Word> words,OcrLayout base){
+        var ruled=AdvancedRuledTopology.reconstruct(image,words,base);
+        var sparse=reconstruct(ruled,words);
+        var nested=AdvancedNestedTopology.reconstruct(image,words,sparse);
+        return AdvancedLayoutRegions.reconstruct(image,words,nested);
+    }
+
+    static OcrLayout reconstruct(OcrLayout original,List<Word> words){
         if(words.size()<8||words.size()>MAX_TOKENS||words.stream().anyMatch(w->w.granularity()!=Granularity.WORD))return original;
         Set<Integer> blocked=new HashSet<>();
         for(var grid:original.tables()){

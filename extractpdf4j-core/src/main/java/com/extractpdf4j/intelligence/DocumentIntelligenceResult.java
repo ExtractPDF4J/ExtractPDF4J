@@ -6,8 +6,8 @@ import static com.extractpdf4j.intelligence.ValueNormalization.Type;
 
 /**
  * Opt-in, immutable evidence-first projection of the legacy unified OCR
- * result. Phase 2 intentionally does not implement new semantic association
- * or record recovery; uncertain legacy candidates remain unresolved.
+ * result. Advanced layout mode also projects explicitly verified label and
+ * header associations; uncertain candidates remain unresolved.
  */
 public final class DocumentIntelligenceResult {
     public record FieldClaim(String id,int page,String key,String label,IntelligenceValue value){}
@@ -43,13 +43,14 @@ public final class DocumentIntelligenceResult {
 
     public static DocumentIntelligenceResult from(OcrDocument document){
         Objects.requireNonNull(document);
-        var catalog=EvidenceCatalog.from(document);var graph=DocumentGraph.from(document,catalog);
+        var catalog=EvidenceCatalog.from(document);var associations=SpatialSemanticAssociations.analyze(document,catalog);var graph=DocumentGraph.from(document,catalog,associations);
         var fields=new ArrayList<FieldClaim>();var cells=new ArrayList<CellClaim>();var records=new ArrayList<RecordClaim>();
         for(var page:document.pages()){
             int n=page.number();String pid=DocumentGraph.pageId(catalog,n);
             // A provisional advanced orientation/layout hypothesis can be
             // useful for review without supporting factual assertions.
-            boolean pageUncertain=page.preparation().stream().anyMatch(note->note.startsWith("Advanced page evidence unresolved:"));
+            boolean pageUncertain=SpatialSemanticAssociations.provisional(page);
+            boolean advanced=SpatialSemanticAssociations.advanced(page);
             var occurrences=new HashMap<String,Set<String>>();
             for(var f:page.fields())occurrences.computeIfAbsent(f.key(),k->new HashSet<>()).add(f.value());
             for(int i=0;i<page.fields().size();i++){
@@ -59,8 +60,12 @@ public final class DocumentIntelligenceResult {
                 // into a factual result even when plausibly corroborated.
                 boolean uncertain=pageUncertain||f.requiresReview()||occurrences.get(f.key()).size()>1||
                         "numeric_retry".equals(f.association())||"currency_context".equals(f.association());
-                var v=IntelligenceValue.resolve(catalog,n,f.tokenIndices(),f.sourceBox(),f.value(),
-                        "legacy_field:"+f.association(),typeFor(f.key()),uncertain||f.association()==null||f.association().isBlank());
+                var label=associations.labels().get(new SpatialSemanticAssociations.FieldKey(n,i));
+                boolean explicit=advanced&&!pageUncertain&&label!=null&&label.verified()&&occurrences.get(f.key()).size()==1;
+                boolean regionUncertain=advanced&&SpatialSemanticAssociations.localOrientation(page,f.tokenIndices());
+                var v=IntelligenceValue.resolve(catalog,n,explicit?label.valueIds():f.tokenIndices(),f.sourceBox(),f.value(),
+                        explicit?"verified_spatial_label":"legacy_field:"+f.association(),typeFor(f.key()),
+                        regionUncertain||!explicit&&(uncertain||f.association()==null||f.association().isBlank()));
                 fields.add(new FieldClaim(pid+"/field/"+i,n,f.key(),f.label(),v));
             }
             var tables=page.evidence().layout().tables();
@@ -87,6 +92,35 @@ public final class DocumentIntelligenceResult {
                             record.tableIndex()<0?"legacy_spatial_record":"legacy_table_record",typeFor(role),uncertain));
                 }
                 records.add(new RecordClaim(pid+"/record/"+i,n,record.kind(),record.tableIndex(),record.rowIndex(),values));
+            }
+            if(advanced){
+                // Add only rows absent from legacy output. Existing candidate
+                // records and strict gates are not silently replaced.
+                for(int t=0;t<tables.size();t++){
+                    var model=associations.models().get(new SpatialSemanticAssociations.TableKey(n,t));
+                    if(model==null)continue;
+                    var grid=tables.get(t);
+                    for(int r=model.start();r<grid.rows();r++){
+                        final int table=t,row=r;
+                        if(legacyRecords.stream().anyMatch(rec->rec.tableIndex()==table&&rec.rowIndex()==row))continue;
+                        var rowCells=SpatialSemanticAssociations.row(grid,r,model.headers());
+                        if(!SpatialSemanticAssociations.meaningful(rowCells,model.kind())||!SpatialSemanticAssociations.shape(rowCells,model.kind()))continue;
+                        // If the legacy spatial fallback refers to any of the
+                        // same source tokens, do not emit another record.
+                        var rowTokens=new HashSet<Integer>();
+                        rowCells.values().forEach(c->rowTokens.addAll(c.tokenIndices()));
+                        if(legacyRecords.stream().filter(rec->rec.tableIndex()<0).flatMap(rec->rec.values().values().stream())
+                                .flatMap(v->v.tokenIndices().stream()).anyMatch(rowTokens::contains))continue;
+                        boolean uncertain=pageUncertain||!model.verified()||SpatialSemanticAssociations.reconciliationMismatch(rowCells);
+                        var values=new LinkedHashMap<String,IntelligenceValue>();
+                        for(var entry:rowCells.entrySet()){
+                            var c=entry.getValue();String role=entry.getKey();
+                            values.put(role,IntelligenceValue.resolve(catalog,n,c.tokenIndices(),c.box(),c.text(),
+                                    model.inherited()?"cross_page_header_association":"multirow_header_association",typeFor(role),uncertain));
+                        }
+                        records.add(new RecordClaim(pid+"/advanced-record/"+t+"/"+r,n,model.kind(),t,r,values));
+                    }
+                }
             }
         }
         return new DocumentIntelligenceResult(document,catalog,graph,fields,cells,records);

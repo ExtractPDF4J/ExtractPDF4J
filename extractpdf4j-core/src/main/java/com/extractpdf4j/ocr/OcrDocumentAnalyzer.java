@@ -127,6 +127,12 @@ public final class OcrDocumentAnalyzer {
         for(String label:labels)m.put(label,key);
     }
 
+    private static final class DefaultAliases {static final Map<String,String> VALUES=new OcrDocumentAnalyzer().aliases;}
+    /** Exact built-in label mapping only; no visual folding, approximate alias or inferred value. */
+    public static boolean exactDefaultAlias(String label,String key){
+        return label!=null&&key!=null&&key.equals(DefaultAliases.VALUES.get(label.strip().toLowerCase(Locale.ROOT)));
+    }
+
     public Page analyze(OcrEvidence original) {
         List<OcrEvidence.Field> source=original.fields();
         List<Word> observed=IntStream.range(0,source.size()).mapToObj(i->{
@@ -178,7 +184,7 @@ public final class OcrDocumentAnalyzer {
         }
         final var retained=tables;
         var evidence=new OcrEvidence(original.page(),original.dpi(),original.engine(),source,
-                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),original.layout().nestedTables().stream().filter(n->retained.stream().anyMatch(t->t.box().equals(n.parentTable()))).toList()),original.analysisBoxes());
+                tables.stream().map(OcrLayout.Grid::box).toList(),warnings,new OcrLayout(blocks,tables,original.layout().warnings(),retainedNested(retained,original.layout().nestedTables())),original.analysisBoxes());
         List<Field> fields=new ArrayList<>();
         double contentWidth=words.isEmpty()?0:bounds(IntStream.range(0,words.size()).boxed().toList(),
                 words.stream().map(Word::box).toList()).width();
@@ -267,6 +273,22 @@ public final class OcrDocumentAnalyzer {
         fields=fields.stream().map(f->f.tokenIndices().stream().anyMatch(reviewTokens::contains)&&!f.requiresReview()
                 ?new Field(f.key(),f.label(),f.value(),f.sourceBox(),f.tokenIndices(),f.minimumOcrConfidence(),true,f.association()):f).toList();
         return new Page(original.page(),classification,rawText,fields,validations,evidence);
+    }
+
+    /** Preserve only nested grids reachable through a unique retained owner.
+     * Deep topology remains a proposal; no child creates another primary table. */
+    private static List<OcrLayout.NestedGrid> retainedNested(List<OcrLayout.Grid> primary,List<OcrLayout.NestedGrid> candidates){
+        var reachable=new ArrayList<>(primary);var result=new ArrayList<OcrLayout.NestedGrid>();
+        for(int depth=0;depth<3;depth++){
+            var level=new ArrayList<OcrLayout.Grid>();
+            for(var n:candidates)if(!result.contains(n)&&reachable.stream().flatMap(t->t.box().equals(n.parentTable())?t.cells().stream():java.util.stream.Stream.empty())
+                    .filter(c->c.box().equals(n.parentCell())&&c.tokenIndices().containsAll(n.grid().cells().stream().flatMap(z->z.tokenIndices().stream()).toList())).count()==1){
+                if(reachable.stream().anyMatch(t->t.box().equals(n.grid().box())))continue;
+                result.add(n);level.add(n.grid());
+            }
+            if(level.isEmpty())break;reachable.addAll(level);
+        }
+        return List.copyOf(result);
     }
 
     // Widen the search only for explicit labels with independently

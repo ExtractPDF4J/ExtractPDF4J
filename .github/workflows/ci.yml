@@ -121,6 +121,7 @@ jobs:
           python -m unittest discover -s benchmarks/ocr/document_intelligence -v
           python benchmarks/ocr/document_intelligence/api_contract.py --classes extractpdf4j-core/target/classes --snapshot benchmarks/ocr/document_intelligence/api-pr164.json
           python benchmarks/ocr/document_intelligence/api_contract.py --classes extractpdf4j-core/target/classes --snapshot benchmarks/ocr/document_intelligence/api-pr165.json
+          python benchmarks/ocr/document_intelligence/api_contract.py --classes extractpdf4j-core/target/classes --snapshot benchmarks/ocr/document_intelligence/api-pr166-initial.json
 
       - name: Run actual unified OCR layout and domain development benchmarks
         if: runner.os == 'Linux'
