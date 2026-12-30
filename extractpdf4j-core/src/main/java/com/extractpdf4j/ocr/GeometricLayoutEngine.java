@@ -125,17 +125,24 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
                 List<Segment> vs=vertical.stream().filter(s->s.fixed>=left-step*3&&s.fixed<=right+step*3&&overlap(s.start,s.end,top,bottom)>=Math.max(20,(bottom-top)*.2)).toList();
                 List<Segment> hs=horizontal.stream().filter(s->s.fixed>=top-step&&s.fixed<=bottom+step&&overlap(s.start,s.end,left,right)>=(right-left)*.2).toList();
                 List<Double> xs=coordinates(vs,left,right,step*3),ys=coordinates(hs,top,bottom,step*3);
+                int rawRowBoundaries=ys.size();
+                ys=collapseDuplicateRowRules(ys,hs,words,left,right,step*3);
                 if(xs.size()<3||ys.size()<3||(xs.size()-1)*(ys.size()-1)>4000)continue;
                 Box box=new Box(left,top,right-left,bottom-top);
                 if(result.stream().anyMatch(t->intersection(t.box(),box)>.9*box.width()*box.height()))continue;
                 Grid grid=grid(xs,ys,hs,vs,words,Kind.RULED_TABLE,step*3);
+                if(ys.size()<rawRowBoundaries){
+                    var warnings=new ArrayList<>(grid.warnings());
+                    warnings.add("Nearby partial rule projection omitted from row boundaries; inspect source geometry");
+                    grid=new Grid(grid.kind(),grid.box(),grid.rows(),grid.columns(),grid.cells(),warnings,grid.issues());
+                }
                 int assigned=grid.cells().stream().mapToInt(c->c.tokenIndices().size()).sum();
                 // A genuinely ruled table may contain only ambiguous neural
                 // lines. Preserve its empty structural cells for independent
                 // cell recovery, but require at least two real in-grid lines.
                 if(assigned<2){
                     long spanningLines=words.stream().filter(w->w.granularity()==Granularity.LINE
-                            &&grid.box().contains(w.box().x()+w.box().width()/2,w.box().y()+w.box().height()/2)).count();
+                            &&box.contains(w.box().x()+w.box().width()/2,w.box().y()+w.box().height()/2)).count();
                     if(spanningLines<2||grid.warnings().stream().noneMatch(w->w.contains("unassigned to cells")))continue;
                 }
                 result.removeIf(t->intersection(t.box(),box)>.9*t.box().width()*t.box().height());result.add(grid);
@@ -196,6 +203,41 @@ public final class GeometricLayoutEngine implements OcrLayoutEngine {
         List<Double> out=new ArrayList<>();
         for(double v:sorted)if(out.isEmpty()||v-out.get(out.size()-1)>tolerance)out.add(Math.max(min,Math.min(max,v)));
         return out;
+    }
+    /**
+     * A projected or slanted horizontal rule can leave a short secondary
+     * segment in a neighboring scanline band. Do not turn that fragment into
+     * an extra row if it is close to a stronger full-width rule, the intervening
+     * strip has no token centers, and both neighboring rows are much taller.
+     * Two full-width rules, occupied narrow rows and table edges are retained.
+     */
+    private static List<Double> collapseDuplicateRowRules(List<Double> input,List<Segment> rules,
+            List<Word> words,double left,double right,double tolerance){
+        if(input.size()<5||words.isEmpty())return input;
+        double glyph=medianHeight(words);
+        var ys=new ArrayList<>(input);
+        for(int i=1;i+2<ys.size();){
+            double a=ys.get(i),b=ys.get(i+1),gap=b-a;
+            if(gap>Math.min(glyph*.6,tolerance*3)||ys.get(i)-ys.get(i-1)<gap*3||
+                    ys.get(i+2)-b<gap*3){i++;continue;}
+            double topCoverage=ruleCoverage(rules,a,left,right,tolerance*.5),
+                    bottomCoverage=ruleCoverage(rules,b,left,right,tolerance*.5);
+            boolean topStrong=topCoverage>=.8,bottomStrong=bottomCoverage>=.8;
+            if(topStrong==bottomStrong||Math.min(topCoverage,bottomCoverage)>.65){i++;continue;}
+            boolean occupied=words.stream().anyMatch(w->{
+                Box box=w.box();double cx=box.x()+box.width()/2,cy=box.y()+box.height()/2;
+                return cx>=left&&cx<=right&&cy>=a&&cy<=b;
+            });
+            if(occupied){i++;continue;}
+            ys.remove(topStrong?i+1:i);
+            // Do not recursively collapse an entire succession of nearby rows.
+            i++;
+        }
+        return ys;
+    }
+    private static double ruleCoverage(List<Segment> rules,double fixed,double left,double right,double tolerance){
+        return rules.stream().filter(r->Math.abs(r.fixed-fixed)<=tolerance)
+                .mapToDouble(r->overlap(r.start,r.end,left,right)/(right-left)).max().orElse(0);
     }
     private static Grid grid(List<Double> xs,List<Double> ys,List<Segment> hs,List<Segment> vs,List<Word> words,Kind kind,double tolerance) {
         int rows=ys.size()-1,cols=xs.size()-1;int[] parent=IntStream.range(0,rows*cols).toArray();

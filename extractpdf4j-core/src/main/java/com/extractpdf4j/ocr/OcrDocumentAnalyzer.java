@@ -337,7 +337,7 @@ public final class OcrDocumentAnalyzer {
         try {Currency.getInstance(code);}catch(IllegalArgumentException invalidDeclaration){return;}
         for(int i=0;i<fields.size();i++) {
             Field f=fields.get(i);
-            if(!f.key().equals("amount_due")||!f.value().matches("[a-zA-Z]{3} [0-9]+[.][0-9]{2}"))continue;
+            if(!f.key().equals("amount_due")||!f.value().matches("[a-zA-Z0-9]{3} [0-9]+[.][0-9]{2}"))continue;
             String observed=f.value().substring(0,3).toUpperCase(Locale.ROOT);
             if(IntStream.range(0,3).filter(j->observed.charAt(j)!=code.charAt(j)).count()!=1)continue;
             try {Currency.getInstance(observed);continue;}catch(IllegalArgumentException invalidCode) {

@@ -278,6 +278,16 @@ also include `observedText`, `minimumOcrConfidence`, `requiresReview`, and
 `provenance` (table cell, explicit label group, or spatial line item).
 These scores are raw OCR confidence evidence, not calibrated probabilities.
 A successful item sum validation establishes arithmetic consistency only.
+When a projected horizontal divider produces a thin, token-empty band next
+to a much stronger full-width rule, the ruled layout engine can suppress the
+partial duplicate. It retains distinct full-width rules and occupied narrow
+bands, emits a layout warning for the suppression, and preserves source tokens.
+
+Financial format validation flags ambiguous codes or amounts and explicit
+currency conflicts without inventing or converting values. A constrained
+balance-currency correction can use a valid explicit declaration corroborated
+by the paid amount; the original remains available in observed source text,
+and the correction requires review.
 
 The long-form CSV/XLSX export includes fields, supported records, artifacts and unlabelled format candidates. CSV exports protect spreadsheet formula prefixes with a leading apostrophe; the JSON and XLSX string cells retain original values.
 Use `--unique-fields` for keys whose observed values should agree. Java clients

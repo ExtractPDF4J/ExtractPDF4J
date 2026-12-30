@@ -123,4 +123,21 @@ class SpatialBusinessRecordsTest {
         assertEquals(List.of(0,1),entity.tokenIndices());
         assertEquals(f.tokens.get(0).sourceBox().y(),entity.sourceBox().y(),.0001);
     }
+
+    @Test void constrainedCurrencyCorrectionPreservesOriginalAndFlagsUnverifiedValues(){
+        for(String observed:List.of("N2D 0.00","ZZQ 0.00","USD 0.00")){
+            Fixture f=new Fixture(1,0);
+            f.text("Receipt",20,10);
+            f.row("Currency:","NZD",40,250);
+            f.row("Total paid:","NZD 12.00",80,250);
+            f.row("Balance due:",observed,100,250);
+            var p=f.page();
+            var value=p.fields().stream().filter(v->v.key().equals("amount_due")).findFirst().orElseThrow();
+            assertEquals(observed.startsWith("N2D")?"NZD 0.00":observed,value.value());
+            assertTrue(value.requiresReview());
+            assertTrue(p.validations().stream().anyMatch(v->v.code().equals(observed.startsWith("N2D")?"CURRENCY_CONTEXT":
+                    observed.startsWith("USD")?"FINANCIAL_CURRENCY_MISMATCH":"FINANCIAL_FORMAT_UNVERIFIED")));
+            assertTrue(OcrDocumentJson.export(new OcrDocument(List.of(p))).contains(observed));
+        }
+    }
 }

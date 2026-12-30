@@ -11,9 +11,9 @@ import static com.extractpdf4j.ocr.OcrDocument.*;
 final class OcrDomainValidation {
     private OcrDomainValidation(){}
     private record Amount(BigDecimal number,String unit){}
-    private static final Pattern MONEY=Pattern.compile("^([A-Z]{3}\\s*)?([$£€₹])?\\s*([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{1,4})?)\\s*([A-Z]{3})?$");
+    private static final Pattern MONEY=Pattern.compile("^([A-Z]{3}\\s*)?([$£€₹])?\\s*(-?[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{1,4})?)\\s*([A-Z]{3})?$");
     private static Amount amount(String raw){
-        var m=MONEY.matcher(raw.strip());if(!m.matches())return null;
+        var m=MONEY.matcher(raw.strip().toUpperCase(Locale.ROOT));if(!m.matches())return null;
         String before=m.group(1)==null?"":m.group(1).strip(),after=m.group(4)==null?"":m.group(4);
         String code=before.isEmpty()?after:before;
         if(!before.isEmpty()&&!after.isEmpty()&&!before.equals(after))return null;
@@ -31,6 +31,24 @@ final class OcrDomainValidation {
     static void validate(List<Field> fields,List<Validation> validations){
         var byKey=new HashMap<String,List<Field>>();
         for(var f:fields)byKey.computeIfAbsent(f.key(),key->new ArrayList<>()).add(f);
+        // Explicit labels may surround a misread, unsupported or ambiguous
+        // amount. Keep it as observed but require review rather than implying
+        // that successful label association verified the financial value.
+        var monetary=Set.of("subtotal","tax","total","amount_paid","amount_due","discount","shipping",
+                "claim_amount","benefit_amount","patient_contribution","deductible","eligible_amount");
+        var declared=byKey.getOrDefault("payment_currency",List.of());
+        String currency=declared.size()==1?declared.get(0).value().strip().toUpperCase(Locale.ROOT):"";
+        for(var f:fields)if(monetary.contains(f.key())){
+            Amount a=amount(f.value());
+            if(a==null){
+                validations.add(new Validation("FINANCIAL_FORMAT_UNVERIFIED",ValidationStatus.UNVERIFIED,
+                        "Observed monetary format or currency is not verified; original text retained",f.tokenIndices()));
+            }else if(!currency.isEmpty()&&a.unit().length()==3&&!currency.equals(a.unit())){
+                validations.add(new Validation("FINANCIAL_CURRENCY_MISMATCH",ValidationStatus.UNVERIFIED,
+                        "Observed monetary currency differs from explicit declaration; no conversion inferred",
+                        f.tokenIndices()));
+            }
+        }
         // Explicit eligible amount is compared to itemized benefit plus patient share only
         // when no separate excess/deductible is observed; differing allocations are review, not denial.
         var keys=List.of("eligible_amount","benefit_amount","patient_contribution");
