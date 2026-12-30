@@ -53,6 +53,12 @@ class SpatialBusinessRecordsTest {
         var a=p.records().get(1).values().get("amount");
         assertEquals(f.tokens.get(a.tokenIndices().get(0)).sourceBox(),a.sourceBox());
         assertTrue(p.records().stream().allMatch(OcrSemanticRecords.Record::requiresReview));
+        assertEquals("FICTIONAL HARBOUR CLINIC",p.fields().stream().filter(v->v.key().equals("provider")).findFirst().orElseThrow().value());
+        assertTrue(p.validations().stream().anyMatch(v->v.code().equals("ITEM_SUM_VS_AMOUNT_PAID")&&v.status()==OcrDocument.ValidationStatus.PASSED));
+        String json=OcrDocumentJson.export(new OcrDocument(List.of(p)));
+        assertTrue(json.contains("\"provenance\":\"spatial_line_item\""));
+        assertTrue(json.contains("\"observedText\":\"7.50\""));
+        assertTrue(json.contains("\"normalizedValue\":\"7.50\""));
     }
 
     @Test void headerlessRowsWithRightAlignedAmountsAndIndependentCurrencies() {
@@ -89,5 +95,32 @@ class SpatialBusinessRecordsTest {
         f.row("Temperature","37.00",80,250);
         f.row("Pulse","80.00",100,250);
         assertTrue(f.page().records().isEmpty());
+    }
+
+    @Test void headerlessInvoiceRequiresObservedSubtotalAndRetainsCurrency(){
+        Fixture f=new Fixture(1,0);
+        f.text("Invoice",20,10);
+        f.row("Invoice number:","INV-784",35,250);
+        f.row("Currency:","EUR",55,250);
+        f.row("Consulting","84.00",85,250);
+        f.row("Travel expenses","12.50",105,250);
+        f.row("Subtotal:","EUR 96.50",140,250);
+        f.row("Tax:","EUR 9.65",160,250);
+        f.row("Total:","EUR 106.15",180,250);
+        var p=f.page();
+        assertEquals(OcrDocument.Type.INVOICE,p.classification().type());
+        assertEquals(2,p.records().size());
+        assertTrue(p.records().stream().allMatch(v->v.kind()==OcrSemanticRecords.Kind.INVOICE_LINE));
+        assertTrue(p.validations().stream().anyMatch(v->v.code().equals("ITEM_SUM_VS_SUBTOTAL")&&v.status()==OcrDocument.ValidationStatus.PASSED));
+    }
+
+    @Test void entityGroupingUsesUprightGeometryButPreservesOriginalBoxes(){
+        Fixture f=new Fixture(1,.25);
+        f.text("NZD 42.00",20,30);
+        var p=f.page();
+        var entity=p.entities().stream().filter(e->e.kind()==OcrEntityExtractor.Kind.CURRENCY_AMOUNT).findFirst().orElseThrow();
+        assertEquals("NZD 42.00",entity.observedText());
+        assertEquals(List.of(0,1),entity.tokenIndices());
+        assertEquals(f.tokens.get(0).sourceBox().y(),entity.sourceBox().y(),.0001);
     }
 }

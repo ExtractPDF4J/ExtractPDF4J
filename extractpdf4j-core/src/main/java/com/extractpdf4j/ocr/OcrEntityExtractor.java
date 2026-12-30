@@ -23,7 +23,11 @@ public final class OcrEntityExtractor {
     );
     public static List<Entity> extract(OcrEvidence evidence){
         var tokens=evidence.fields();
-        var words=tokens.stream().map(t->new Word(t.rawText(),t.confidence(),t.sourceBox(),0,0,0,0)).toList();
+        var words=IntStream.range(0,tokens.size()).mapToObj(i->{
+            var t=tokens.get(i);
+            Box geometry=evidence.analysisBoxes().isEmpty()?t.sourceBox():evidence.analysisBoxes().get(i);
+            return new Word(t.rawText(),t.confidence(),geometry,0,0,0,0);
+        }).toList();
         List<Entity> entities=new ArrayList<>();
         for(var physical:GeometricLayoutEngine.lines(IntStream.range(0,words.size()).boxed().toList(),words)){
             var line=OcrTextOrder.logical(physical,words);
@@ -43,7 +47,7 @@ public final class OcrEntityExtractor {
                     }
                     var ids=spans.stream().filter(s->s[0]<matcher.end()&&s[1]>matcher.start()).map(s->s[2]).toList();
                     if(ids.isEmpty())continue;
-                    Box box=bounds(ids,words);
+                    Box box=bounds(ids,tokens);
                     entities.add(new Entity(rule.kind(),raw,box,ids,status,true));
                 }
             }
@@ -59,9 +63,10 @@ public final class OcrEntityExtractor {
         }
         return remainder==1;
     }
-    private static Box bounds(List<Integer> ids,List<Word> words){
+    private static Box bounds(List<Integer> ids,List<OcrEvidence.Field> words){
         double x=Double.POSITIVE_INFINITY,y=x,r=0,b=0;
-        for(int id:ids){Box v=words.get(id).box();x=Math.min(x,v.x());y=Math.min(y,v.y());r=Math.max(r,v.x()+v.width());b=Math.max(b,v.y()+v.height());}
+        for(int id:ids){Box v=words.get(id).sourceBox();x=Math.min(x,v.x());y=Math.min(y,v.y());r=Math.max(r,v.x()+v.width());b=Math.max(b,v.y()+v.height());}
         return new Box(x,y,r-x,b-y);
     }
 }
+

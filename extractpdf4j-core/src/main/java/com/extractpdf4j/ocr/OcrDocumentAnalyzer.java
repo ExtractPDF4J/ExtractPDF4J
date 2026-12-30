@@ -37,7 +37,7 @@ public final class OcrDocumentAnalyzer {
         add(map,"identity_number","identity number","identity card number","id number");
         add(map,"licence_number","licence number","license number","driver licence number");
         add(map,"patient_name","patient name","name of patient","patient");
-        add(map,"provider","doctor","practitioner","healthcare provider","provider name","physician");
+        add(map,"provider","doctor","practitioner","healthcare provider","provider name","physician","provider");
         add(map,"provider_number","provider number","provider id");
         add(map,"consultation_date","consultation date","service date","visit date");
         add(map,"diagnosis","diagnosis","clinical diagnosis");
@@ -48,8 +48,11 @@ public final class OcrDocumentAnalyzer {
         add(map,"policy_number","policy number","policy no","policy id");
         add(map,"invoice_number","invoice number","invoice no","invoice #");
         add(map,"invoice_date","invoice date");
-        add(map,"receipt_number","receipt number","receipt no");
-        add(map,"customer_name","customer name","customer","bill to");
+        add(map,"transaction_date","transaction date");
+        add(map,"reference_number","reference number","reference no","reference id");
+        add(map,"organisation","organisation name","organization name","merchant name","supplier name");
+        add(map,"receipt_number","receipt number","receipt no","receipt id","receipt #");
+        add(map,"customer_name","customer name","customer","bill to","client name");
         add(map,"account_number","account number","account no");
         add(map,"billing_period","billing period");
         add(map,"subtotal","subtotal","sub total","net amount");
@@ -235,18 +238,33 @@ public final class OcrDocumentAnalyzer {
             validations.add(new Validation("IBAN_CHECKSUM",valid?ValidationStatus.PASSED:ValidationStatus.FAILED,
                     valid?"Observed IBAN checksum agrees; bank account existence is not verified":"Observed IBAN checksum mismatch; verify source",f.tokenIndices()));
         }
+        String rawText=readingText(evidence,words);
+        Classification classification=classify(rawText,fields,validations);
+        // A provider heading is an observed but unlabelled candidate. Do not
+        // invent a provider from general prose or override an explicit field.
+        if(classification.type()==Type.MEDICAL_RECEIPT&&fields.stream().noneMatch(f->Set.of("provider","facility").contains(f.key()))){
+            var headings=lines.stream().limit(4).filter(l->l.text().matches("(?i).*\\b(?:clinic|hospital|medical cent(?:re|er)|health cent(?:re|er)|medical practice)$"))
+                    .filter(l->l.ids().size()>1&&label(l.text())==null).toList();
+            if(headings.size()==1){
+                var heading=headings.get(0);
+                fields.add(field(new Label("","provider",""),heading.text(),heading.ids(),"heading_candidate",source,true));
+            }
+        }
+        if(inferred==null){
+            var provisional=new Page(original.page(),classification,rawText,fields,validations,evidence);
+            OcrSpatialLineItems.validateObservedRecords(provisional,validations);
+        }
         // Failed/unverified relationships mark affected fields as well as the page.
         Set<Integer> reviewTokens=validations.stream().filter(v->v.status()!=ValidationStatus.PASSED)
                 .flatMap(v->v.tokenIndices().stream()).collect(Collectors.toSet());
         fields=fields.stream().map(f->f.tokenIndices().stream().anyMatch(reviewTokens::contains)&&!f.requiresReview()
                 ?new Field(f.key(),f.label(),f.value(),f.sourceBox(),f.tokenIndices(),f.minimumOcrConfidence(),true,f.association()):f).toList();
-        String rawText=readingText(evidence,words);
-        return new Page(original.page(),classify(rawText,fields,validations),rawText,fields,validations,evidence);
+        return new Page(original.page(),classification,rawText,fields,validations,evidence);
     }
 
     // Estimate residual skew from nearby word pairs. Use only a consistent
     // majority and keep the original boxes for all returned evidence.
-    private static List<Word> alignReceipt(List<Word> words,double h) {
+    static List<Word> alignReceipt(List<Word> words,double h) {
         if(words.stream().anyMatch(w->w.granularity()!=Granularity.WORD))return words;
         List<Double> slopes=new ArrayList<>();
         for(int i=0;i<words.size();i++) {
@@ -470,7 +488,7 @@ public final class OcrDocumentAnalyzer {
         for(int i:ids){Box box=boxes.get(i);x=Math.min(x,box.x());y=Math.min(y,box.y());r=Math.max(r,box.x()+box.width());b=Math.max(b,box.y()+box.height());}
         return new Box(x,y,r-x,b-y);
     }
-    private static double medianHeight(List<Word> words) {
+    static double medianHeight(List<Word> words) {
         var h=words.stream().mapToDouble(w->w.box().height()).filter(v->v>0).sorted().toArray();
         return h.length==0?10:Math.max(1,h[h.length/2]);
     }
@@ -564,7 +582,7 @@ public final class OcrDocumentAnalyzer {
     private static String joined(List<Integer> ids,List<Word> words) {
         return ids.stream().map(i->words.get(i).text()).collect(Collectors.joining()).replaceAll("\\s+","");
     }
-    private static final Set<String> DATE_KEYS=Set.of("date","date_of_birth","date_of_issue","date_of_expiry","invoice_date","consultation_date","admission_date","discharge_date","collection_date","claim_date","effective_date","termination_date");
+    private static final Set<String> DATE_KEYS=Set.of("date","date_of_birth","date_of_issue","date_of_expiry","invoice_date","consultation_date","transaction_date","admission_date","discharge_date","collection_date","claim_date","effective_date","termination_date");
     private static void validateDates(List<Field> fields,List<Validation> validations) {
         Map<String,List<Field>> grouped=fields.stream().collect(Collectors.groupingBy(Field::key));
         for(var f:fields)if(DATE_KEYS.contains(f.key())) {
@@ -630,3 +648,4 @@ public final class OcrDocumentAnalyzer {
                 parts.stream().flatMap(f->f.tokenIndices().stream()).distinct().toList()));
     }
 }
+
