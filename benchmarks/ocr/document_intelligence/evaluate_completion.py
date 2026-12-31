@@ -129,11 +129,13 @@ def full_summary(rows):
     if any("order_truth" in r for r in ex):s["structural"]["column_order_recall"]=metric(ex,"order_matched","order_truth")
     return s
 
-def run(manifest_path,sha,split,exclusions,commands,revisions,timeout):
+def run(manifest_path,sha,split,exclusions,commands,revisions,timeout,supplement=None):
     if split not in {"dev","validation"}:raise ValueError("Frozen corpus is not supported by this diagnostic runner")
     if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{64}",sha):raise ValueError("Previously committed manifest SHA-256 required")
     manifest,committed=load_manifest(manifest_path,split,sha,exclusions)
-    for case in manifest["cases"]:validate_extras(case)
+    for case in manifest["cases"]:
+        validate_extras(case)
+        if supplement:supplement.validate(case)
     root=manifest_path.resolve().parent;rows={key:[] for key in commands}
     with tempfile.TemporaryDirectory(prefix="epdf-advanced-validation-") as tmp:
         for index,case in enumerate(manifest["cases"]):
@@ -153,12 +155,15 @@ def run(manifest_path,sha,split,exclusions,commands,revisions,timeout):
                     if old.stat().st_size>64*1024*1024 or new.stat().st_size>64*1024*1024:raise ValueError("Output limit")
                     legacy=json.loads(old.read_text());strict=json.loads(new.read_text())
                     a=dict(score_case(case,legacy));b=dict(audit(case,strict));c={**strict_cells(case,strict),**topology(case,legacy,strict)}
+                    semantic=supplement.score(case,strict) if supplement else None
                 except (OSError,ValueError,KeyError,IndexError,TypeError,subprocess.TimeoutExpired):
                     a,b,c=failure(case)
+                    semantic=supplement.failure(case) if supplement else None
                 # In validation, only opaque ordinals and numeric error counts
                 # are returned, never private paths, labels, or source text.
                 rows[mode].append({"case":case["id"] if split=="dev" else str(index+1),"document_type":case["document_type"],
                                    "rotation":case["rotation"],"resource":stats,"legacy":a,"strict":b,"extra":c})
+                if supplement:rows[mode][-1]["semantic"]=semantic
     result={"split":split,"manifest_sha256":committed,"acceptance_candidate":False,"documents":len(manifest["cases"]),
             "revisions":revisions,"modes":{}}
     for mode,cases in rows.items():
@@ -167,6 +172,10 @@ def run(manifest_path,sha,split,exclusions,commands,revisions,timeout):
         worst=sorted(cases,key=lambda c:(-c["strict"].get("unsupported_values",0),-(c["strict"]["record_truth"]-c["strict"]["grounded_complete_records"]),-(c["extra"]["strict_cell_truth"]-c["extra"]["strict_cell_exact"])))
         result["modes"][mode]={**full_summary(cases),"by_document_type":{k:full_summary(v) for k,v in domain.items()},
                                "by_rotation":{k:full_summary(v) for k,v in rotation.items()},"cases":worst}
+        if supplement:
+            result["modes"][mode]["semantic"]=supplement.summary(cases)
+            for k,v in domain.items():result["modes"][mode]["by_document_type"][k]["semantic"]=supplement.summary(v)
+            for k,v in rotation.items():result["modes"][mode]["by_rotation"][k]["semantic"]=supplement.summary(v)
     return result
 
 if __name__=="__main__":

@@ -12,8 +12,8 @@ import java.util.*;
  * Token identities always resolve through the catalog.
  */
 public final class DocumentGraph {
-    public enum Kind { PAGE,BLOCK,TABLE,CELL,NESTED_TABLE,LINE,LABEL,FIELD }
-    public enum Relation { CONTAINS,READING_ORDER,NESTED_IN,HEADER_FOR,POSSIBLE_HEADER_FOR,CONTINUES_TABLE,POSSIBLE_CONTINUATION,LABEL_FOR,POSSIBLE_LABEL_FOR }
+    public enum Kind { PAGE,BLOCK,TABLE,CELL,NESTED_TABLE,LINE,LABEL,FIELD,DOCUMENT,SECTION,RECORD,ENTITY,RECORD_VALUE,RECONCILIATION }
+    public enum Relation { CONTAINS,READING_ORDER,NESTED_IN,HEADER_FOR,POSSIBLE_HEADER_FOR,CONTINUES_TABLE,POSSIBLE_CONTINUATION,LABEL_FOR,POSSIBLE_LABEL_FOR,SEMANTIC_ROLE,VALUE_OF,RECONCILIATION_INPUT,RECONCILIATION_TARGET,CONTINUES_RECORD,POSSIBLE_RECORD_CONTINUATION }
     public record Node(String id,Kind kind,int page,Box sourceBox,List<EvidenceCatalog.Ref> evidenceRefs,Map<String,String> attributes) {
         public Node {
             Objects.requireNonNull(id);Objects.requireNonNull(kind);
@@ -32,6 +32,16 @@ public final class DocumentGraph {
     public Map<String,Node> nodes(){return nodes;}
     public List<Edge> edges(){return edges;}
     public List<Issue> issues(){return issues;}
+    /** Additive projection; existing nodes/edges and source geometry are preserved. */
+    static DocumentGraph extend(DocumentGraph base,Collection<Node> additions,Collection<Edge> links,Collection<Issue> extra){
+        var nodes=new LinkedHashMap<>(base.nodes);var edges=new LinkedHashSet<>(base.edges);var issues=new ArrayList<>(base.issues);
+        for(var node:additions)if(nodes.putIfAbsent(node.id(),node)!=null)throw new IllegalArgumentException("Duplicate graph node");
+        for(var link:links){
+            if(!nodes.containsKey(link.from())||!nodes.containsKey(link.to()))throw new IllegalArgumentException("Unresolved graph endpoint");
+            edges.add(link);
+        }
+        issues.addAll(extra);return new DocumentGraph(nodes,new ArrayList<>(edges),issues);
+    }
     static String pageId(EvidenceCatalog c,int page){return c.observationSetId()+"/page/"+page;}
     static String tableId(EvidenceCatalog c,int page,int table){return pageId(c,page)+"/table/"+table;}
     static String cellId(String table,int row,int column){return table+"/cell/"+row+"/"+column;}

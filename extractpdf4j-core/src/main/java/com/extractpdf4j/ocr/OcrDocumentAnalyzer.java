@@ -133,6 +133,11 @@ public final class OcrDocumentAnalyzer {
         return label!=null&&key!=null&&key.equals(DefaultAliases.VALUES.get(label.strip().toLowerCase(Locale.ROOT)));
     }
 
+    /** Canonical role for an exact observed label; never a fuzzy OCR repair. */
+    public static Optional<String> canonicalDefaultAlias(String label){
+        return label==null?Optional.empty():Optional.ofNullable(DefaultAliases.VALUES.get(label.strip().toLowerCase(Locale.ROOT)));
+    }
+
     public Page analyze(OcrEvidence original) {
         List<OcrEvidence.Field> source=original.fields();
         List<Word> observed=IntStream.range(0,source.size()).mapToObj(i->{

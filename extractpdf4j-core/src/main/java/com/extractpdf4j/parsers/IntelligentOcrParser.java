@@ -114,6 +114,10 @@ public final class IntelligentOcrParser extends BaseParser {
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence() {return lastDocument.intelligence();}
     /** Parse using the existing unified OCR mode, then project an evidence-first result. */
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult parseIntelligence() throws IOException {return parseDocument().intelligence();}
+    /** Explicit Phase 4 result without rerunning OCR or changing legacy modes. */
+    public com.extractpdf4j.intelligence.SemanticDocumentResult semanticIntelligence(){return lastDocument.semanticIntelligence();}
+    /** Use the caller's existing unified OCR configuration, then interpret its evidence. */
+    public com.extractpdf4j.intelligence.SemanticDocumentResult parseSemanticIntelligence() throws IOException {return parseDocument().semanticIntelligence();}
     public List<OcrEvidence> ocrEvidence() {return lastDocument.pages().stream().map(OcrDocument.Page::evidence).toList();}
 
     /** Parses PDF files or single-frame PNG/JPEG files. For images, DPI determines coordinate units. */
@@ -163,7 +167,7 @@ public final class IntelligentOcrParser extends BaseParser {
             pixels+=estimate;
             BufferedImage image=renderer.renderImageWithDPI(page-1,renderDpi,ImageType.GRAY);
             try {
-                var result=recognizePage(image,page,renderDpi,started);
+                var result=recognizePage(image,page,renderDpi,started,pdf);
                 if(result.observationCount()>maxDocumentTokens-tokenCount)throw new IOException("OCR document token budget exceeded");
                 tokenCount+=result.observationCount();
                 consumer.accept(result);
@@ -176,12 +180,12 @@ public final class IntelligentOcrParser extends BaseParser {
         checkPixels(image.getWidth(),image.getHeight());
         if((long)image.getWidth()*image.getHeight()>maxDocumentPixels)throw new IOException("OCR document pixel budget exceeded");
         if(selectedPages(1).isEmpty())return lastDocument;
-        var result=recognizePage(image,1,sourceDpi,System.nanoTime());
+        var result=recognizePage(image,1,sourceDpi,System.nanoTime(),null);
         if(result.observationCount()>maxDocumentTokens)throw new IOException("OCR document token budget exceeded");
         lastDocument=new OcrDocument(List.of(result),fieldSchema.validate(List.of(result)));
         return lastDocument;
     }
-    private OcrDocument.Page recognizePage(BufferedImage image,int pageNumber,double dpi,long started)throws IOException {
+    private OcrDocument.Page recognizePage(BufferedImage image,int pageNumber,double dpi,long started,PDDocument pdf)throws IOException {
         checkDeadline(started);
         var decision=autoBoundary==null
                 ? OcrAdaptivePreparation.proposePhotograph(image,imageOptions)
@@ -225,6 +229,10 @@ public final class IntelligentOcrParser extends BaseParser {
             notes.add("Advanced page evidence unresolved: insufficient reliable word observations");
             page=page.withPreparation(notes);
         }
+        if(advancedSpatialLayout&&options.content()==OcrEngine.Content.PRINTED)
+            page=OcrPrintedCellConsensus.recover(image,dpi,page,provider,selectedLanguage,analyzer,()->checkDeadline(started));
+        if(pdf!=null&&advancedSpatialLayout&&options.content()==OcrEngine.Content.PRINTED)
+            page=OcrNativeWordConsensus.recover(pdf,page,analyzer,()->checkDeadline(started));
         if(regionRouter!=null)page=regionRouter.recover(image,dpi,page,options.content(),selectedLanguage,analyzer,()->checkDeadline(started));
         else if(neuralRegionRecovery&&neuralRecovery!=null)page=OcrRegionRecovery.recover(image,dpi,page,neuralRecovery,selectedLanguage,analyzer,()->checkDeadline(started));
         if(visualArtifacts)page=page.withArtifacts(OcrVisualArtifacts.detect(image,dpi,page.evidence()));

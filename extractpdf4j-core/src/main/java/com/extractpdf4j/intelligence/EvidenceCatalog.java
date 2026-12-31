@@ -82,7 +82,9 @@ public final class EvidenceCatalog {
                 try{
                     var ref=new Ref(id,p.number(),i);
                     var entry=new Entry(ref,f.rawText(),f.sourceBox(),f.sourcePolygon(),
-                            e.analysisBoxes().isEmpty()?null:e.analysisBoxes().get(i),e.engine(),"ocr_observation",
+                            e.analysisBoxes().isEmpty()?null:e.analysisBoxes().get(i),e.engine(),f.reason()!=null&&f.reason().startsWith("Observed caret from two source-pixel threshold profiles;")?"visual_caret_profile":
+                            f.reason()!=null&&f.reason().startsWith("Exact rendered word and independently positioned PDF text agree;")?"native_word_consensus":
+                            f.reason()!=null&&f.reason().startsWith("Two nested-cell source crops")?"nested_cell_crop_consensus":"ocr_observation",
                             f.confidence(),f.confidenceScope(),f.granularity(),f.status(),
                             f.reason()==null?"":f.reason(),f.observations());
                     entries.put(ref,entry);

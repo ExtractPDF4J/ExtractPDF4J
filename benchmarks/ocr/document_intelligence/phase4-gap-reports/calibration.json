@@ -1,0 +1,189 @@
+{
+  "split": "dev",
+  "acceptance_candidate": false,
+  "fit_families": 24,
+  "assessment_families": 16,
+  "model": [
+    {
+      "dimension": "CROSS_PAGE_RELATIONSHIP",
+      "support": "SUPPORTED",
+      "score_band": -1,
+      "n": 46,
+      "correct": 46,
+      "probability": 0.9791666666666666,
+      "families": 10
+    },
+    {
+      "dimension": "ENTITY_CLASSIFICATION",
+      "support": "CANDIDATE",
+      "score_band": -1,
+      "n": 162,
+      "correct": 162,
+      "probability": 0.9939024390243902,
+      "families": 9
+    },
+    {
+      "dimension": "LABEL_VALUE_ASSOCIATION",
+      "support": "SUPPORTED",
+      "score_band": 4,
+      "n": 172,
+      "correct": 172,
+      "probability": 0.9942528735632183,
+      "families": 12
+    },
+    {
+      "dimension": "OCR_RECOGNITION",
+      "support": "SUPPORTED",
+      "score_band": 0,
+      "n": 18,
+      "correct": 18,
+      "probability": 0.95,
+      "families": 3
+    },
+    {
+      "dimension": "OCR_RECOGNITION",
+      "support": "SUPPORTED",
+      "score_band": 4,
+      "n": 1623,
+      "correct": 1623,
+      "probability": 0.9993846153846154,
+      "families": 24
+    },
+    {
+      "dimension": "RECORD_COMPLETENESS",
+      "support": "SUPPORTED",
+      "score_band": -1,
+      "n": 103,
+      "correct": 103,
+      "probability": 0.9904761904761905,
+      "families": 23
+    },
+    {
+      "dimension": "SEMANTIC_INTERPRETATION",
+      "support": "CANDIDATE",
+      "score_band": -1,
+      "n": 203,
+      "correct": 203,
+      "probability": 0.9951219512195122,
+      "families": 15
+    },
+    {
+      "dimension": "SEMANTIC_INTERPRETATION",
+      "support": "SUPPORTED",
+      "score_band": -1,
+      "n": 575,
+      "correct": 575,
+      "probability": 0.9982668977469671,
+      "families": 23
+    },
+    {
+      "dimension": "SPATIAL_RECONSTRUCTION",
+      "support": "SUPPORTED",
+      "score_band": -1,
+      "n": 1036,
+      "correct": 1036,
+      "probability": 0.9990366088631984,
+      "families": 23
+    }
+  ],
+  "dimensions": {
+    "OCR_RECOGNITION": {
+      "labelled": 1074,
+      "covered": 1072,
+      "families": 16,
+      "coverage": 0.9981378026070763,
+      "brier": 2.835953369248432e-05,
+      "raw_brier_same_score_available": [
+        0.013363239241996214,
+        1072
+      ],
+      "ece": 0.0011681974741675823,
+      "calibrated_brier_score_available": 2.835953369248432e-05,
+      "gate_passed": true
+    },
+    "SPATIAL_RECONSTRUCTION": {
+      "labelled": 700,
+      "covered": 700,
+      "families": 16,
+      "coverage": 1.0,
+      "brier": 9.281224824677832e-07,
+      "raw_brier_same_score_available": [
+        null,
+        0
+      ],
+      "ece": 0.0009633911368015502,
+      "calibrated_brier_score_available": null,
+      "gate_passed": true
+    },
+    "ENTITY_CLASSIFICATION": {
+      "labelled": 108,
+      "covered": 108,
+      "families": 6,
+      "coverage": 1.0,
+      "brier": 3.718024985127906e-05,
+      "raw_brier_same_score_available": [
+        null,
+        0
+      ],
+      "ece": 0.0060975609756097615,
+      "calibrated_brier_score_available": null,
+      "gate_passed": true
+    },
+    "LABEL_VALUE_ASSOCIATION": {
+      "labelled": 127,
+      "covered": 127,
+      "families": 12,
+      "coverage": 1.0,
+      "brier": 3.302946228035463e-05,
+      "raw_brier_same_score_available": [
+        0.02062992125984251,
+        127
+      ],
+      "ece": 0.005747126436781658,
+      "calibrated_brier_score_available": 3.302946228035463e-05,
+      "gate_passed": true
+    },
+    "RECORD_COMPLETENESS": {
+      "labelled": 57,
+      "covered": 57,
+      "families": 15,
+      "coverage": 1.0,
+      "brier": 9.070294784580434e-05,
+      "raw_brier_same_score_available": [
+        null,
+        0
+      ],
+      "ece": 0.00952380952380949,
+      "calibrated_brier_score_available": null,
+      "gate_passed": true
+    },
+    "CROSS_PAGE_RELATIONSHIP": {
+      "labelled": 34,
+      "covered": 34,
+      "families": 9,
+      "coverage": 1.0,
+      "brier": 0.0004340277777777793,
+      "raw_brier_same_score_available": [
+        null,
+        0
+      ],
+      "ece": 0.02083333333333337,
+      "calibrated_brier_score_available": null,
+      "gate_passed": true
+    },
+    "SEMANTIC_INTERPRETATION": {
+      "labelled": 501,
+      "covered": 501,
+      "families": 15,
+      "coverage": 1.0,
+      "brier": 0.009952102742262546,
+      "raw_brier_same_score_available": [
+        null,
+        0
+      ],
+      "ece": 0.0076945318898492595,
+      "calibrated_brier_score_available": null,
+      "gate_passed": true
+    }
+  }
+}

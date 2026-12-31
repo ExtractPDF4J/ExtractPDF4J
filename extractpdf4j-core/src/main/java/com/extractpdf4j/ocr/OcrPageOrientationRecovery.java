@@ -64,21 +64,75 @@ public final class OcrPageOrientationRecovery {
             // If residual reliable original words contradict the alternate at
             // the same physical location, mark only the alternate claim for
             // review. Both observations and their raw scores are retained.
-            candidate=markConflicts(baseline.evidence(),candidate,psm);
+            // The unrotated recognizer can produce confident gibberish at a
+            // few locations. A second independently segmented upright pass
+            // must confirm individual literals before provisional geometry
+            // is allowed to support semantics. Preserve both full attempts.
+            OcrEvidence independentlySegmented=null;
+            if(provisional){
+                int confirmationPsm=psm==4?11:4;
+                checkpoint.run();
+                independentlySegmented=new OcrPipeline(primary,List.of(),bounded,layout,rotated,validators,false)
+                        .recognize(image,baseline.number(),dpi,language,confirmationPsm).evidence();
+                checkpoint.run();
+            }
+            var consensus=independentlySegmented==null?Optional.<OcrEvidence>empty():confirmUpright(candidate,independentlySegmented);
+            boolean verified=consensus.isPresent();
+            candidate=verified?consensus.orElseThrow():markConflicts(baseline.evidence(),candidate,psm);
             var selected=analyzer.analyze(candidate);
             var notes=new ArrayList<String>();
-            notes.add(retained?"OSD-supported "+turns*90+" degree alternate selected after high-confidence source coverage and retention checks; primary observations retained":
+            notes.add(verified?"OSD-supported "+turns*90+" degree alternate selected after independent upright segmentation agreement; all attempts retained":retained?"OSD-supported "+turns*90+" degree alternate selected after high-confidence source coverage and retention checks; primary observations retained":
                     "OSD-supported "+turns*90+" degree alternate selected as a provisional layout hypothesis after substantial recognition improvement; competing primary observations retained");
-            if(provisional)notes.add("Advanced page evidence unresolved: orientation observations require independent validation");
-            return new Outcome(selected,List.of(
-                    new OcrPageRecovery.Attempt("PRIMARY_ORIENTATION",false,baseline.evidence(),baseline.fields(),baseline.classification()),
-                    new OcrPageRecovery.Attempt(strategy,true,selected.evidence(),selected.fields(),selected.classification())),
-                    notes,true);
+            if(verified)notes.add("Spatial orientation: analysis rotated "+turns*90+" degrees; independently segmented upright observations agree; unsupported tokens remain unresolved");
+            else if(provisional)notes.add("Advanced page evidence unresolved: orientation observations require independent validation");
+            var attempts=new ArrayList<OcrPageRecovery.Attempt>();
+            attempts.add(new OcrPageRecovery.Attempt("PRIMARY_ORIENTATION",false,baseline.evidence(),baseline.fields(),baseline.classification()));
+            if(independentlySegmented!=null){
+                var confirmation=analyzer.analyze(independentlySegmented);
+                attempts.add(new OcrPageRecovery.Attempt("UPRIGHT_SEGMENTATION_CONFIRMATION",false,confirmation.evidence(),confirmation.fields(),confirmation.classification()));
+            }
+            attempts.add(new OcrPageRecovery.Attempt(strategy,true,selected.evidence(),selected.fields(),selected.classification()));
+            return new Outcome(selected,attempts,notes,true);
         }catch(IOException e){
             if(Thread.currentThread().isInterrupted())throw e;
             checkpoint.run(); // propagate document budget failure, not a retry success
             return new Outcome(baseline,List.of(),List.of("Orientation alternate unavailable; primary retained"),true);
         }
+    }
+    /** Exact one-to-one source matches only, never a majority-vote edit.
+     * Confirmed geometry requires at least 95% word coverage. Unmatched or
+     * contradictory tokens retain REVIEW_REQUIRED even on a verified page.
+     * The unrotated full observation remains a separate recovery attempt. */
+    static Optional<OcrEvidence> confirmUpright(OcrEvidence first,OcrEvidence second){
+        if(first.fields().size()<8||second.fields().size()<8||
+                (long)first.fields().size()*second.fields().size()>2_000_000||
+                first.analysisBoxes().size()!=first.fields().size()||second.analysisBoxes().size()!=second.fields().size())return Optional.empty();
+        var out=new ArrayList<OcrEvidence.Field>();
+        var used=new HashSet<Integer>();int agreed=0,content=0;
+        for(var f:first.fields()){
+            if(content(f))content++;
+            var matches=new ArrayList<Integer>();
+            boolean contrary=false;
+            for(int i=0;i<second.fields().size();i++){
+                var g=second.fields().get(i);
+                if(!sameLocation(f.sourceBox(),g.sourceBox()))continue;
+                if(strong(g)&&!g.rawText().equals(f.rawText()))contrary=true;
+                if(!used.contains(i)&&strong(f)&&strong(g)&&f.rawText().equals(g.rawText()))matches.add(i);
+            }
+            boolean ok=!contrary&&matches.size()==1;
+            var obs=new ArrayList<>(f.observations());
+            if(ok){
+                int i=matches.get(0);used.add(i);obs.addAll(second.fields().get(i).observations());
+                if(content(f))agreed++;
+            }
+            out.add(new OcrEvidence.Field(f.rawText(),f.sourceBox(),f.confidence(),
+                    ok?OcrEvidence.Status.CONFIRMED:OcrEvidence.Status.REVIEW_REQUIRED,obs,
+                    ok?"Two upright segmentations agree at the original source location":"Upright segmentations did not independently confirm literal",
+                    f.confidenceScope(),f.granularity(),f.sourcePolygon()));
+        }
+        if(content==0||agreed*100<95*content)return Optional.empty();
+        return Optional.of(new OcrEvidence(first.page(),first.dpi(),first.engine(),out,first.tableRegions(),
+                first.warnings(),first.layout(),first.analysisBoxes()));
     }
     private static Outcome unchanged(Page page){return new Outcome(page,List.of(),List.of(),false);}
     /** Require a clear quality improvement and retention of strong original

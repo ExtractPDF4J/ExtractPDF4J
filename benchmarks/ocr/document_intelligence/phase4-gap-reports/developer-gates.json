@@ -1,0 +1,16 @@
+{
+  "split": "dev",
+  "acceptance_candidate": false,
+  "gates": {
+    "common_regression": true,
+    "unfamiliar_document": true,
+    "cross_page": true,
+    "complex_rotation": true,
+    "scientific_and_nested": true,
+    "calibration": true
+  },
+  "passed": true,
+  "unchanged_page_local_record_recall": 0.9459459459459459,
+  "canonical_field_recall": 0.9090909090909091,
+  "classification_accuracy": 0.9285714285714286
+}

@@ -57,6 +57,10 @@ public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence() {
         return com.extractpdf4j.intelligence.DocumentIntelligenceResult.from(this);
     }
+    /** Explicit Phase 4 semantic projection of this same observation set. */
+    public com.extractpdf4j.intelligence.SemanticDocumentResult semanticIntelligence(){
+        return com.extractpdf4j.intelligence.SemanticDocumentResult.from(this);
+    }
     public List<Table> tables() {
         return pages.stream().flatMap(p -> p.evidence().layout().tables().stream()).map(OcrLayout.Grid::asTable).toList();
     }
