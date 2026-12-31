@@ -164,7 +164,7 @@ public sealed interface IntelligenceValue permits IntelligenceValue.Observed,Int
         // an apparent multi-line/rotated span must wait for layout recovery.
         if("legacy_field:inline".equals(provenance)&&!commonHorizontalBand(selected))
             return unresolved(Reason.AMBIGUOUS_SOURCE_GEOMETRY,candidate,provenance,selectedRefs);
-        if(selected.stream().anyMatch(e->uncertain(e)&&!(useCorroboration&&corroborated(e))))
+        if(selected.stream().anyMatch(e->uncertain(e)&&!(useCorroboration&&(corroborated(e)||SemanticTables.visualCaret(e)||SemanticTables.nativeWord(e)))))
             return unresolved(Reason.UNCERTAIN_OBSERVATION,candidate,provenance,selectedRefs);
         var raw=new ArrayList<String>();
         for(int i=0;i<pieces.size();i++){

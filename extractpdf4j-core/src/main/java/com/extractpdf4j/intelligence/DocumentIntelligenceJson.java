@@ -82,6 +82,16 @@ public final class DocumentIntelligenceJson {
             boolean first=true;for(var e:x.observedRoleClaimIds().entrySet()){if(!first)s.append(',');first=false;s.append(q(e.getKey())).append(':');strings(s,e.getValue());}
             s.append("},\"unresolvedRoles\":");strings(s,x.unresolvedRoles());s.append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
         });
+        s.append(",\"logicalRecords\":");array(s,result.logicalRecords(),x->{
+            s.append("{\"fragmentIds\":");strings(s,x.fragmentIds());s.append(",\"complete\":").append(x.complete())
+                .append(",\"observedRoleClaimIds\":{");boolean first=true;
+            for(var e:x.observedRoleClaimIds().entrySet()){if(!first)s.append(',');first=false;s.append(q(e.getKey())).append(':');strings(s,e.getValue());}
+            s.append("},\"unresolvedRoles\":");strings(s,x.unresolvedRoles());s.append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
+        });
+        s.append(",\"openSchemaAttributes\":");array(s,result.openSchemaAttributes(),x->{
+            s.append("{\"id\":").append(q(x.id())).append(",\"page\":").append(x.page()).append(",\"label\":");value(s,x.label());
+            s.append(",\"value\":");value(s,x.value());s.append('}');
+        });
         s.append(",\"confidenceAssessments\":");array(s,result.confidenceAssessments(),x->{
             s.append("{\"subjectId\":").append(q(x.subjectId())).append(",\"dimension\":").append(q(x.dimension().name()))
                 .append(",\"support\":").append(q(x.support().name())).append(",\"minimumRawOcrConfidence\":")

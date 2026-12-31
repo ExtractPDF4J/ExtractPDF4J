@@ -94,3 +94,47 @@ document-cluster bootstrap intervals, and worst-case counts. Do not claim
 zero population hallucination from a zero count in a small sample. A separate
 independent frozen acceptance run is required; this diagnostic runner is not
 the acceptance evaluator.
+
+## Gap-closure extensions (same Phase 4 protocol)
+
+Use [phase4-gap-validation-exclusions.json](phase4-gap-validation-exclusions.json)
+instead of the earlier catalog. It is a strict superset, including the
+calibration-only development families. Annotation extensions:
+
+* `open_schema_truth`: exhaustive literal unfamiliar label/value pairs
+  (`page, label, value`, each value includes source page, box and exact text).
+  Include negative controls such as duplicate labels and conflicting values.
+  No canonical semantic key is guessed when unfamiliar vocabulary is observed.
+* `logical_record_truth`: complete chains, with `from_page, to_page, roles`
+  (same exact per-role source objects as adjacent continuation truth, spanning
+  any number of pages). Include partial/missing/conflicting chain controls and
+  ground truth for each adjacent edge as well. Full business record truth
+  still includes cross-page records. The supplementary business-record metric
+  matches local and logical record predictions one-to-one against that same
+  original denominator; the previous page-local strict metric is retained.
+* `entity_truth`: exhaustive `page, kind, text, box` for format candidates
+  (DATE, CURRENCY_AMOUNT, EMAIL, URL, PHONE, IBAN). Do not assert true identity
+  from formatting. Also exhaustively label fields, cells, semantic roles,
+  correct/incorrect associations and explicitly linked records.
+* For calibration, preregister a separately labelled rights-cleared calibration
+  family set, and a disjoint assessment family set. Use the same fixed
+  SHA-256 family partition rule (first byte modulo 3 == 0 is assessment);
+  ensure at least two fit families per stratum and at least 20 assessment
+  labelled predictions across two families per dimension. Include positive
+  and negative outcomes with a wide range of scores, rotations, handwritten
+  and digital/scan cases; count and describe abstentions separately. The
+  developer-calibration runner intentionally rejects validation and frozen
+  manifests. On the independent evaluator's own machine, map opaque case
+  ordinals to manifest family IDs and use `SemanticCalibration.fit(...,10,2)`
+  on labelled fit predictions only and `Model.evaluate(...)` on disjoint
+  assessment families; use fixed raw score bands, minimum 95% coverage of
+  annotated predictions and ECE <= 0.05 for each dimension, report Brier
+  and matched-sample raw Brier (where a raw score exists). No calibration
+  estimate for unrepresented strata. Never silently turn a calibrated
+  probability into an observed value or trust it as evidence.
+* Do not use independent validation or frozen acceptance inputs to debug,
+  tune or choose thresholds. Keep developer reports visibly separate. Report
+  per-document-type sample counts, complete denominators, descriptive 95%
+  intervals, worst-case counts, unresolved values, and exact source audit.
+  Only the independent frozen acceptance evaluator may assess the ultimate
+  95% precision/recall, zero hallucination target.

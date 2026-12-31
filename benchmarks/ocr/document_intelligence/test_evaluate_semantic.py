@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from api_contract import inventory, diff
 from unittest.mock import patch
-from evaluate_semantic import valid_derived, failure, score, validate, confidence_audit, continued_record_scores
+from evaluate_semantic import valid_derived, failure, score, validate, confidence_audit, continued_record_scores, business_record_scores, logical_record_scores, open_schema_scores
 
 class SemanticEvaluatorTest(unittest.TestCase):
     def test_merged_api_contract_when_core_built(self):
@@ -57,6 +57,31 @@ class SemanticEvaluatorTest(unittest.TestCase):
             for roles in ({"amount":["b/value/amount"]},{**link["observedRoleClaimIds"],"amount":["a/value/amount"]}):
                 doc["semantic"]["recordContinuations"]=[{**link,"observedRoleClaimIds":roles}]
                 self.assertEqual(1,continued_record_scores({},doc)["record_continuation_invalid"])
+    def test_logical_records_keep_original_truth_and_reject_duplicate_predictions(self):
+        def v(page,text,ref):
+            return {"page":page,"observedText":text,"sourceBox":[0,0,10,10],"normalized":{"type":"TEXT","value":text},"state":"OBSERVED","evidenceRefs":[ref]}
+        a={"id":"a","page":1,"kind":"INVOICE_LINE","complete":False,"values":{"record_reference":v(1,"R-1","r1"),"description":v(1,"Part","d")}}
+        b={"id":"b","page":2,"kind":"INVOICE_LINE","complete":False,"values":{"record_reference":v(2,"R-1","r2"),"amount":v(2,"5.00","m")}}
+        roles={"record_reference":["a/value/record_reference","b/value/record_reference"],"description":["a/value/description"],"amount":["b/value/amount"]}
+        link={"fromRecordId":"a","toRecordId":"b","verified":True,"complete":True,"unresolvedRoles":[],"evidenceRefs":["r1","r2","d","m"],"observedRoleClaimIds":roles}
+        logical={"fragmentIds":["a","b"],"complete":True,"unresolvedRoles":[],"evidenceRefs":link["evidenceRefs"],"observedRoleClaimIds":roles}
+        doc={"records":[a,b],"graph":{"edges":[{"from":"a","to":"b","relation":"CONTINUES_RECORD"}]},"evidence":[{"id":r} for r in link["evidenceRefs"]],"semantic":{"recordContinuations":[link],"logicalRecords":[logical]}}
+        case={"records":[{"kind":"INVOICE_LINE","values":{k:{"page":x["page"],"text":x["observedText"],"box":x["sourceBox"],"type":"text"} for k,x in {**b["values"],**a["values"]}.items()}}]}
+        with patch("evaluate_semantic.supported",return_value=True):
+            self.assertEqual({"business_record_pred":1,"business_record_match":1},business_record_scores(case,doc))
+            doc["semantic"]["logicalRecords"]=[logical,logical]
+            self.assertEqual({"business_record_pred":2,"business_record_match":1},business_record_scores(case,doc))
+            doc["semantic"]["logicalRecords"]=[{**logical,"observedRoleClaimIds":{**roles,"amount":["a/value/amount"]}}]
+            self.assertEqual(0,business_record_scores(case,doc)["business_record_match"])
+            self.assertEqual(1,logical_record_scores(case,doc)["logical_record_invalid"])
+    def test_calibration_strata_do_not_fill_missing_labels(self):
+        from calibrate_semantic import fit,evaluate,holdout
+        x={"dimension":"OCR_RECOGNITION","support":"SUPPORTED","raw":95,"correct":True}
+        self.assertEqual({},fit([("only",x)]*20))
+        model=fit([("a",x)]*10+[("b",x)]*10)
+        self.assertEqual(1,evaluate([("c",x)],model)["coverage"])
+        self.assertEqual(0,evaluate([("c",{**x,"raw":25})],model)["coverage"])
+        self.assertTrue(holdout("phase4-calibration-family-0"))
     def test_invalid_annotation_refuses(self):
         with self.assertRaises(ValueError):
             validate({"reconciliation_truth":[{"page":1,"operation":"UNKNOWN","status":"MISMATCH","target_role":"a","target_text":"12","target_box":[0,0,1,1]}]})

@@ -29,12 +29,14 @@ public final class SemanticDocumentResult {
     private final List<SemanticFinancialReconciliation.Check> reconciliations;
     private final List<SemanticConfidence.Assessment> confidenceAssessments;
     private final List<SemanticRecordContinuation.Link> recordContinuations;
+    private final List<SemanticOpenSchema.Attribute> openSchemaAttributes;
     private SemanticDocumentResult(DocumentIntelligenceResult projection,List<Association> associations,List<Section> sections,
                                    List<Context> contexts,List<SemanticFinancialReconciliation.Check> reconciliations,List<SemanticRecordContinuation.Link> recordContinuations){
         this.projection=projection;this.associations=List.copyOf(associations);this.sections=List.copyOf(sections);
         this.contexts=List.copyOf(contexts);this.reconciliations=List.copyOf(reconciliations);
         this.recordContinuations=List.copyOf(recordContinuations);
         this.confidenceAssessments=SemanticConfidence.assess(this);
+        this.openSchemaAttributes=SemanticOpenSchema.infer(projection);
     }
     public DocumentIntelligenceResult projection(){return projection;}
     public List<Association> associations(){return associations;}
@@ -42,6 +44,8 @@ public final class SemanticDocumentResult {
     public List<Context> contexts(){return contexts;}
     public List<SemanticFinancialReconciliation.Check> reconciliations(){return reconciliations;}
     public List<SemanticRecordContinuation.Link> recordContinuations(){return recordContinuations;}
+    public List<SemanticRecordContinuation.LogicalRecord> logicalRecords(){return SemanticRecordContinuation.logicalRecords(projection,recordContinuations);}
+    public List<SemanticOpenSchema.Attribute> openSchemaAttributes(){return openSchemaAttributes;}
     public List<SemanticConfidence.Assessment> confidenceAssessments(){return confidenceAssessments;}
     public boolean requiresReview(){return projection.requiresReview()||associations.stream().anyMatch(a->!a.verified())||
             reconciliations.stream().anyMatch(c->c.status()==SemanticFinancialReconciliation.Status.MISMATCH||c.status()==SemanticFinancialReconciliation.Status.INSUFFICIENT_EVIDENCE);}
@@ -147,6 +151,17 @@ public final class SemanticDocumentResult {
                     edges.add(new Edge(DocumentGraph.tableId(cat,previousPage.number(),prior.index()),DocumentGraph.tableId(cat,page,0),Relation.CONTINUES_TABLE));
                 }
             }
+            // An intermediate page may contain only a single fragment.
+            // Repeated explicit headers, identity and the record cue allow
+            // that physical row to participate in a chain without a full row.
+            if(previousPage!=null&&page==previousPage.number()+1&&analyzed.isEmpty()&&
+                    p.evidence().layout().tables().size()==1&&models.getOrDefault(previousPage.number(),List.of()).size()==1&&
+                    !SpatialSemanticAssociations.provisional(previousPage)&&
+                    sameIdentity(fields,previousPage.number(),page)&&SemanticRecordContinuation.hasCue(cat,p)){
+                var prior=models.get(previousPage.number()).get(0);
+                var fragment=SemanticTables.continuingFragment(p,cat,prior,0,p.evidence().layout().tables().get(0));
+                if(fragment!=null)analyzed.add(fragment);
+            }
             models.put(page,List.copyOf(analyzed));
             for(var m:analyzed){
                 String tableId=DocumentGraph.tableId(cat,page,m.index());var g=m.grid();
@@ -178,7 +193,10 @@ public final class SemanticDocumentResult {
                 for(int row=m.firstDataRow();row<g.rows();row++){
                     var rowCells=SemanticTables.row(m,row);
                     boolean identified=SemanticTables.identifiedFragment(rowCells,m.kind());
-                    if(!SemanticTables.meaningful(rowCells,m.kind())&&!identified)continue;
+                    boolean boundary=(row==m.firstDataRow()||row==g.rows()-1)&&
+                            g.kind()==OcrLayout.Kind.RULED_TABLE&&(SemanticTables.boundaryFragment(rowCells,m.kind())||
+                                        row==m.firstDataRow()&&!rowCells.isEmpty()&&!SemanticTables.meaningful(rowCells,m.kind())&&SemanticRecordContinuation.hasCue(cat,p));
+                    if(!SemanticTables.meaningful(rowCells,m.kind())&&!identified&&!boundary)continue;
                     final int ri=row;
                     var prev=records.stream().filter(x->x.page()==page&&x.tableIndex()==m.index()&&x.rowIndex()==ri).toList();
                     if(prev.size()>1||prev.size()==1&&prev.get(0).kind()!=m.kind())continue;
@@ -193,8 +211,8 @@ public final class SemanticDocumentResult {
                                 !(role.equals("date")&&Set.of("semantic_date_literal_order_unresolved","semantic_verified_header_boundary_literal").contains(value.method())))continue;
                         roleValues.put(role,value);
                     }
-                    if(identified){
-                        if(!(roleValues.get("record_reference") instanceof IntelligenceValue.Observed)&&!SemanticTables.meaningful(rowCells,m.kind()))continue;
+                    if(identified||boundary){
+                        if(identified&&!(roleValues.get("record_reference") instanceof IntelligenceValue.Observed)&&!SemanticTables.meaningful(rowCells,m.kind()))continue;
                         for(String role:SemanticTables.requiredIdentifiedRoles(m))roleValues.putIfAbsent(role,
                                 IntelligenceValue.unresolved(IntelligenceValue.Reason.ABSENT_VALUE,null,"semantic_identified_fragment",List.of()));
                         if(m.kind()==OcrSemanticRecords.Kind.BANK_TRANSACTION&&!roleValues.containsKey("debit")&&!roleValues.containsKey("credit"))

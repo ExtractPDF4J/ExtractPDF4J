@@ -88,6 +88,12 @@ final class SemanticTables {
                 row.containsKey("record_reference")&&referenceLiteral(row.get("record_reference").text())&&
                 row.size()>=2&&shape(row);
     }
+    static boolean boundaryFragment(Map<String,OcrLayout.Cell> row,OcrSemanticRecords.Kind kind){
+        return Set.of(OcrSemanticRecords.Kind.INVOICE_LINE,OcrSemanticRecords.Kind.RECEIPT_LINE,
+                OcrSemanticRecords.Kind.CLAIM_LINE,OcrSemanticRecords.Kind.BANK_TRANSACTION).contains(kind)&&
+                row.size()>=2&&shape(row)&&!meaningful(row,kind)&&
+                row.keySet().stream().anyMatch(k->!k.equals("record_reference"));
+    }
     static Set<String> requiredIdentifiedRoles(Model model){
         var result=new LinkedHashSet<String>();for(var h:model.headers().values())result.add(h.role());
         // On a bank statement debit and credit are alternatives, not two
@@ -169,6 +175,28 @@ final class SemanticTables {
         }
         return candidate;
     }
+    /** A one-row physical fragment may inherit a previously verified schema
+     * only with repeated exact headers. Caller checks identity and cue.
+     * It cannot itself establish a schema or invent a missing value. */
+    static Model continuingFragment(OcrDocument.Page page,EvidenceCatalog cat,Model prior,int index,OcrLayout.Grid grid){
+        if(SpatialSemanticAssociations.provisional(page)||grid.kind()!=OcrLayout.Kind.RULED_TABLE||
+                grid.rows()!=2||grid.columns()!=prior.grid().columns()||!allowedWarnings(grid))return null;
+        var headers=new LinkedHashMap<Integer,Header>();var seen=new HashSet<Integer>();
+        for(var c:grid.cells()){
+            if(c.rowSpan()!=1||c.columnSpan()!=1||c.tokenIndices().stream().anyMatch(i->!seen.add(i)))return null;
+            if(c.row()==0){
+                var h=prior.headers().get(c.column());
+                if(h==null||!role(c.text(),context(page)).filter(h.role()::equals).isPresent()||
+                        !(observeCell(page,cat,grid,c,true) instanceof IntelligenceValue.Observed))return null;
+                headers.put(c.column(),new Header(page.number(),index,h.role(),c));
+            }
+        }
+        if(headers.size()!=prior.headers().size())return null;
+        var m=new Model(index,grid,prior.kind(),headers,1,false);var row=row(m,1);
+        if(row.isEmpty()||meaningful(row,m.kind())||!shape(row)||
+                row.values().stream().anyMatch(c->!(observeCell(page,cat,grid,c,false) instanceof IntelligenceValue.Observed)))return null;
+        return m;
+    }
     private static boolean allowedWarnings(OcrLayout.Grid grid){
         // A topology hypothesis can be independently verified; warnings
         // describing missing geometry, partial rules, uncertain merges or
@@ -243,8 +271,21 @@ final class SemanticTables {
         // operators, exponents and visually similar scientific glyphs.
         boolean symbolic=e.rawText().codePoints().anyMatch(Character::isDigit)&&e.rawText().codePoints().anyMatch(Character::isLetter)&&
                 e.rawText().codePoints().anyMatch(cp->"*^×·÷/".indexOf(cp)>=0);
-        if(symbolic)return IntelligenceValue.corroborated(e);
-        return e.confidence()>=80||IntelligenceValue.corroborated(e);
+        if(symbolic)return IntelligenceValue.corroborated(e)||visualCaret(e);
+        return e.confidence()>=80||IntelligenceValue.corroborated(e)||nativeWord(e);
+    }
+    static boolean nativeWord(EvidenceCatalog.Entry e){
+        return e.status()==OcrEvidence.Status.CONFIRMED&&e.method().equals("native_word_consensus")&&
+                e.reason().startsWith("Exact rendered word and independently positioned PDF text agree;")&&
+                e.alternatives().stream().anyMatch(a->"pdfbox-native-text".equals(a.engine())&&a.confidence()==-1&&e.rawText().equals(a.text()))&&
+                e.alternatives().stream().anyMatch(a->!"pdfbox-native-text".equals(a.engine())&&e.rawText().equals(a.text()))&&
+                e.alternatives().stream().noneMatch(a->a.confidence()>=65&&!e.rawText().equals(a.text()));
+    }
+    static boolean visualCaret(EvidenceCatalog.Entry e){
+        return e.status()==OcrEvidence.Status.CONFIRMED&&e.rawText().contains("^")&&e.method().equals("visual_caret_profile")&&e.confidence()==-1&&
+                e.reason().startsWith("Observed caret from two source-pixel threshold profiles;")&&
+                Set.of("visual-caret-profile-100","visual-caret-profile-180").stream().allMatch(engine->
+                        e.alternatives().stream().anyMatch(a->engine.equals(a.engine())&&e.rawText().equals(a.text())&&a.confidence()==-1));
     }
     private static boolean boundaryStroke(OcrLayout.Grid grid,OcrLayout.Cell cell,EvidenceCatalog.Entry entry){
         if(grid.kind()!=OcrLayout.Kind.RULED_TABLE||!entry.rawText().equals("|"))return false;
@@ -304,7 +345,9 @@ final class SemanticTables {
             final int v=row;
             var boxes=grid.cells().stream().filter(c->c.row()==v&&c.columnSpan()==1&&c.rowSpan()==1&&!c.tokenIndices().isEmpty())
                     .map(c->geometry(c,p,cat,analysis)).filter(Objects::nonNull).toList();
-            if(boxes.size()<2)return false;
+            if(boxes.isEmpty()||boxes.size()==1&&(grid.kind()!=OcrLayout.Kind.RULED_TABLE||v!=1&&v!=grid.rows()-1))return false;
+            // A verified physical boundary row may contain a single literal;
+            // ownership is still checked by observeCell. No data is copied.
             // A wrapped description may be taller than other cells, but
             // every row must have a common vertical band.
             double top=boxes.stream().mapToDouble(Box::y).max().orElse(0),bottom=boxes.stream().mapToDouble(b->b.y()+b.height()).min().orElse(0);

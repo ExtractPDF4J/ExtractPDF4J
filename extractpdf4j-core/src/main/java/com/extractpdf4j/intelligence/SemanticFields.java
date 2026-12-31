@@ -78,6 +78,7 @@ final class SemanticFields {
             }
             String text=raw(ts);boolean colon=text.endsWith(":");String label=text.replaceFirst(":$","");
             var keys=vocabulary.get(SemanticTables.norm(label));
+            if(keys==null)keys=OcrDocumentAnalyzer.canonicalDefaultAlias(label).map(Set::of).orElse(null);
             if(keys==null||keys.size()!=1)continue;
             // Do not let "total" consume the prefix of "total tax", or
             // "account" the prefix of a longer explicitly observed label.
@@ -104,14 +105,14 @@ final class SemanticFields {
         // value runs qualify. Unknown free prose is not promoted.
         for(var span:spans){
             String key=labelKeys.get(span).iterator().next();
-            if(!span.delimiter()||type(key,"") == Type.TEXT&&!key.endsWith("_number"))continue;
+            if(!span.delimiter())continue;
             for(var line:lines){
                 Box lineBox=frameBox(line);
                 if(Math.abs(SemanticTables.cy(lineBox)-SemanticTables.cy(span.box()))>4*Math.max(span.box().height(),lineBox.height()))continue;
                 var runs=runs(line);
                 for(var run:runs){
                     Box rb=frameBox(run);
-                    if(Math.abs(SemanticTables.cx(rb)-SemanticTables.cx(span.box()))>28*Math.max(span.box().height(),rb.height()))continue;
+                    if(Math.abs(SemanticTables.cx(rb)-SemanticTables.cx(span.box()))>64*Math.max(span.box().height(),rb.height()))continue;
                     if(run.stream().anyMatch(span.tokens()::contains))continue;
                     // For same-line label:value, a contiguous run may
                     // contain the label; select the precisely following
@@ -166,7 +167,11 @@ final class SemanticFields {
         reasons.add("Exact semantic label with independent source tokens");
         if(s.delimiter()){support+=20;reasons.add("Explicit observed delimiter");}
         Box corridor;boolean horizontal=false;
-        if(dx>=0&&dx<=24*h&&yOverlap>=.55*h&&(dx<=12*h||s.delimiter()&&yOverlap>=.80*h)){
+        boolean completeBand=s.delimiter()&&words.stream().filter(e->{
+            Box q=frame(e);return Math.min(q.y()+q.height(),Math.min(a.y()+a.height(),b.y()+b.height()))-
+                    Math.max(q.y(),Math.max(a.y(),b.y()))>=.55*Math.min(h,q.height());
+        }).allMatch(e->s.tokens().contains(e)||value.source().contains(e));
+        if(dx>=0&&dx<=64*h&&yOverlap>=.55*h&&(dx<=12*h||s.delimiter()&&yOverlap>=.80*h&&(dx<=24*h||completeBand))){
             horizontal=true;support+=dx<=12*h?35:25;reasons.add(dx<=12*h?"Same-band value after label":"Distant same-band, explicit label and clear corridor");
             corridor=new Box(a.x()+a.width(),Math.max(a.y(),b.y()),Math.max(dx,.001),Math.max(yOverlap,.001));
         }else if(s.delimiter()&&dy>=0&&dy<=2.5*h&&xOverlap>=.65*Math.min(a.width(),b.width())&&Math.abs(a.x()-b.x())<1.5*h){
