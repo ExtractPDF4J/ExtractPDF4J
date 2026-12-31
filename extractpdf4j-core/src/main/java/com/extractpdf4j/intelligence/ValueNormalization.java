@@ -22,8 +22,8 @@ public final class ValueNormalization {
         }
     }
     private static final Pattern SPACE=Pattern.compile("[\\p{javaWhitespace}\\p{Z}]+");
-    private static final Pattern DECIMAL=Pattern.compile("-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?");
-    private static final Pattern MONEY=Pattern.compile("(?:(?<code>[A-Z]{3}) )?(?<number>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)");
+    private static final Pattern DECIMAL=Pattern.compile("[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?");
+    private static final Pattern MONEY=Pattern.compile("(?:(?<code>[A-Z]{3}) )?(?<number>[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)");
     public static String text(String raw){
         return SPACE.matcher(Normalizer.normalize(Objects.requireNonNull(raw),Normalizer.Form.NFC)).replaceAll(" ").strip();
     }

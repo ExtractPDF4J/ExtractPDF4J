@@ -58,6 +58,9 @@ public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
         return com.extractpdf4j.intelligence.DocumentIntelligenceResult.from(this);
     }
     /** Explicit Phase 4 semantic projection of this same observation set. */
+    public com.extractpdf4j.intelligence.BusinessDocumentResult businessIntelligence(){
+        return com.extractpdf4j.intelligence.BusinessDocumentResult.from(this);
+    }
     public com.extractpdf4j.intelligence.SemanticDocumentResult semanticIntelligence(){
         return com.extractpdf4j.intelligence.SemanticDocumentResult.from(this);
     }

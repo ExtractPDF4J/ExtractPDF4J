@@ -108,7 +108,40 @@ public final class DocumentIntelligenceJson {
             s.append("{\"page\":").append(x.page()).append(",\"legacyType\":").append(q(x.legacyType().name())).append(",\"semanticType\":").append(q(x.semanticType().name()))
                 .append(",\"basis\":").append(q(x.basis())).append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
         });
-        s.append(",\"reconciliations\":");array(s,result.reconciliations(),c->{
+        s.append(",\"reconciliations\":");array(s,result.reconciliations(),c->financialCheck(s,c));
+        return s.append("}}").toString();
+    }
+    /** Separate versioned domain projection; the Phase 4 JSON is preserved verbatim. */
+    public static String export(BusinessDocumentResult result){
+        Objects.requireNonNull(result);
+        var s=new StringBuilder("{\"schemaVersion\":1,\"source\":").append(export(result.source()));
+        s.append(",\"requiresReview\":").append(result.requiresReview()).append(",\"confidenceMeaning\":\"raw observation confidence, not calibrated business accuracy\",\"scopes\":");
+        array(s,result.scopes(),x->{
+            s.append("{\"page\":").append(x.page()).append(",\"kind\":").append(q(x.kind().name())).append(",\"basis\":").append(q(x.basis())).append(",\"evidenceRefs\":");
+            refs(s,x.evidenceRefs());s.append(",\"fields\":");array(s,x.fields(),c->businessClaim(s,c));s.append('}');
+        });
+        s.append(",\"records\":");array(s,result.records(),x->{
+            s.append("{\"id\":").append(q(x.id())).append(",\"kind\":").append(q(x.kind().name())).append(",\"complete\":").append(x.complete()).append(",\"origins\":");
+            array(s,x.origins(),o->s.append("{\"page\":").append(o.page()).append(",\"tableIndex\":").append(o.tableIndex()).append(",\"rowIndex\":").append(o.rowIndex()).append('}'));
+            s.append(",\"roles\":{");boolean first=true;
+            for(var e:x.roles().entrySet()){if(!first)s.append(',');first=false;s.append(q(e.getKey())).append(':');array(s,e.getValue(),c->businessClaim(s,c));}
+            s.append("},\"unresolvedRoles\":");strings(s,x.unresolvedRoles());s.append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
+        });
+        s.append(",\"links\":");array(s,result.links(),x->{
+            s.append("{\"kind\":").append(q(x.kind().name())).append(",\"fromPage\":").append(x.fromPage()).append(",\"toPage\":").append(x.toPage())
+                .append(",\"basis\":").append(q(x.basis())).append(",\"claimIds\":");strings(s,x.claimIds());s.append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
+        });
+        s.append(",\"checks\":");array(s,result.checks(),c->financialCheck(s,c));
+        s.append(",\"issues\":");array(s,result.issues(),x->{
+            s.append("{\"page\":").append(x.page()).append(",\"code\":").append(q(x.code())).append(",\"reason\":").append(q(x.reason())).append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
+        });
+        return s.append('}').toString();
+    }
+    private static void businessClaim(StringBuilder s,BusinessDocumentResult.Claim c){
+        s.append("{\"id\":").append(q(c.id())).append(",\"role\":").append(q(c.role())).append(",\"assertion\":");value(s,c.assertion());
+        s.append(",\"labelEvidence\":");refs(s,c.labelEvidence());s.append('}');
+    }
+    private static void financialCheck(StringBuilder s,SemanticFinancialReconciliation.Check c){
             s.append("{\"id\":").append(q(c.id())).append(",\"page\":").append(c.page()).append(",\"status\":").append(q(c.status().name()))
                 .append(",\"operation\":").append(q(c.operation().name())).append(",\"formula\":").append(q(c.formula())).append(",\"reason\":").append(q(c.reason()))
                 .append(",\"inputs\":");array(s,c.inputs(),i->financialInput(s,i));s.append(",\"target\":");
@@ -120,8 +153,6 @@ public final class DocumentIntelligenceJson {
                 refs(s,d.evidenceRefs());s.append(",\"inputs\":");array(s,d.inputs(),i->financialInput(s,i));s.append('}');
             }
             s.append(",\"difference\":").append(q(c.difference().map(java.math.BigDecimal::toPlainString).orElse(null))).append(",\"evidenceRefs\":");refs(s,c.evidenceRefs());s.append('}');
-        });
-        return s.append("}}").toString();
     }
     private static void financialInput(StringBuilder s,SemanticFinancialReconciliation.Input i){
         s.append("{\"claimId\":").append(q(i.claimId())).append(",\"role\":").append(q(i.role())).append(",\"assertion\":");value(s,i.assertion());s.append('}');

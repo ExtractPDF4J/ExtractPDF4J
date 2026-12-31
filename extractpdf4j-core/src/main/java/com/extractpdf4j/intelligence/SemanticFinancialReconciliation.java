@@ -81,7 +81,7 @@ public final class SemanticFinancialReconciliation {
                 }
                 if(single&&closing!=null)checks.add(compare(pid+"/reconcile/closing",page,Operation.IDENTITY,"last observed running balance = closing balance",List.of(operand(bank.get(bank.size()-1),"balance")),closing,currency));
             }
-            var claimed=field(result,page,"claim_amount","claimed_amount");var reimbursement=field(result,page,"benefit_amount","eligible_amount");
+            var claimed=field(result,page,"claim_amount","claimed_amount");var reimbursement=field(result,page,"benefit_amount");
             var contribution=field(result,page,"patient_contribution");
             if(claimed!=null&&(reimbursement!=null||contribution!=null))
                 checks.add(compare(pid+"/reconcile/claim",page,Operation.SUBTRACT,"claim amount − reimbursement = patient contribution",
