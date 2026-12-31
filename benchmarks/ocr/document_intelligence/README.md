@@ -273,3 +273,7 @@ measured development results and limitations, and
 [INDEPENDENT_SEMANTIC_VALIDATION.md](INDEPENDENT_SEMANTIC_VALIDATION.md)
 for the executable independent evaluator protocol. The semantic engine does
 not change the ordinary OCR/table outputs or previous strict opt-in result.
+
+See [PHASE4_FOLLOWUP.md](PHASE4_FOLLOWUP.md) for the follow-up implementation,
+33-document regression comparison, digital/mixed generator and guarded
+record continuation plus confidence-dimension diagnostics.

@@ -162,4 +162,75 @@ class Phase4SemanticIntelligenceTest {
         var negative=new OcrDocument(List.of(f.page(false),bad.page(false))).semanticIntelligence().projection();
         assertFalse(negative.records().stream().anyMatch(r->r.page()==2&&r.complete()));
     }
+    @Test void verifiedRotationKeepsSourceGeometryAndProvisionalStillAbstains(){
+        var tokens=List.of(new OcrEvidence.Field("Total:",new Box(60,20,12,35),98,OcrEvidence.Status.SINGLE_PASS,List.of(),"fixture"),
+                new OcrEvidence.Field("NZD 42.00",new Box(60,100,12,52),98,OcrEvidence.Status.SINGLE_PASS,List.of(),"fixture"));
+        var upright=List.of(new Box(20,60,35,12),new Box(100,60,52,12));
+        var evidence=new OcrEvidence(1,72,"fixture",tokens,List.of(),List.of(),OcrLayout.empty(),upright);
+        var p=new Page(1,new Classification(Type.INVOICE,List.of()),"",List.of(),List.of(),evidence)
+                .withPreparation(List.of("Advanced spatial/layout reconstruction enabled","Spatial orientation: analysis rotated 90 degrees from ordered OCR pairs"));
+        var result=new OcrDocument(List.of(p)).semanticIntelligence();
+        var total=result.projection().fields().stream().filter(x->x.key().equals("total")).findFirst().orElseThrow();
+        assertEquals(tokens.get(1).sourceBox(),((IntelligenceValue.Observed)total.value()).sourceBox());
+        assertTrue(result.associations().stream().anyMatch(a->a.claimId().equals(total.id())&&a.verified()));
+        var unresolved=new OcrDocument(List.of(p.withPreparation(List.of("Advanced spatial/layout reconstruction enabled",
+                "Advanced page evidence unresolved: orientation observations require independent validation")))).semanticIntelligence();
+        assertTrue(unresolved.projection().fields().stream().noneMatch(x->x.value() instanceof IntelligenceValue.Observed));
+    }
+    @Test void confidenceDimensionsAndConcurrentProjectionAreDeterministic() throws Exception{
+        var f=new Fixture(1,Type.INVOICE);f.field("payment_currency","Currency","NZD",20,false);
+        f.grid(INVOICE,Kind.BORDERLESS_TABLE,HYPOTHESIS,true);
+        var doc=new OcrDocument(List.of(f.page(false)));var sem=doc.semanticIntelligence();var scores=sem.confidenceAssessments();
+        assertTrue(scores.stream().anyMatch(a->a.dimension()==SemanticConfidence.Dimension.OCR_RECOGNITION&&a.minimumRawOcrConfidence()!=null));
+        assertTrue(scores.stream().anyMatch(a->a.dimension()==SemanticConfidence.Dimension.RECORD_COMPLETENESS));
+        assertTrue(scores.stream().anyMatch(a->a.dimension()==SemanticConfidence.Dimension.LABEL_VALUE_ASSOCIATION&&a.heuristicAssociationSupport()!=null));
+        assertTrue(scores.stream().filter(a->a.minimumRawOcrConfidence()!=null).allMatch(a->a.dimension()==SemanticConfidence.Dimension.OCR_RECOGNITION));
+        assertTrue(scores.stream().flatMap(a->a.evidenceRefs().stream()).allMatch(r->sem.projection().evidence().get(r).isPresent()));
+        String expected=DocumentIntelligenceJson.export(sem);assertTrue(expected.contains("\"confidenceAssessments\""));
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(4);
+        try{
+            var tasks=new ArrayList<java.util.concurrent.Callable<String>>();
+            for(int i=0;i<12;i++)tasks.add(()->DocumentIntelligenceJson.export(doc.semanticIntelligence()));
+            for(var future:pool.invokeAll(tasks))assertEquals(expected,future.get());
+        }finally{pool.shutdownNow();}
+        assertTrue(new OcrDocument(List.of()).semanticIntelligence().confidenceAssessments().isEmpty());
+    }
+    @Test void physicalBoundaryStrokeDoesNotBecomeAssertedCellText(){
+        var f=new Fixture(1,Type.BANK_STATEMENT);var cellBox=new Box(20,160,120,34);
+        int date=f.word("2026-08-18",new Box(26,170,68,12));int stroke=f.word("|",new Box(134,166,5,21));
+        var c=new Cell(1,0,1,1,cellBox,"2026-08-18 |",List.of(date,stroke));
+        var grid=new Grid(Kind.RULED_TABLE,new Box(20,126,120,68),2,1,List.of(c),List.of());
+        f.grids.add(grid);var p=f.page(false);var cat=EvidenceCatalog.from(new OcrDocument(List.of(p)));
+        assertInstanceOf(IntelligenceValue.Unresolved.class,SemanticTables.observeCell(p,cat,grid,c,false));
+        var model=new SemanticTables.Model(0,grid,OcrSemanticRecords.Kind.BANK_TRANSACTION,Map.of(),1,false);
+        var role=assertInstanceOf(IntelligenceValue.Observed.class,SemanticTables.observeRole(p,cat,model,"date",c));
+        assertEquals("2026-08-18",role.observedText());assertEquals(ValueNormalization.Type.ISO_DATE,role.normalized().orElseThrow().type());
+        assertEquals(List.of(cat.get(1,date).orElseThrow().ref()),role.evidenceRefs());
+    }
+    private static OcrDocument fragments(String nextIdentity,String nextReference,String nextDescription,boolean cue){
+        String[] h={"Line reference","Description","Qty","Unit price","Amount"};
+        var a=new Fixture(1,Type.INVOICE);a.field("invoice_number","Invoice number","INV-654",20,false);
+        a.grid(new String[][]{h,{"LN-111","Bearing","2","10.00","20.00"},{"LN-222","Cable","2","",""}},Kind.RULED_TABLE,List.of(),true);
+        var b=new Fixture(2,Type.INVOICE);b.field("invoice_number","Invoice number",nextIdentity,20,false);
+        if(cue)b.text("Line item continued",20,70);
+        b.grid(new String[][]{h,{nextReference,nextDescription,"","10.00","20.00"},{"LN-333","Screw","1","4.00","4.00"}},Kind.RULED_TABLE,List.of(),true);
+        return new OcrDocument(List.of(a.page(false),b.page(false)));
+    }
+    @Test void explicitlyIdentifiedFragmentsLinkOriginalClaimsWithoutCopyingValues(){
+        var result=fragments("INV-654","LN-222","",true).semanticIntelligence();
+        var link=result.recordContinuations().stream().findFirst().orElseThrow();
+        assertTrue(link.verified(),link.reason());assertTrue(link.complete());
+        assertTrue(link.observedRoleClaimIds().get("description").get(0).contains("/page/1/"));
+        assertTrue(link.observedRoleClaimIds().get("amount").get(0).contains("/page/2/"));
+        assertTrue(result.projection().records().stream().filter(r->r.id().equals(link.fromRecordId())||r.id().equals(link.toRecordId())).noneMatch(DocumentIntelligenceResult.RecordClaim::complete));
+        assertTrue(result.projection().graph().edges().stream().anyMatch(e->e.relation()==DocumentGraph.Relation.CONTINUES_RECORD));
+        assertTrue(link.observedRoleClaimIds().values().stream().flatMap(List::stream).allMatch(result.projection().graph().nodes()::containsKey));
+        assertTrue(link.evidenceRefs().stream().allMatch(r->result.projection().evidence().get(r).isPresent()));
+        assertTrue(fragments("INV-999","LN-222","",true).semanticIntelligence().recordContinuations().isEmpty());
+        assertTrue(fragments("INV-654","LN-999","",true).semanticIntelligence().recordContinuations().isEmpty());
+        assertTrue(fragments("INV-654","LN-222","",false).semanticIntelligence().recordContinuations().isEmpty());
+        var conflicting=fragments("INV-654","LN-222","Other",true).semanticIntelligence();
+        assertTrue(conflicting.recordContinuations().stream().noneMatch(SemanticRecordContinuation.Link::verified));
+    }
+
 }

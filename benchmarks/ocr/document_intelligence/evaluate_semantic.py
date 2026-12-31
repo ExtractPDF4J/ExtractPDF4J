@@ -6,6 +6,7 @@ import argparse
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 import json
+import math
 from pathlib import Path
 import sys
 from audit_evidence import audit
@@ -15,7 +16,7 @@ from evaluate_completion import run
 KEYS = ("field_truth field_pred field_match association_truth association_pred association_match "
         "classification_truth classification_match page_type_truth page_type_match "
         "reconcile_truth reconcile_pred reconcile_match derived_checked derived_invalid "
-        "assertions unresolved transaction_truth transaction_match "
+        "assertions unresolved transaction_truth transaction_match confidence_assessments confidence_invalid record_continuation_truth record_continuation_pred record_continuation_match record_continuation_invalid "
         "support_low_pred support_low_match support_mid_pred support_mid_match support_high_pred support_high_match").split()
 
 def validate(case):
@@ -31,6 +32,12 @@ def validate(case):
     for t in case.get("association_truth",[]):
         if t["page"]<1 or not box_valid(t["label_box"]) or not box_valid(t["value_box"]):
             raise ValueError("Invalid association truth")
+    for t in case.get("record_continuation_truth",[]):
+        if t["from_page"]<1 or t["to_page"]!=t["from_page"]+1 or not isinstance(t["roles"],dict) or not t["roles"]:
+            raise ValueError("Invalid record continuation truth")
+        for role,vs in t["roles"].items():
+            if not role or not vs or any(v["page"] not in {t["from_page"],t["to_page"]} or not box_valid(v["box"]) for v in vs):
+                raise ValueError("Invalid continued role evidence")
     for t in case.get("page_type_truth",[]):
         if t["page"]<1 or not isinstance(t["type"],str):raise ValueError("Invalid page type")
 
@@ -39,7 +46,7 @@ def failure(case):
     counts.update(field_truth=len(case["fields"]),association_truth=len(case.get("association_truth",[])),
                   classification_truth=1,page_type_truth=len(case.get("page_type_truth",[])),
                   reconcile_truth=len(case.get("reconciliation_truth",[])),
-                  transaction_truth=sum(r["kind"]=="BANK_TRANSACTION" for r in case["records"]))
+                  transaction_truth=sum(r["kind"]=="BANK_TRANSACTION" for r in case["records"]),record_continuation_truth=len(case.get("record_continuation_truth",[])))
     return dict(counts)
 
 def claim(v):
@@ -82,9 +89,82 @@ def valid_derived(case,doc,c,claims):
         return amount==Decimal(d["value"]) and delta==Decimal(c["difference"]) and c["status"]==("RECONCILED" if delta==0 else "MISMATCH")
     except (KeyError,ValueError,TypeError,InvalidOperation,IndexError):return False
 
+DIMENSIONS={"OCR_RECOGNITION","SPATIAL_RECONSTRUCTION","ENTITY_CLASSIFICATION","LABEL_VALUE_ASSOCIATION",
+            "RECORD_COMPLETENESS","CROSS_PAGE_RELATIONSHIP","SEMANTIC_INTERPRETATION"}
+def confidence_audit(doc):
+    assessments=doc.get("semantic",{}).get("confidenceAssessments",[])
+    evidence={e["id"]:e for e in doc["evidence"]}
+    claims={f["id"]:f["assertion"] for f in doc["fields"]+doc["cells"]}
+    for r in doc["records"]:claims.update({r["id"]+"/value/"+k:v for k,v in r["values"].items()})
+    subjects=set(claims)|{n["id"] for n in doc["graph"]["nodes"]}
+    subjects|={e["from"]+"->"+e["to"] for e in doc["graph"]["edges"] if e["relation"] in {"CONTINUES_TABLE","POSSIBLE_CONTINUATION","CONTINUES_RECORD","POSSIBLE_RECORD_CONTINUATION"}}
+    bad=0
+    for x in assessments:
+        try:
+            d=x["dimension"];raw=x["minimumRawOcrConfidence"];rank=x["heuristicAssociationSupport"];refs=x["evidenceRefs"]
+            valid=(x["subjectId"] in subjects and d in DIMENSIONS and x["support"] in {"SUPPORTED","CANDIDATE","UNRESOLVED","NOT_APPLICABLE"}
+                   and isinstance(x["basis"],str) and bool(x["basis"]) and len(refs)==len(set(refs)) and all(r in evidence for r in refs))
+            if raw is not None:valid=valid and d=="OCR_RECOGNITION" and bool(refs) and not isinstance(raw,bool) and math.isclose(raw,min(evidence[r]["rawConfidence"] for r in refs),abs_tol=1e-8)
+            if rank is not None:valid=valid and d=="LABEL_VALUE_ASSOCIATION" and type(rank)==int and 0<=rank<=100
+            if d=="OCR_RECOGNITION" and x["support"]=="SUPPORTED":valid=valid and x["subjectId"] in claims and claims[x["subjectId"]]["state"]=="OBSERVED"
+            if not valid:bad+=1
+        except (KeyError,ValueError,TypeError):bad+=1
+    return len(assessments),bad
+
+def continued_record_scores(case,doc):
+    records={r["id"]:r for r in doc["records"]}
+    refs={e["id"] for e in doc["evidence"]}
+    edges={(e["from"],e["to"],e["relation"]) for e in doc["graph"]["edges"]}
+    verified=[x for x in doc.get("semantic",{}).get("recordContinuations",[]) if x["verified"]]
+    valid=[];bad=0
+    for x in verified:
+        try:
+            a,b=records[x["fromRecordId"]],records[x["toRecordId"]]
+            values={}
+            if not (a["page"]+1==b["page"] and a["kind"]==b["kind"] and (a["id"],b["id"],"CONTINUES_RECORD") in edges):raise ValueError("Invalid record continuation evidence")
+            if not (x["evidenceRefs"] and set(x["evidenceRefs"])<=refs):raise ValueError("Invalid record continuation evidence")
+            for role,ids in x["observedRoleClaimIds"].items():
+                v=[]
+                for cid in ids:
+                    matches=[r["values"][role] for r in (a,b) if cid==r["id"]+"/value/"+role and role in r["values"]]
+                    if not (len(matches)==1 and supported(case,doc,matches[0]) and set(matches[0]["evidenceRefs"])<=set(x["evidenceRefs"])):raise ValueError("Invalid record continuation evidence")
+                    v.append(matches[0])
+                if not (v and len(ids)==len(set(ids))):raise ValueError("Invalid record continuation evidence")
+                values[role]=v
+            all_roles=set(a["values"])|set(b["values"])
+            missing=set(x["unresolvedRoles"])
+            if set(values)&missing or set(values)|missing!=all_roles or len(missing)!=len(x["unresolvedRoles"]):
+                raise ValueError("Invalid record continuation role coverage")
+            expected={role:[r["id"]+"/value/"+role for r in (a,b)
+                            if r["values"].get(role,{}).get("state")=="OBSERVED"] for role in all_roles}
+            expected={role:ids for role,ids in expected.items() if ids}
+            if x["observedRoleClaimIds"]!=expected:
+                raise ValueError("Dropped or invented observed role claims")
+            reference=values.get("record_reference",[])
+            if len(reference)!=2 or reference[0]["observedText"]!=reference[1]["observedText"]:
+                raise ValueError("Missing or conflicting record identity")
+            if any(len(vs)==2 and vs[0]["normalized"]!=vs[1]["normalized"] for vs in values.values()):
+                raise ValueError("Conflicting observed role claims")
+            if not all(any(role!="record_reference" and len(vs)==1 and vs[0]["page"]==r["page"]
+                           for role,vs in values.items()) for r in (a,b)):
+                raise ValueError("Fragments are not complementary")
+            if not (x["complete"]==(not x["unresolvedRoles"])):raise ValueError("Invalid record continuation evidence")
+            valid.append((a["page"],b["page"],values))
+        except (KeyError,IndexError,ValueError,TypeError,AssertionError):bad+=1
+    def match(p,t):
+        if p[:2]!=(t["from_page"],t["to_page"]) or p[2].keys()!=t["roles"].keys():return False
+        return all(len(vs)==len(t["roles"][role]) and len(maximum_matching(vs,t["roles"][role],
+                   lambda a,b:matches_value(claim(a),b,True)))==len(vs) for role,vs in p[2].items())
+    annotated="record_continuation_truth" in case
+    return {"record_continuation_pred":len(verified) if annotated else 0,
+            "record_continuation_match":len(maximum_matching(valid,case.get("record_continuation_truth",[]),match)) if annotated else 0,
+            "record_continuation_invalid":bad}
+
 def score(case,doc):
     from evaluate import same_region
     ct=Counter(failure(case))
+    ct["confidence_assessments"],ct["confidence_invalid"]=confidence_audit(doc)
+    ct.update(continued_record_scores(case,doc))
     sem=doc.get("semantic",{})
     fields=[f for f in doc["fields"] if f["assertion"]["state"]=="OBSERVED"]
     grounded=[supported(case,doc,f["assertion"]) for f in fields]
@@ -134,7 +214,7 @@ def score(case,doc):
 def summary(cases):
     rows=[c["semantic"] for c in cases];total={k:sum(r[k] for r in rows) for k in KEYS}
     out={"counts":total}
-    for name,k,p,t in (("fields","field_match","field_pred","field_truth"),("associations","association_match","association_pred","association_truth"),("reconciliation","reconcile_match","reconcile_pred","reconcile_truth")):
+    for name,k,p,t in (("fields","field_match","field_pred","field_truth"),("associations","association_match","association_pred","association_truth"),("reconciliation","reconcile_match","reconcile_pred","reconcile_truth"),("record_continuation","record_continuation_match","record_continuation_pred","record_continuation_truth")):
         out[name]={"precision":metric(rows,k,p),"recall":metric(rows,k,t)}
     for name,k,n in (("classification_accuracy","classification_match","classification_truth"),("page_type_accuracy","page_type_match","page_type_truth"),("transaction_completeness","transaction_match","transaction_truth"),("unresolved_rate","unresolved","assertions")):
         out[name]=metric(rows,k,n)
@@ -149,12 +229,13 @@ if __name__=="__main__":
     p.add_argument("--timeout",type=float,default=120);p.add_argument("--java",default="java")
     for mode in ("baseline","candidate"):
         p.add_argument("--"+mode+"-cp",required=True);p.add_argument("--"+mode+"-revision",required=True)
+    p.add_argument("--baseline-semantic",action="store_true",help="Compare a previous Phase 4 revision; default Phase 3 probe is unchanged")
     a=p.parse_args()
     if not 1<=a.timeout<=600:p.error("Timeout must be within 1–600 seconds")
     if a.split=="validation" and not a.exclusion_catalog:p.error("Validation requires exclusion catalog")
     if a.baseline_cp==a.candidate_cp or a.baseline_revision==a.candidate_revision:p.error("Distinct revisions required")
     cmds={k:[a.java,"-Xmx1024m","-cp",getattr(a,k+"_cp"),probe] for k,probe in
-          (("baseline","DocumentIntelligenceSpatialProbe"),("candidate","DocumentIntelligenceSemanticProbe"))}
+          (("baseline","DocumentIntelligenceSemanticProbe" if a.baseline_semantic else "DocumentIntelligenceSpatialProbe"),("candidate","DocumentIntelligenceSemanticProbe"))}
     r=run(a.manifest,a.manifest_sha,a.split,json.loads(a.exclusion_catalog.read_text()) if a.exclusion_catalog else None,
           cmds,{k:getattr(a,k+"_revision") for k in cmds},a.timeout,sys.modules[__name__])
     a.output.write_text(json.dumps(r,indent=2)+"\n")

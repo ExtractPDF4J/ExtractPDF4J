@@ -75,6 +75,21 @@ public final class DocumentIntelligenceJson {
             refs(s,a.labelEvidence());s.append(",\"valueEvidence\":");refs(s,a.valueEvidence());
             s.append(",\"reasons\":");strings(s,a.reasons());s.append('}');
         });
+        s.append(",\"recordContinuations\":");array(s,result.recordContinuations(),x->{
+            s.append("{\"fromRecordId\":").append(q(x.fromRecordId())).append(",\"toRecordId\":").append(q(x.toRecordId()))
+                .append(",\"verified\":").append(x.verified()).append(",\"complete\":").append(x.complete()).append(",\"reason\":").append(q(x.reason()))
+                .append(",\"observedRoleClaimIds\":{");
+            boolean first=true;for(var e:x.observedRoleClaimIds().entrySet()){if(!first)s.append(',');first=false;s.append(q(e.getKey())).append(':');strings(s,e.getValue());}
+            s.append("},\"unresolvedRoles\":");strings(s,x.unresolvedRoles());s.append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');
+        });
+        s.append(",\"confidenceAssessments\":");array(s,result.confidenceAssessments(),x->{
+            s.append("{\"subjectId\":").append(q(x.subjectId())).append(",\"dimension\":").append(q(x.dimension().name()))
+                .append(",\"support\":").append(q(x.support().name())).append(",\"minimumRawOcrConfidence\":")
+                .append(x.minimumRawOcrConfidence()==null?"null":number(x.minimumRawOcrConfidence()))
+                .append(",\"heuristicAssociationSupport\":").append(x.heuristicAssociationSupport()==null?"null":x.heuristicAssociationSupport().toString())
+                .append(",\"basis\":").append(q(x.basis())).append(",\"evidenceRefs\":");
+            refs(s,x.evidenceRefs());s.append('}');
+        });
         s.append(",\"sections\":");array(s,result.sections(),x->{
             s.append("{\"id\":").append(q(x.id())).append(",\"page\":").append(x.page()).append(",\"observedHeading\":").append(q(x.observedHeading()))
                 .append(",\"kind\":").append(q(x.kind())).append(",\"sourceBox\":");box(s,x.sourceBox());s.append(",\"evidenceRefs\":");refs(s,x.evidenceRefs());s.append('}');

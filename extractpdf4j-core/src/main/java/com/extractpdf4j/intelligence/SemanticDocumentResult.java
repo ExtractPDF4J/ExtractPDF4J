@@ -27,16 +27,22 @@ public final class SemanticDocumentResult {
     private final List<Section> sections;
     private final List<Context> contexts;
     private final List<SemanticFinancialReconciliation.Check> reconciliations;
+    private final List<SemanticConfidence.Assessment> confidenceAssessments;
+    private final List<SemanticRecordContinuation.Link> recordContinuations;
     private SemanticDocumentResult(DocumentIntelligenceResult projection,List<Association> associations,List<Section> sections,
-                                   List<Context> contexts,List<SemanticFinancialReconciliation.Check> reconciliations){
+                                   List<Context> contexts,List<SemanticFinancialReconciliation.Check> reconciliations,List<SemanticRecordContinuation.Link> recordContinuations){
         this.projection=projection;this.associations=List.copyOf(associations);this.sections=List.copyOf(sections);
         this.contexts=List.copyOf(contexts);this.reconciliations=List.copyOf(reconciliations);
+        this.recordContinuations=List.copyOf(recordContinuations);
+        this.confidenceAssessments=SemanticConfidence.assess(this);
     }
     public DocumentIntelligenceResult projection(){return projection;}
     public List<Association> associations(){return associations;}
     public List<Section> sections(){return sections;}
     public List<Context> contexts(){return contexts;}
     public List<SemanticFinancialReconciliation.Check> reconciliations(){return reconciliations;}
+    public List<SemanticRecordContinuation.Link> recordContinuations(){return recordContinuations;}
+    public List<SemanticConfidence.Assessment> confidenceAssessments(){return confidenceAssessments;}
     public boolean requiresReview(){return projection.requiresReview()||associations.stream().anyMatch(a->!a.verified())||
             reconciliations.stream().anyMatch(c->c.status()==SemanticFinancialReconciliation.Status.MISMATCH||c.status()==SemanticFinancialReconciliation.Status.INSUFFICIENT_EVIDENCE);}
     public static SemanticDocumentResult from(OcrDocument document){
@@ -86,8 +92,24 @@ public final class SemanticDocumentResult {
                 if(prev!=null&&prev.value() instanceof IntelligenceValue.Observed observed){
                     // Do not replace an earlier strict observed claim. A
                     // competing interpretation is an explicit review issue.
-                    if(link.value() instanceof IntelligenceValue.Observed o&&!o.evidenceRefs().equals(observed.evidenceRefs()))
-                        issues.add(new Issue(pid,"Competing semantic evidence for "+link.key()));
+                    if(link.value() instanceof IntelligenceValue.Observed o&&o.evidenceRefs().equals(observed.evidenceRefs())&&
+                            o.pieces().equals(observed.pieces())&&o.observedText().equals(observed.observedText())){
+                        // Same original observation; expose its verified relation
+                        // without replacing or normalizing the earlier claim.
+                        String lid=prev.id()+"/semantic-label";
+                        nodes.add(new Node(lid,Kind.LABEL,page,link.labelBox(),link.labelRefs(),Map.of("observedLabel",link.label(),"support",Integer.toString(link.support()),"scoreMeaning","heuristic")));
+                        existing.add(lid);edges.add(new Edge(pid,lid,Relation.CONTAINS));
+                        String valueId=existing.contains(prev.id())?prev.id():prev.id()+"/semantic-value";
+                        if(!existing.contains(valueId)){
+                            nodes.add(new Node(valueId,Kind.FIELD,page,observed.sourceBox(),observed.evidenceRefs(),Map.of("key",prev.key(),"state",observed.state().name())));
+                            existing.add(valueId);edges.add(new Edge(pid,valueId,Relation.CONTAINS));
+                        }
+                        edges.add(new Edge(lid,valueId,Relation.LABEL_FOR));
+                        associations.add(new Association(prev.id(),link.labelRefs(),observed.evidenceRefs(),true,link.support(),link.reasons()));
+                    }else{
+                        issues.add(new Issue(pid,"Competing semantic evidence for "+link.key()+"; earlier strict claim retained, review required"));
+                        associations.add(new Association(prev.id(),link.labelRefs(),link.value().evidenceRefs(),false,link.support(),link.reasons()));
+                    }
                     continue;
                 }
                 if(prev!=null&&prev.value() instanceof IntelligenceValue.Unresolved u&&
@@ -154,7 +176,9 @@ public final class SemanticDocumentResult {
                     }
                 }
                 for(int row=m.firstDataRow();row<g.rows();row++){
-                    var rowCells=SemanticTables.row(m,row);if(!SemanticTables.meaningful(rowCells,m.kind()))continue;
+                    var rowCells=SemanticTables.row(m,row);
+                    boolean identified=SemanticTables.identifiedFragment(rowCells,m.kind());
+                    if(!SemanticTables.meaningful(rowCells,m.kind())&&!identified)continue;
                     final int ri=row;
                     var prev=records.stream().filter(x->x.page()==page&&x.tableIndex()==m.index()&&x.rowIndex()==ri).toList();
                     if(prev.size()>1||prev.size()==1&&prev.get(0).kind()!=m.kind())continue;
@@ -166,8 +190,15 @@ public final class SemanticDocumentResult {
                         if(old instanceof IntelligenceValue.Observed){continue;}
                         if(old instanceof IntelligenceValue.Unresolved unknown&&unknown.candidate().isPresent()&&value instanceof IntelligenceValue.Observed o&&
                                 !ValueNormalization.text(unknown.candidate().get()).equals(ValueNormalization.text(o.observedText()))&&
-                                !(role.equals("date")&&value.method().equals("semantic_date_literal_order_unresolved")))continue;
+                                !(role.equals("date")&&Set.of("semantic_date_literal_order_unresolved","semantic_verified_header_boundary_literal").contains(value.method())))continue;
                         roleValues.put(role,value);
+                    }
+                    if(identified){
+                        if(!(roleValues.get("record_reference") instanceof IntelligenceValue.Observed)&&!SemanticTables.meaningful(rowCells,m.kind()))continue;
+                        for(String role:SemanticTables.requiredIdentifiedRoles(m))roleValues.putIfAbsent(role,
+                                IntelligenceValue.unresolved(IntelligenceValue.Reason.ABSENT_VALUE,null,"semantic_identified_fragment",List.of()));
+                        if(m.kind()==OcrSemanticRecords.Kind.BANK_TRANSACTION&&!roleValues.containsKey("debit")&&!roleValues.containsKey("credit"))
+                            roleValues.put("debit",IntelligenceValue.unresolved(IntelligenceValue.Reason.ABSENT_VALUE,null,"semantic_movement_unresolved",List.of()));
                     }
                     String rid=prev.isEmpty()?pid+"/semantic-record/"+m.index()+"/"+row:prev.get(0).id();
                     var record=new RecordClaim(rid,page,m.kind(),m.index(),row,roleValues);
@@ -198,6 +229,11 @@ public final class SemanticDocumentResult {
             }
         }
         var intermediate=DocumentIntelligenceResult.enriched(base,DocumentGraph.extend(base.graph(),nodes,edges,issues),fields,cells,records);
+        var continuations=SemanticRecordContinuation.analyze(intermediate,models);
+        var continuationEdges=continuations.stream().map(c->new Edge(c.fromRecordId(),c.toRecordId(),
+                c.verified()?Relation.CONTINUES_RECORD:Relation.POSSIBLE_RECORD_CONTINUATION)).toList();
+        intermediate=DocumentIntelligenceResult.enriched(intermediate,
+                DocumentGraph.extend(intermediate.graph(),List.of(),continuationEdges,List.of()),fields,cells,records);
         var checks=SemanticFinancialReconciliation.analyze(intermediate,models);
         var checkNodes=new ArrayList<Node>();var checkEdges=new ArrayList<Edge>();var checkIssues=new ArrayList<Issue>();
         for(var check:checks){
@@ -208,9 +244,9 @@ public final class SemanticDocumentResult {
             if(check.status()==SemanticFinancialReconciliation.Status.MISMATCH)checkIssues.add(new Issue(check.id(),"Observed values mismatch; none changed"));
         }
         var projection=DocumentIntelligenceResult.enriched(intermediate,DocumentGraph.extend(intermediate.graph(),checkNodes,checkEdges,checkIssues),fields,cells,records);
-        return new SemanticDocumentResult(projection,associations,sections,contexts,checks);
+        return new SemanticDocumentResult(projection,associations,sections,contexts,checks,continuations);
     }
-    private static boolean sameIdentity(List<FieldClaim> fields,int from,int to){
+    static boolean sameIdentity(List<FieldClaim> fields,int from,int to){
         var keys=Set.of("invoice_number","receipt_number","claim_number","account_number","specimen_identifier","policy_number");
         boolean shared=false;
         for(String key:keys){

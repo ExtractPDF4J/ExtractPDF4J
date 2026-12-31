@@ -39,6 +39,13 @@ only when that metric is not annotated):
   `derived` and observed ISO `currency`. Include an expected
   INSUFFICIENT_EVIDENCE check if a printed target lacks the requisite inputs.
   Never annotate an invented currency or intermediate value as observed.
+* `record_continuation_truth`: `from_page, to_page, roles`; adjacent pages,
+  mapping each canonical role to a list of original-page value truth objects
+  (page, box, text, source_text, type). Include both printed record identifiers
+  when repeated. Annotate only exhaustive explicit record-fragment cases; use
+  an empty list for annotated negative cases. This supplementary diagnostic
+  does not replace complete primary record truth. The audit rejects missing,
+  fabricated, conflicting or ungrounded role references.
 * `continuations` and other topology annotations use the existing Phase 3
   contract, with adjacent original-page region pairs; do not connect
   unrelated invoices in a packet.
@@ -48,7 +55,8 @@ from the target and must recompute exactly from distinct observed input
 claims, with explicit currency support. The scorer audits this independently
 even when no reconciliation expectation is provided. The association score
 is a heuristic, not a probability; reliability bins report empirical
-field-match frequencies, not claimed calibration. No expectation for a
+field-match frequencies, not claimed calibration. Separate confidence dimensions are audited for evidence IDs, raw OCR values,
+and valid score scope, not calibration. No expectation for a
 missing optional annotation is silently manufactured. Full primary
 record and cell truth and source observations remain mandatory.
 
@@ -58,7 +66,9 @@ Build exact revisions as in the Phase 3 kit. Baseline commit:
 `be4e6b2342dc5c806a26883c6a49e0b21cf00859`. Use separate runtime
 classpaths and output folders; compile DocumentIntelligenceSpatialProbe.java
 against baseline and DocumentIntelligenceSemanticProbe.java against
-the candidate. Use identical DPI (150), JVM, Tesseract, environment and
+the candidate. To compare against the previous Phase 4 revision, compile
+the semantic probe on both revisions and pass `--baseline-semantic`.
+Use identical DPI (150), JVM, Tesseract, environment and
 input corpus. The semantic probe leaves legacy JSON unchanged.
 
 ```bash
@@ -73,7 +83,7 @@ python evaluate_semantic.py /private/validation/manifest.json \
 ```
 
 The exclusion catalog [phase4-validation-exclusions.json](phase4-validation-exclusions.json)
-includes all four known generated dev manifests (30 files, 23 families).
+includes all five known generated dev manifests (33 files, 26 families).
 Add all previously seen private samples and related families outside this
 repository. Hashes alone cannot prove family independence. The runner accepts
 only dev or validation splits, requires a precommitted manifest hash, counts

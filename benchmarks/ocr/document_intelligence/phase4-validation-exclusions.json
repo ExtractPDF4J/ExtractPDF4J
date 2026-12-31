@@ -13,7 +13,9 @@
     "3d70e90f8885ea9fac942a553bf54964562c238a4ab2b1c2dae509f45eaf1379",
     "455b1228565998516e6d1abbdc8348503eb4788c98c75c784ad8836bbdac6db3",
     "47bb6da8a4bd28076fa12fbf4e2bf021f6093e9e6f8063f3656c26a85d29902b",
+    "4f18ae77b28c61b6d651c9f5fae3d57808346f905f526586bf9e9b1cc612032f",
     "54e8ea4618ab5b692f9cf0ad339d7f88bfa1ba474bb63f77aa3728a7cd07b74b",
+    "59a3a4be67186f94abd6574df075f0bb820d4483364d60543c6aac5c90e9cda1",
     "6586fd253d90602ae4a95ac48ea55c7115b081d48f609e514004108bb9562bc4",
     "7c58a53c322cab20712e873351089034d339870c59c2fc43a3881654be1893ff",
     "8d7388734ac865b866b3684e0cfb09fe7afabf06db1756b9edc308faab3747d8",
@@ -22,6 +24,7 @@
     "93ca2cc4c44b503c90107bfffc41fabb5d01b7c16038ca8a4c959e71671a5a3f",
     "97022e5c636aab58988bccaa4fe69a75486b47bd6d0f0a8e94e3863a66e855b3",
     "9f471cde74af104da515a91df30bee4065b36590cf65e7fd1fb6fa0fa10834f6",
+    "a5511f3669967b5284d9a3229dbe3c864bf146338fc4a53228a7f069cb9bde29",
     "a612dad2642fe2c90aee10b5e1bf4b61fa2ce3d9de13c91e3ff53c60bc757720",
     "bdd2c68521dc5d70e15e69c119302afa3e3e69cdeb861a03909a8769c79c0fb0",
     "e34eeb31287263575a3fbccbfef53314767c99c745695c241b1e791c5a43ab7a",
@@ -53,6 +56,9 @@
     "dev-spatial-supply",
     "phase4-control-ambiguous",
     "phase4-harbour-vertical-labels",
+    "phase4-hybrid-digital-invoice",
+    "phase4-hybrid-digital-scan-packet",
+    "phase4-hybrid-record-fragments",
     "phase4-quartz-balanced",
     "phase4-quartz-mismatch"
   ]

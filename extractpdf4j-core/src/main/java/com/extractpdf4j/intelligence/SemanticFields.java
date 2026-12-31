@@ -52,9 +52,15 @@ final class SemanticFields {
         var tableTokens=new HashSet<Integer>();
         page.evidence().layout().tables().forEach(t->t.cells().forEach(c->tableTokens.addAll(c.tokenIndices())));
         models.forEach(m->m.grid().cells().forEach(c->tableTokens.addAll(c.tokenIndices())));
-        var words=cat.entries().values().stream().filter(e->e.ref().page()==page.number()&&!tableTokens.contains(e.ref().tokenIndex())&&
+        var pageWords=cat.entries().values().stream().filter(e->e.ref().page()==page.number()).toList();
+        var words=pageWords.stream().filter(e->!tableTokens.contains(e.ref().tokenIndex())&&
                 !SpatialSemanticAssociations.localOrientation(page,List.of(e.ref().tokenIndex()))).toList();
-        if(words.isEmpty()||words.stream().anyMatch(e->e.analysisBox()!=null&&!e.analysisBox().equals(e.sourceBox())))return List.of();
+        if(words.isEmpty())return List.of();
+        // Use only the verified common page analysis frame. Source boxes
+        // remain original and a provisional alternate is never promoted.
+        boolean transformed=pageWords.stream().anyMatch(e->e.analysisBox()!=null&&!e.analysisBox().equals(e.sourceBox()));
+        if(transformed&&(pageWords.stream().anyMatch(e->e.analysisBox()==null)||
+                page.preparation().stream().noneMatch(t->t.startsWith("Spatial orientation: analysis rotated "))))return List.of();
         var lines=lines(words);var spans=new ArrayList<Span>();
         // Explicitly observed labels only. Enumerate bounded contiguous
         // phrases, using generic semantic vocabulary and recognized aliases.
@@ -67,7 +73,7 @@ final class SemanticFields {
         for(var line:lines)for(int start=0;start<line.size();start++)for(int len=1;len<=5&&start+len<=line.size();len++){
             var ts=line.subList(start,start+len);if(ts.stream().anyMatch(e->!reliable(e)))break;
             if(len>1){
-                var a=ts.get(len-2).sourceBox();var b=ts.get(len-1).sourceBox();
+                var a=frame(ts.get(len-2));var b=frame(ts.get(len-1));
                 if(b.x()-a.x()-a.width()>1.8*Math.min(a.height(),b.height()))break;
             }
             String text=raw(ts);boolean colon=text.endsWith(":");String label=text.replaceFirst(":$","");
@@ -75,7 +81,7 @@ final class SemanticFields {
             if(keys==null||keys.size()!=1)continue;
             // Do not let "total" consume the prefix of "total tax", or
             // "account" the prefix of a longer explicitly observed label.
-            Span span=new Span(List.copyOf(ts),label,box(ts),colon);
+            Span span=new Span(List.copyOf(ts),label,frameBox(ts),colon);
             labelKeys.put(span,keys);
         }
         for(var entry:labelKeys.entrySet()){
@@ -90,8 +96,8 @@ final class SemanticFields {
         for(var f:page.fields()){
             if(f.value()==null||f.value().isBlank()||("numeric_retry".equals(f.association())||"currency_context".equals(f.association())))continue;
             var val=literal(cat,page,f.key(),f.tokenIndices(),f.sourceBox(),f.value());
-            if(val==null)continue;
-            for(var s:spans)if(labelKeys.get(s).contains(f.key()))add(candidates,f.key(),s,val,words,spans,page);
+            if(val==null||!words.containsAll(val.source()))continue;
+            for(var s:spans)if(labelKeys.get(s).contains(f.key()))add(candidates,f.key(),s,val,pageWords,spans,page);
         }
         // Extract new explicit labels without depending on legacy field
         // candidates. Only deterministic datatype/geometry-compatible
@@ -100,18 +106,18 @@ final class SemanticFields {
             String key=labelKeys.get(span).iterator().next();
             if(!span.delimiter()||type(key,"") == Type.TEXT&&!key.endsWith("_number"))continue;
             for(var line:lines){
-                Box lineBox=box(line);
+                Box lineBox=frameBox(line);
                 if(Math.abs(SemanticTables.cy(lineBox)-SemanticTables.cy(span.box()))>4*Math.max(span.box().height(),lineBox.height()))continue;
                 var runs=runs(line);
                 for(var run:runs){
-                    Box rb=box(run);
+                    Box rb=frameBox(run);
                     if(Math.abs(SemanticTables.cx(rb)-SemanticTables.cx(span.box()))>28*Math.max(span.box().height(),rb.height()))continue;
                     if(run.stream().anyMatch(span.tokens()::contains))continue;
                     // For same-line label:value, a contiguous run may
                     // contain the label; select the precisely following
                     // observed words instead of dividing any OCR token.
                     var value=literal(cat,page,key,run.stream().map(e->e.ref().tokenIndex()).toList(),box(run),raw(run));
-                    if(value!=null)add(candidates,key,span,value,words,spans,page);
+                    if(value!=null)add(candidates,key,span,value,pageWords,spans,page);
                 }
             }
             for(var line:lines)if(line.containsAll(span.tokens())){
@@ -120,7 +126,7 @@ final class SemanticFields {
                     var rest=line.subList(end,line.size());
                     var run=runs(rest).get(0);
                     var value=literal(cat,page,key,run.stream().map(e->e.ref().tokenIndex()).toList(),box(run),raw(run));
-                    if(value!=null)add(candidates,key,span,value,words,spans,page);
+                    if(value!=null)add(candidates,key,span,value,pageWords,spans,page);
                 }
             }
         }
@@ -137,7 +143,7 @@ final class SemanticFields {
                     best.value().observedText(),"semantic_competing_fields",ranked.stream().flatMap(c->c.value().evidenceRefs().stream()).distinct().toList()):best.value();
             var reasons=new ArrayList<>(best.reasons());if(conflict)reasons.add("Competing label/value candidates; no assertion");
             result.add(new Link(key,best.label().text(),best.label().tokens().stream().map(EvidenceCatalog.Entry::ref).toList(),
-                    best.label().box(),assertion,best.score(),reasons));
+                    box(best.label().tokens()),assertion,best.score(),reasons));
         }
         return List.copyOf(result);
     }
@@ -152,7 +158,7 @@ final class SemanticFields {
     }
     private static void add(Map<String,List<Candidate>> map,String key,Span s,IntelligenceValue.Observed value,List<EvidenceCatalog.Entry> words,List<Span> spans,OcrDocument.Page page){
         if(s.tokens().stream().anyMatch(e->value.evidenceRefs().contains(e.ref())))return;
-        Box a=s.box(),b=value.sourceBox();double h=Math.min(a.height(),b.height());if(h<=0)return;
+        Box a=s.box(),b=frameBox(value.source());double h=Math.min(a.height(),b.height());if(h<=0)return;
         double yOverlap=Math.min(a.y()+a.height(),b.y()+b.height())-Math.max(a.y(),b.y());
         double xOverlap=Math.min(a.x()+a.width(),b.x()+b.width())-Math.max(a.x(),b.x());
         double dx=b.x()-a.x()-a.width(),dy=b.y()-a.y()-a.height();
@@ -176,7 +182,7 @@ final class SemanticFields {
         // No other observed token, label, grid or region intervenes. Reject
         // a closer competing label even if its datatype happens to match.
         var refs=new HashSet<>(value.evidenceRefs());s.tokens().forEach(e->refs.add(e.ref()));
-        if(words.stream().anyMatch(e->!refs.contains(e.ref())&&corridor.contains(SemanticTables.cx(e.sourceBox()),SemanticTables.cy(e.sourceBox()))))return;
+        if(words.stream().anyMatch(e->!refs.contains(e.ref())&&corridor.contains(SemanticTables.cx(frame(e)),SemanticTables.cy(frame(e)))))return;
         if(spans.stream().anyMatch(t->t!=s&&!Collections.disjoint(t.tokens(),value.source())))return;
         if(page.validations().stream().anyMatch(v->v.status()!=OcrDocument.ValidationStatus.PASSED&&!arithmeticDiagnostic(v.code())&&v.tokenIndices().stream().anyMatch(i->refs.stream().anyMatch(r->r.tokenIndex()==i))))return;
         map.computeIfAbsent(key,k->new ArrayList<>()).add(new Candidate(s,value,Math.min(100,support),reasons));
@@ -190,24 +196,26 @@ final class SemanticFields {
     }
     private static List<List<EvidenceCatalog.Entry>> lines(List<EvidenceCatalog.Entry> words){
         var out=new ArrayList<List<EvidenceCatalog.Entry>>();
-        for(var e:words.stream().sorted(Comparator.comparingDouble(w->SemanticTables.cy(w.sourceBox()))).toList()){
+        for(var e:words.stream().sorted(Comparator.comparingDouble(w->SemanticTables.cy(frame(w)))).toList()){
             var line=out.isEmpty()?null:out.get(out.size()-1);
-            if(line==null||Math.abs(SemanticTables.cy(line.get(0).sourceBox())-SemanticTables.cy(e.sourceBox()))>.6*Math.min(line.get(0).sourceBox().height(),e.sourceBox().height())){
+            if(line==null||Math.abs(SemanticTables.cy(frame(line.get(0)))-SemanticTables.cy(frame(e)))>.6*Math.min(frame(line.get(0)).height(),frame(e).height())){
                 line=new ArrayList<>();out.add(line);
             }line.add(e);
         }
-        out.forEach(l->l.sort(Comparator.comparingDouble(e->e.sourceBox().x())));return out;
+        out.forEach(l->l.sort(Comparator.comparingDouble(e->frame(e).x())));return out;
     }
     private static List<List<EvidenceCatalog.Entry>> runs(List<EvidenceCatalog.Entry> line){
         var out=new ArrayList<List<EvidenceCatalog.Entry>>();
         for(var e:line){
             var run=out.isEmpty()?null:out.get(out.size()-1);
-            if(run==null||e.sourceBox().x()-box(run).x()-box(run).width()>2.1*e.sourceBox().height()){
+            if(run==null||frame(e).x()-frameBox(run).x()-frameBox(run).width()>2.1*frame(e).height()){
                 run=new ArrayList<>();out.add(run);
             }run.add(e);
         }
         return out;
     }
     private static String raw(List<EvidenceCatalog.Entry> entries){return entries.stream().map(EvidenceCatalog.Entry::rawText).collect(Collectors.joining(" "));}
+    private static Box frame(EvidenceCatalog.Entry e){return e.analysisBox()==null?e.sourceBox():e.analysisBox();}
+    private static Box frameBox(List<EvidenceCatalog.Entry> entries){return SemanticTables.union(entries.stream().map(SemanticFields::frame).toList());}
     private static Box box(List<EvidenceCatalog.Entry> entries){return SemanticTables.union(entries.stream().map(EvidenceCatalog.Entry::sourceBox).toList());}
 }

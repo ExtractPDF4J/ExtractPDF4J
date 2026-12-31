@@ -157,3 +157,8 @@ record precision/recall: 92.73–100% / 80.09–95.98%. Exact cell precision/rec
 97.82–99.93% / 86.43–93.34%. Confidence intervals are descriptive, not evidence
 that the population target is met. Local paired process diagnostics:
 baseline/candidate p95 9.12/9.19 seconds, max child RSS 220,872/231,096 KiB.
+
+## Follow-up to initial Phase 4
+
+See [PHASE4_FOLLOWUP.md](PHASE4_FOLLOWUP.md) for subsequent measured changes.
+The above report is retained as the historical initial Phase 4 comparison.

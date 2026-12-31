@@ -31,10 +31,12 @@ final class SemanticTables {
             Map.entry("item description","description"),Map.entry("service description","description"),
             Map.entry("price per unit","unit_price"),Map.entry("extended amount","amount"),Map.entry("line amount","amount"),
             Map.entry("amount claimed","claimed_amount"),Map.entry("reimbursement","benefit"),Map.entry("amount reimbursed","benefit"),
-            Map.entry("measurement","result"),Map.entry("reference limits","reference_range"),Map.entry("measurement unit","unit"));
+            Map.entry("measurement","result"),Map.entry("reference limits","reference_range"),Map.entry("measurement unit","unit"),Map.entry("record reference","record_reference"),
+            Map.entry("line reference","record_reference"),Map.entry("line id","record_reference"),Map.entry("transaction reference","record_reference"));
     static String norm(String text){return ValueNormalization.text(text).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").strip();}
     static Optional<String> role(String text,OcrDocument.Type type){
-        var exact=OcrSemanticRecords.headerRole(text,type);return exact.isPresent()?exact:Optional.ofNullable(SYNONYMS.get(norm(text)));
+        String synonym=SYNONYMS.get(norm(text));if("record_reference".equals(synonym))return Optional.of(synonym);
+        var exact=OcrSemanticRecords.headerRole(text,type);return exact.isPresent()?exact:Optional.ofNullable(synonym);
     }
     static OcrDocument.Type context(OcrDocument.Page page){
         var type=page.classification().type();
@@ -75,6 +77,24 @@ final class SemanticTables {
             case BANK_TRANSACTION -> row.containsKey("date")&&row.containsKey("description")&&(row.containsKey("debit")||row.containsKey("credit"));
         };
     }
+    static boolean referenceLiteral(String text){
+        return text.matches("[\\p{L}\\p{N}][\\p{L}\\p{N}/._-]{2,63}")&&text.codePoints().anyMatch(Character::isDigit);
+    }
+    /** Partial identified fragments need a previously verified table model.
+     * They MUST NOT establish that model or be counted as complete records. */
+    static boolean identifiedFragment(Map<String,OcrLayout.Cell> row,OcrSemanticRecords.Kind kind){
+        return Set.of(OcrSemanticRecords.Kind.INVOICE_LINE,OcrSemanticRecords.Kind.RECEIPT_LINE,
+                OcrSemanticRecords.Kind.CLAIM_LINE,OcrSemanticRecords.Kind.BANK_TRANSACTION).contains(kind)&&
+                row.containsKey("record_reference")&&referenceLiteral(row.get("record_reference").text())&&
+                row.size()>=2&&shape(row);
+    }
+    static Set<String> requiredIdentifiedRoles(Model model){
+        var result=new LinkedHashSet<String>();for(var h:model.headers().values())result.add(h.role());
+        // On a bank statement debit and credit are alternatives, not two
+        // required operands. Missing amounts are never inferred as zero.
+        if(model.kind()==OcrSemanticRecords.Kind.BANK_TRANSACTION){result.remove("debit");result.remove("credit");}
+        return result;
+    }
     static Map<String,OcrLayout.Cell> row(Model m,int row){
         var result=new LinkedHashMap<String,OcrLayout.Cell>();
         for(var c:m.grid().cells())if(c.row()==row&&c.rowSpan()==1&&c.columnSpan()==1&&m.headers().containsKey(c.column())&&!c.text().isBlank())
@@ -103,6 +123,7 @@ final class SemanticTables {
         return row.entrySet().stream().allMatch(e->{
             String role=e.getKey(),text=e.getValue().text();
             if(role.equals("date"))return dateLiteral(text);
+            if(role.equals("record_reference"))return referenceLiteral(text);
             if(NUMERIC.contains(role))return ValueNormalization.normalize(text,valueType(role,text)).isPresent();
             return !text.isBlank();
         });
@@ -196,6 +217,9 @@ final class SemanticTables {
         for(int i:ids){
             var e=catalog.get(page.number(),i).orElse(null);if(e==null)return unverified;
             if(dividerOmitted(grid,cell,e))continue;
+            // A standalone thin stroke beside a physical rule may be the
+            // border itself. Leave full cell unresolved; never strip it.
+            if(cell.text().contains("|")&&boundaryStroke(grid,cell,e))return unverified;
             if(!reliable(e))return unverified;
             Box b=e.sourceBox();double overlap=intersection(b,cell.box());
             boolean inside=overlap>=.98*area(b);
@@ -222,6 +246,12 @@ final class SemanticTables {
         if(symbolic)return IntelligenceValue.corroborated(e);
         return e.confidence()>=80||IntelligenceValue.corroborated(e);
     }
+    private static boolean boundaryStroke(OcrLayout.Grid grid,OcrLayout.Cell cell,EvidenceCatalog.Entry entry){
+        if(grid.kind()!=OcrLayout.Kind.RULED_TABLE||!entry.rawText().equals("|"))return false;
+        Box b=entry.sourceBox(),c=cell.box();
+        return b.height()>b.width()&&b.height()>=.2*c.height()&&
+                Math.min(Math.abs(b.x()-c.x()),Math.abs(b.x()+b.width()-c.x()-c.width()))<=b.width();
+    }
     private static boolean dividerOmitted(OcrLayout.Grid grid,OcrLayout.Cell cell,EvidenceCatalog.Entry entry){
         if(grid.kind()!=OcrLayout.Kind.RULED_TABLE||!grid.warnings().contains("Vertical rule omitted from cell text; original OCR token retained for review")||
                 !entry.rawText().equals("|")||cell.text().contains("|"))return false;
@@ -243,11 +273,14 @@ final class SemanticTables {
                         Math.min(Math.abs(x.sourceBox().x()-cell.box().x()),Math.abs(x.sourceBox().x()+x.sourceBox().width()-cell.box().x()-cell.box().width()))<=x.sourceBox().width()&&
                         intersection(x.sourceBox(),b)==0);
                     if(others&&reliable(e)&&intersection(b,cell.box())>=.98*area(b))
-                        return IntelligenceValue.resolveCorroborated(catalog,page.number(),List.of(e.ref().tokenIndex()),b,e.rawText(),"semantic_date_literal_order_unresolved",valueType(role,e.rawText()),false);
+                        return IntelligenceValue.resolveCorroborated(catalog,page.number(),List.of(e.ref().tokenIndex()),b,e.rawText(),
+                                valueType(role,e.rawText())==Type.ISO_DATE?"semantic_verified_header_boundary_literal":"semantic_date_literal_order_unresolved",valueType(role,e.rawText()),false);
                 }
             }
             return text;
         }
+        if(role.equals("record_reference")&&!referenceLiteral(cell.text()))
+            return IntelligenceValue.unresolved(IntelligenceValue.Reason.UNSUPPORTED_NORMALIZATION,cell.text(),"semantic_record_reference",text.evidenceRefs());
         if(role.equals("date")&&!dateLiteral(cell.text()))return IntelligenceValue.unresolved(IntelligenceValue.Reason.UNSUPPORTED_NORMALIZATION,cell.text(),"semantic_date",text.evidenceRefs());
         Type type=valueType(role,cell.text());
         String method=role.equals("date")&&type==Type.TEXT?"semantic_date_literal_order_unresolved":"semantic_verified_header";
