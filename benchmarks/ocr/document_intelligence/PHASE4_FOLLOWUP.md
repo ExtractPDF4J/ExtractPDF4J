@@ -114,3 +114,5 @@ development evidence and broader independent measurement. Confidence
 calibration, rights-cleared independent validation, and frozen acceptance
 remain outstanding. Neither overall development recall reaches 95%; no
 population-level zero-hallucination or ABBYY-superiority claim is made.
+
+See [the gap-closure report](PHASE4_GAP_CLOSURE.md) for the subsequent five engineering-gap implementation and measured development results.
