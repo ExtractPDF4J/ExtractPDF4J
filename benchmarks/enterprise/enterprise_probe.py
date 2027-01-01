@@ -60,7 +60,7 @@ def main():
         code,h,b=multipart(url,b"malformed","bad.pdf",key=key);assert code==422
         # Recovery after a child error; backwards-compatible CSV route also stays isolated.
         code,h,b=multipart(url,png,key=key);assert code==200 and valid_invoice(b)
-        code,h,b=multipart(base+"/api/extract",pdf,"fictional.pdf",key=key);assert code==200,(code,b[:200])
+        code,h,b=multipart(base+"/api/extract",pdf,"fictional.pdf",key=key);assert code==200 and b"LOAD-7319" in b and b"$57.50" in b,(code,b[:200])
     after=metrics()
     assert after["active"]==0 and after["admitted"]==after["completed"]
     assert after["authenticationRejected"]>before["authenticationRejected"]

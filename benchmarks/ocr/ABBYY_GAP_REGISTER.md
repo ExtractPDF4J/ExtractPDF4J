@@ -111,3 +111,11 @@ specific synthetic acceptance case, not representative evidence of general
 photographic, medical, multilingual or ABBYY-level accuracy. Broader real
 photos, obscured edges, multiple documents in a photograph and independent
 head-to-head evaluation remain open.
+
+## Phase 7 paired comparison engineering
+
+See [Phase 7 comparative benchmark protocol](document_intelligence/PHASE7_COMPARATIVE_BENCHMARK.md).
+It supplements existing text/layout and locked acceptance tools with exact
+grounded whole-record/cell metrics, matched-document intervals and a
+digest-bound native export ledger. Real ABBYY output, independently curated
+validation, frozen acceptance, and independent review remain outstanding.

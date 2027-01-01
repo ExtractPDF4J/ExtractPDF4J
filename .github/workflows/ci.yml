@@ -192,6 +192,24 @@ jobs:
           r=json.load(open("ocr-quality/phase5-closeout-stress.json"))["engines"]["ExtractPDF4J"]["overall"]
           assert r["documents"] == 5 and r["counts"]["failed"] == 0, r
           PY_STRESS
+          # Phase 7 supplements (never replaces) the established Phase 5 gates.
+          for kind in corpus stress; do
+            digest=$(sha256sum "$folder/$kind/manifest.json" | cut -d' ' -f1)
+            python "$d/phase7_compare.py" "$folder/$kind/manifest.json" --manifest-sha "$digest" --split dev --core-revision "$GITHUB_SHA" --core-command "java -Docr=cli -cp '$folder/probe:$cli' DocumentIntelligenceBusinessProbe" --output "ocr-quality/phase7-$kind.json"
+          done
+          python - <<'PY_PHASE7'
+          import json
+          for kind, count in (("corpus", 6), ("stress", 5)):
+              report=json.load(open(f"ocr-quality/phase7-{kind}.json"))
+              assert report["comparison_status"]=="blocked_no_licensed_exports" and not report["acceptance_candidate"]
+              r=report["engines"]["ExtractPDF4J"]["overall"]
+              assert r["documents"]==count and r["counts"]["failed"]==0, r
+              assert r["counts"]["hallucinated"]==0, r
+              for metric in ("records","cells"):
+                  assert r[metric]["precision"]["estimate"]>=.95 and r[metric]["recall"]["estimate"]>=.95, r
+              if kind=="corpus":
+                  assert r["fields"]["precision"]["estimate"]>=.95 and r["fields"]["recall"]["estimate"]>=.95, r
+          PY_PHASE7
 
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Linux'

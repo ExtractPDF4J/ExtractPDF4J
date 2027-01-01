@@ -49,3 +49,24 @@ enterprise synthetic source families and generated document digests. PDF encoder
 can change timestamps/bytes on regeneration; reviewers must exclude **all**
 variants of the listed enterprise-development families, not only exact hashes.
 The existing frozen protocol and numerical gates are unchanged.
+
+## Restricted-container native library follow-up
+
+The Phase 6 CI run 53088107812 passed the 900-second fast-path workload
+(2,438 successful requests, 11,267 expected throttles, zero unexpected
+responses, p95 0.449 s) but failed the isolated legacy CSV route (HTTP 422).
+The original child suppressed document-bearing errors and did not identify
+the exact cause. On a separate synthetic local test the JavaCPP/OpenCV
+fallback unpacked approximately 122 MiB of native libraries into scratch when
+the home directory was unavailable. The candidate explicitly separates
+noexec upload scratch (/tmp) from a bounded, service-owned executable
+native-only tmpfs (/var/cache/extractpdf4j); isolated jobs get a fresh private
+native cache and cleanup on success/failure. Only a numeric worker exit
+category is logged. Both upload and native cache are checked for cleanup.
+The same read-only root, non-root, memory/CPU/PID limits and original
+15-minute workload remain; the short isolated verification now precedes
+the long soak and also verifies expected CSV values. Custom read-only Docker
+deployments must provision the second mount as in Compose. This is a
+hypothesis-driven remediation, not claimed successful until the exact CI
+image is tested. The cache permits native library execution solely in that
+bounded mount; it is not an OS sandbox or an independent security audit.

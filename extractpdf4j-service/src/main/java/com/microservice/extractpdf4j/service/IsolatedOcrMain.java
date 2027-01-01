@@ -29,6 +29,7 @@ public final class IsolatedOcrMain {
             if (bytes.length > IsolatedOcrWorker.MAX_OUTPUT) throw new IOException("Result too large");
             Files.write(job.resolve("result"), bytes, StandardOpenOption.CREATE_NEW);
         } catch (IllegalArgumentException invalid) { System.exit(2); }
+        catch (LinkageError nativeFailure) { System.exit(4); }
         catch (Exception failure) { System.exit(3); }
     }
 

@@ -64,6 +64,7 @@ final class IsolatedOcrWorker {
         if (!legacy && (!request.content().equals("PRINTED") || request.neuralRecovery()))
             throw new IllegalArgumentException("Isolated mode supports printed OCR only");
         Path job = privateDirectory(root);
+        Path nativeCache = null;
         Process process = null;
         var descendants = new HashSet<ProcessHandle>();
         long deadline = System.nanoTime() + timeout.toNanos();
@@ -84,6 +85,16 @@ final class IsolatedOcrWorker {
             cmd.add(launcher.get(0));
             cmd.add("-Xmx" + heapMiB + "m"); cmd.add("-XX:ActiveProcessorCount=2"); cmd.add("-Djava.awt.headless=true");
             cmd.add("-Djava.io.tmpdir=" + job);
+            // Keep upload scratch noexec, and the executable JavaCPP cache
+            // separate, private and disposable for every isolated job.
+            String nativeRoot = System.getProperty("extractpdf4j.service.nativeCacheRoot");
+            if (nativeRoot != null) {
+                nativeCache = privateDirectory(Path.of(nativeRoot));
+                cmd.add("-Dorg.bytedeco.javacpp.cachedir=" + nativeCache);
+            } else {
+                cmd.add("-Dorg.bytedeco.javacpp.cachedir=" + job.resolve("native-cache"));
+            }
+            cmd.add("-Duser.home=" + job);
             for (String property : List.of("extractpdf4j.service.unicodeFont", "tesseract.bin")) {
                 String value = System.getProperty(property);
                 if (value != null) cmd.add("-D" + property + "=" + value);
@@ -93,6 +104,7 @@ final class IsolatedOcrWorker {
             var env = builder.environment();
             env.keySet().removeIf(k -> !Set.of("PATH", "Path", "LANG", "LC_ALL", "LC_CTYPE", "TESSDATA_PREFIX", "SystemRoot", "SYSTEMROOT", "WINDIR", "LD_LIBRARY_PATH").contains(k));
             env.put("OMP_THREAD_LIMIT", "1");
+            env.put("HOME", job.toString());
             // No input, request or subprocess text is copied to service logs.
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD);
             if (System.nanoTime() >= deadline) throw new OcrDeadlineExceededException();
@@ -104,7 +116,10 @@ final class IsolatedOcrWorker {
                 if (process.waitFor(Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(100)), TimeUnit.NANOSECONDS)) break;
             }
             if (process.exitValue() == 2) throw new IllegalArgumentException("Invalid document OCR settings");
-            if (process.exitValue() != 0) throw new IOException("Isolated document processing failed");
+            if (process.exitValue() != 0) {
+                org.slf4j.LoggerFactory.getLogger(IsolatedOcrWorker.class).warn("Isolated document worker exit category {}", process.exitValue());
+                throw new IOException("Isolated document processing failed");
+            }
             Path result = job.resolve("result");
             if (!Files.isRegularFile(result, LinkOption.NOFOLLOW_LINKS) || Files.size(result) > MAX_OUTPUT) throw new IOException("Invalid worker output");
             try (InputStream in = Files.newInputStream(result, LinkOption.NOFOLLOW_LINKS)) {
@@ -116,7 +131,10 @@ final class IsolatedOcrWorker {
             Thread.currentThread().interrupt(); throw new IOException("Isolated document processing interrupted");
         } finally {
             if (process != null) terminate(process, descendants);
-            try { cleanup(job); } catch (IOException failure) {
+            try {
+                try { if (nativeCache != null) cleanup(nativeCache); }
+                finally { cleanup(job); }
+            } catch (IOException failure) {
                 org.slf4j.LoggerFactory.getLogger(IsolatedOcrWorker.class).warn("Isolated OCR temporary-directory cleanup failed");
                 throw new IOException("Isolated OCR temporary-directory cleanup failed");
             }

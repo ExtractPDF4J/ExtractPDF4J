@@ -23,7 +23,8 @@ RUN set -eu; \
 FROM eclipse-temurin:17-jre-jammy
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd fonts-dejavu-core curl \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 extractpdf && useradd --uid 10001 --gid 10001 --no-create-home extractpdf
+    && groupadd --gid 10001 extractpdf && useradd --uid 10001 --gid 10001 --no-create-home extractpdf \
+    && install -d -m 0700 -o 10001 -g 10001 /var/cache/extractpdf4j
 WORKDIR /app
 COPY --from=build /app/app.jar /app/app.jar
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=55 -XX:ActiveProcessorCount=2 -Djava.awt.headless=true -Djava.io.tmpdir=/tmp" \
@@ -31,4 +32,4 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=55 -XX:ActiveProcessorCount=2 -Djava
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=4 CMD curl --fail --silent http://127.0.0.1:8080/healthz || exit 1
-ENTRYPOINT ["java","-Dextractpdf4j.service.unicodeFont=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","-jar","/app/app.jar"]
+ENTRYPOINT ["java","-Dorg.bytedeco.javacpp.cachedir=/var/cache/extractpdf4j/in-process","-Dextractpdf4j.service.nativeCacheRoot=/var/cache/extractpdf4j","-Dextractpdf4j.service.unicodeFont=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","-jar","/app/app.jar"]

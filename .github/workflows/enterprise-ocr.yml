@@ -38,7 +38,8 @@ jobs:
           mkdir -p acceptance
           docker run -d --name extractpdf4j-acceptance \
             -p 127.0.0.1:18880:8080 --read-only \
-            --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777 \
+            --tmpfs /var/cache/extractpdf4j:rw,exec,nosuid,nodev,size=192m,mode=0700,uid=10001,gid=10001 \
             --cap-drop ALL --security-opt no-new-privileges \
             --memory 1g --cpus 2 --pids-limit 128 \
             -e EXTRACTPDF4J_SERVICE_API_KEY="$EXTRACTPDF4J_TEST_API_KEY" \
@@ -69,25 +70,13 @@ jobs:
         run: |
           set -o pipefail
           python benchmarks/enterprise/security_probe.py http://127.0.0.1:18880 --expect-api-key | tee acceptance/security.txt
-      - name: Sustained OCR workload and container resource profile
-        run: |
-          set -euo pipefail
-          [[ "$SOAK_SECONDS" =~ ^[0-9]+$ ]] && ((SOAK_SECONDS >= 120 && SOAK_SECONDS <= 3600))
-          docker stats --format '{{json .}}' extractpdf4j-acceptance > acceptance/container-stats.jsonl &
-          sampler=$!
-          trap 'kill "$sampler" 2>/dev/null || true' EXIT
-          python benchmarks/enterprise/load_profile.py http://127.0.0.1:18880 --seconds "$SOAK_SECONDS" --clients 3 --output acceptance/load.json
-          test "$(docker inspect --format '{{.State.OOMKilled}}' extractpdf4j-acceptance)" = false
-          curl --fail --silent http://127.0.0.1:18880/healthz
-      - name: Verify temporary OCR files are removed
-        run: |
-          docker exec extractpdf4j-acceptance sh -c 'test -z "$(find /tmp -type d -name "ocr-adapter-*" -print -quit)"'
       - name: Verify isolated enterprise profile on the exact image
         run: |
           set -euo pipefail
           docker run -d --name extractpdf4j-isolated \
             -p 127.0.0.1:18881:8080 --read-only \
-            --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777 \
+            --tmpfs /var/cache/extractpdf4j:rw,exec,nosuid,nodev,size=192m,mode=0700,uid=10001,gid=10001 \
             --cap-drop ALL --security-opt no-new-privileges \
             --memory 1g --cpus 2 --pids-limit 128 \
             -e SPRING_PROFILES_ACTIVE=enterprise \
@@ -106,7 +95,8 @@ jobs:
           trap 'kill "$sampler" 2>/dev/null || true' EXIT
           python benchmarks/enterprise/load_profile.py http://127.0.0.1:18881 --seconds 120 --clients 1 --extended --min-per-case 1 --output acceptance/isolated-load.json
           test "$(docker inspect --format '{{.State.OOMKilled}}' extractpdf4j-isolated)" = false
-          docker exec extractpdf4j-isolated sh -c 'test -z "$(find /tmp -type d \( -name "ocr-job-*" -o -name "ocr-adapter-*" \) -print -quit)"'
+          docker exec extractpdf4j-isolated sh -c 'test -z "$(find /tmp /var/cache/extractpdf4j -type d \( -name "ocr-job-*" -o -name "ocr-adapter-*" \) -print -quit)"'
+          docker stop extractpdf4j-isolated
       - name: Verify fail-closed enterprise configuration and hard deadline
         run: |
           set -euo pipefail
@@ -117,7 +107,8 @@ jobs:
           chmod 755 benchmarks/enterprise/slow_ocr_fixture.sh
           docker run -d --name extractpdf4j-deadline \
             -p 127.0.0.1:18882:8080 --read-only \
-            --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777 \
+            --tmpfs /var/cache/extractpdf4j:rw,exec,nosuid,nodev,size=192m,mode=0700,uid=10001,gid=10001 \
             --cap-drop ALL --security-opt no-new-privileges \
             --memory 1g --cpus 2 --pids-limit 128 \
             -e SPRING_PROFILES_ACTIVE=enterprise \
@@ -137,6 +128,20 @@ jobs:
             echo 'Timed-out OCR descendant remains alive' >&2; exit 1
           fi
           curl --fail --silent http://127.0.0.1:18882/healthz
+          docker stop extractpdf4j-deadline
+      - name: Sustained OCR workload and container resource profile
+        run: |
+          set -euo pipefail
+          [[ "$SOAK_SECONDS" =~ ^[0-9]+$ ]] && ((SOAK_SECONDS >= 120 && SOAK_SECONDS <= 3600))
+          docker stats --format '{{json .}}' extractpdf4j-acceptance > acceptance/container-stats.jsonl &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          python benchmarks/enterprise/load_profile.py http://127.0.0.1:18880 --seconds "$SOAK_SECONDS" --clients 3 --output acceptance/load.json
+          test "$(docker inspect --format '{{.State.OOMKilled}}' extractpdf4j-acceptance)" = false
+          curl --fail --silent http://127.0.0.1:18880/healthz
+      - name: Verify temporary OCR files are removed
+        run: |
+          docker exec extractpdf4j-acceptance sh -c 'test -z "$(find /tmp -type d -name "ocr-adapter-*" -print -quit)"'
       - name: Save image without exposing Docker socket to scanner
         run: docker save extractpdf4j:acceptance -o "$RUNNER_TEMP/extractpdf4j-image.tar"
       - name: Scan image and generate SBOM
