@@ -75,18 +75,22 @@ public final class BusinessDocumentResult {
                 }
                 scope=new Scope(scope.page(),scope.kind(),scope.basis(),scope.evidenceRefs(),fields);
             }
-            scopes.add(scope);
             if(scope.kind()!=DocumentKind.OTHER&&scope.kind()!=DocumentKind.UNRESOLVED){
                 var result=BusinessDomainTables.analyze(page,cat,scope,issues);
                 records.addAll(result.records());coverage.addAll(result.coverage());
+                if(!result.summaries().isEmpty()){
+                    var fields=new ArrayList<>(scope.fields());fields.addAll(result.summaries());
+                    scope=new Scope(scope.page(),scope.kind(),scope.basis(),scope.evidenceRefs(),fields);
+                }
             }
+            scopes.add(scope);
         }
         // Existing Phase 4 logical chains retain their proof and all original
         // observations; domain rows are not emitted a second time.
         BusinessDomainTables.inheritVerifiedRows(source,scopes,records);
         BusinessDomainTables.assembleLogical(source,scopes,records,issues);
         var links=BusinessPacketLinks.analyze(scopes,issues);
-        var checks=BusinessReconciliation.analyze(scopes,records,coverage,links,issues);
+        var checks=BusinessReconciliation.analyze(scopes,records,coverage,links,issues,source);
         return new BusinessDocumentResult(source,scopes,records,links,checks,issues);
     }
     static List<EvidenceCatalog.Ref> proof(Collection<Claim> claims){

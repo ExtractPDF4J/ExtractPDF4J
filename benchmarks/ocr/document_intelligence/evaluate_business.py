@@ -117,6 +117,7 @@ def valid_computation(c,claims,grounded):
         nums=[n for _,n in operands];op=c["operation"]
         if op=="SUM":calc=sum(nums)
         elif op=="SUBTRACT" and len(nums)==2:calc=nums[0]-nums[1]
+        elif op=="SUBTRACT_MULTIPLE" and len(nums)>=3:calc=nums[0]-sum(nums[1:])
         elif op=="MULTIPLY" and len(nums)==2:calc=nums[0]*nums[1]
         elif op=="IDENTITY" and len(nums)==1:calc=nums[0]
         elif op=="ADD_SUBTRACT":calc=sum(-n if r=="discount" else n for r,n in operands)

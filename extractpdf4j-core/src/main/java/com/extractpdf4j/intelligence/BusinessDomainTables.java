@@ -9,7 +9,7 @@ import static com.extractpdf4j.intelligence.ValueNormalization.Type;
  * the document's file name, provider, order of columns or absolute positions. */
 final class BusinessDomainTables {
     record Coverage(int page,int tableIndex,RecordKind kind,Set<String> headerRoles,boolean complete,List<String> recordIds){}
-    record Result(List<BusinessDocumentResult.Record> records,List<Coverage> coverage){}
+    record Result(List<BusinessDocumentResult.Record> records,List<Coverage> coverage,List<Claim> summaries){}
     private static final Map<String,String> CLAIM_HEADERS=Map.ofEntries(
         Map.entry("service","description"),Map.entry("treatment","description"),Map.entry("procedure","description"),
         Map.entry("item","description"),Map.entry("service date","service_date"),Map.entry("procedure code","service_code"),
@@ -21,11 +21,16 @@ final class BusinessDomainTables {
         Map.entry("insurer payment","benefit_amount"),Map.entry("patient share","patient_contribution"),
         Map.entry("patient contribution","patient_contribution"),Map.entry("deductible","deductible"),
         Map.entry("noncovered amount","noncovered_amount"),Map.entry("non covered amount","noncovered_amount"),
-        Map.entry("copay","copay_amount"),Map.entry("coinsurance","coinsurance_amount"));
+        Map.entry("copay","copay_amount"),Map.entry("coinsurance","coinsurance_amount"),
+        Map.entry("other payer","other_payer_amount"),Map.entry("other insurer paid","other_payer_amount"),
+        Map.entry("other payer amount","other_payer_amount"),Map.entry("adjustment","adjustment_amount"),
+        Map.entry("adjustment amount","adjustment_amount"),Map.entry("benefit category","benefit_category"),
+        Map.entry("coverage type","coverage_type"),Map.entry("member number","member_number"),
+        Map.entry("policy number","policy_number"),Map.entry("reversal reference","reversal_reference"));
     private static final Set<String> SUMMARY=Set.of("total","subtotal","sub total","grand total","total claimed","total benefit","total eligible",
         "opening balance","closing balance","balance brought forward","balance carried forward","brought forward","carried forward","tax","gst","vat","discount","amount due","amount paid");
     private static final Set<String> NUMERIC=Set.of("claimed_amount","eligible_amount","benefit_amount","patient_contribution","deductible","noncovered_amount",
-        "copay_amount","coinsurance_amount","amount","unit_price","debit","credit","balance","signed_amount","tax","discount");
+        "copay_amount","coinsurance_amount","other_payer_amount","adjustment_amount","amount","unit_price","debit","credit","balance","signed_amount","tax","discount");
     private static RecordKind kind(DocumentKind kind){return switch(kind){
         case CLAIM,BENEFIT_STATEMENT -> RecordKind.CLAIM_EXPENSE;
         case MEDICAL_BILL,INVOICE -> RecordKind.INVOICE_ITEM;
@@ -86,8 +91,8 @@ final class BusinessDomainTables {
         return NUMERIC.contains(role)?Type.MONEY:Type.TEXT;
     }
     static Result analyze(OcrDocument.Page page,EvidenceCatalog cat,Scope scope,List<Issue> issues){
-        var out=new ArrayList<BusinessDocumentResult.Record>();var coverage=new ArrayList<Coverage>();
-        RecordKind k=kind(scope.kind());if(k==null)return new Result(out,coverage);
+        var out=new ArrayList<BusinessDocumentResult.Record>();var coverage=new ArrayList<Coverage>();var summaries=new ArrayList<Claim>();
+        RecordKind k=kind(scope.kind());if(k==null)return new Result(out,coverage,summaries);
         var tables=page.evidence().layout().tables();
         for(int ti=0;ti<tables.size();ti++){
             var g=tables.get(ti);
@@ -103,7 +108,7 @@ final class BusinessDomainTables {
                 headers.put(c.column(),r);proofs.put(c.column(),v.evidenceRefs());
             }
             if(!safe||!requiredHeaders(new HashSet<>(headers.values()),k))continue;
-            var rows=new ArrayList<BusinessDocumentResult.Record>();boolean complete=true;
+            var rows=new ArrayList<BusinessDocumentResult.Record>();var boundary=new ArrayList<Claim>();boolean complete=true;
             for(int ri=1;ri<g.rows();ri++){
                 var roles=new LinkedHashMap<String,List<Claim>>();
                 String id=cat.observationSetId()+"/business/"+page.number()+"/table/"+ti+"/row/"+ri;
@@ -120,7 +125,11 @@ final class BusinessDomainTables {
                         v=IntelligenceValue.unresolved(IntelligenceValue.Reason.UNSUPPORTED_NORMALIZATION,c.text(),"business_verified_header_role",raw.evidenceRefs());
                     roles.put(r,List.of(new Claim(id+"/"+r,r,v,proofs.get(c.column()))));
                 }
-                if(summary){complete=false;continue;}
+                if(summary){
+                    var marker=boundarySummary(page,cat,g,headers,proofs,ri,k,id);
+                    if(marker.isEmpty())complete=false;else boundary.addAll(marker);
+                    continue;
+                }
                 if(roles.isEmpty()){complete=false;continue;}
                 var missing=new ArrayList<>(unresolved(roles,k));
                 for(String r:headers.values())if(!Set.of("debit","credit").contains(r)&&!roles.containsKey(r)&&!missing.contains(r))missing.add(r);
@@ -131,11 +140,37 @@ final class BusinessDomainTables {
             }
             long full=rows.stream().filter(BusinessDocumentResult.Record::complete).count();
             if(full<(g.kind()==OcrLayout.Kind.RULED_TABLE?1:2))continue;
-            out.addAll(rows);
+            out.addAll(rows);summaries.addAll(boundary);
             coverage.add(new Coverage(page.number(),ti,k,Set.copyOf(headers.values()),complete,rows.stream().map(BusinessDocumentResult.Record::id).toList()));
             if(!complete)issues.add(new Issue(page.number(),"TABLE_COVERAGE_UNRESOLVED","At least one row could not be established as a complete financial record",proofs.values().stream().flatMap(List::stream).distinct().toList()));
         }
-        return new Result(out,coverage);
+        return new Result(out,coverage,summaries);
+    }
+    /** Printed boundary rows are not transactions or expenses. Only exact,
+     * unambiguous boundary markers at the table edges provide carry evidence. */
+    private static List<Claim> boundarySummary(OcrDocument.Page p,EvidenceCatalog cat,OcrLayout.Grid g,Map<Integer,String> headers,
+                                                 Map<Integer,List<EvidenceCatalog.Ref>> proofs,int row,RecordKind k,String id){
+        if(k!=RecordKind.BANK_TRANSACTION&&k!=RecordKind.CLAIM_EXPENSE)return List.of();
+        var label=g.cells().stream().filter(c->c.row()==row&&"description".equals(headers.get(c.column()))&&!c.text().isBlank()).toList();
+        if(label.size()!=1)return List.of();
+        var l=label.get(0);String text=SemanticTables.norm(l.text());String prefix;
+        if(Set.of("balance carried forward","carried forward").contains(text)&&row==g.rows()-1)prefix="carried_forward_";
+        else if(Set.of("balance brought forward","brought forward").contains(text)&&row==1)prefix="brought_forward_";
+        else return List.of();
+        var literal=SemanticTables.observeCell(p,cat,g,l,false);
+        if(!(literal instanceof IntelligenceValue.Observed))return List.of();
+        var result=new ArrayList<Claim>();
+        for(var c:g.cells())if(c.row()==row&&c!=l&&!c.text().isBlank()){
+            String r=headers.get(c.column());
+            if(k==RecordKind.BANK_TRANSACTION?! "balance".equals(r):r==null||!Set.of("claimed_amount","eligible_amount","benefit_amount").contains(r))return List.of();
+            var raw=SemanticTables.observeCell(p,cat,g,c,false);
+            if(!(raw instanceof IntelligenceValue.Observed))return List.of();
+            var v=IntelligenceValue.resolveCorroborated(cat,p.number(),c.tokenIndices(),c.box(),c.text(),"business_carry_boundary",Type.MONEY,false);
+            if(!(v instanceof IntelligenceValue.Observed))return List.of();
+            var refs=new LinkedHashSet<>(literal.evidenceRefs());refs.addAll(proofs.get(c.column()));
+            String key=prefix+r;result.add(new Claim(id+"/"+key,key,v,List.copyOf(refs)));
+        }
+        return List.copyOf(result);
     }
     /**
      * Reuse Phase 4's independently verified reconstructed or inherited
@@ -161,6 +196,9 @@ final class BusinessDomainTables {
                 case INVOICE_LINE->RecordKind.INVOICE_ITEM;case RECEIPT_LINE->RecordKind.RECEIPT_ITEM;default->null;
             };
             if(expected!=k)continue;
+            // Legacy fallback must not reintroduce a verified summary as a record.
+            if(row.values().entrySet().stream().anyMatch(e->Set.of("description","item").contains(e.getKey())
+                &&e.getValue() instanceof IntelligenceValue.Observed o&&SUMMARY.contains(SemanticTables.norm(o.observedText()))))continue;
             var roles=new LinkedHashMap<String,List<Claim>>();
             String id=catalog.observationSetId()+"/business/"+row.page()+"/table/"+row.tableIndex()+"/row/"+row.rowIndex();
             for(var e:row.values().entrySet())if(e.getValue() instanceof IntelligenceValue.Observed v){

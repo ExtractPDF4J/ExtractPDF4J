@@ -8,7 +8,11 @@ final class BusinessDomainFields {
     private BusinessDomainFields(){}
     static final Set<String> MONEY=Set.of("total","subtotal","tax","discount","shipping","amount_paid","amount_due","claim_amount","claimed_amount",
             "benefit_amount","eligible_amount","patient_contribution","deductible","noncovered_amount","coinsurance_amount","copay_amount",
-            "opening_balance","closing_balance","total_debits","total_credits","refund_amount","settlement_amount");
+            "opening_balance","closing_balance","total_debits","total_credits","refund_amount","settlement_amount",
+            "carried_forward_balance","brought_forward_balance","total_signed_amount","other_payer_amount","adjustment_amount",
+            "carried_forward_claimed_amount","brought_forward_claimed_amount","cumulative_claimed_amount",
+            "carried_forward_benefit_amount","brought_forward_benefit_amount","cumulative_benefit_amount",
+            "carried_forward_eligible_amount","brought_forward_eligible_amount","cumulative_eligible_amount");
     static final Set<String> IDS=Set.of("claim_number","policy_number","member_number","invoice_number","receipt_number","account_number","provider_number","payment_reference","reference_number");
     private static final Set<String> TEXT=Set.of("patient_name","insured_name","customer_name","organisation","provider","facility","insurance_provider",
             "patient_identifier","provider_registration","claim_status","claim_type","payment_method","billing_period","payment_currency","currency",
@@ -28,7 +32,18 @@ final class BusinessDomainFields {
             Map.entry("payment reference","payment_reference"),Map.entry("payment date","payment_date"),Map.entry("receipt reference","receipt_number"),
             Map.entry("receipt date","receipt_date"),Map.entry("statement start date","statement_start_date"),Map.entry("statement end date","statement_end_date"),
             Map.entry("total debits","total_debits"),Map.entry("total withdrawals","total_debits"),Map.entry("total credits","total_credits"),
-            Map.entry("total deposits","total_credits"),Map.entry("refund amount","refund_amount"));
+            Map.entry("total deposits","total_credits"),Map.entry("refund amount","refund_amount"),
+            Map.entry("balance carried forward","carried_forward_balance"),Map.entry("carried forward balance","carried_forward_balance"),
+            Map.entry("balance brought forward","brought_forward_balance"),Map.entry("brought forward balance","brought_forward_balance"),
+            Map.entry("total signed movement","total_signed_amount"),Map.entry("total signed amount","total_signed_amount"),
+            Map.entry("other insurer paid","other_payer_amount"),Map.entry("other payer amount","other_payer_amount"),
+            Map.entry("other insurance payment","other_payer_amount"),Map.entry("adjustment amount","adjustment_amount"),
+            Map.entry("claimed carried forward","carried_forward_claimed_amount"),Map.entry("claimed amount carried forward","carried_forward_claimed_amount"),
+            Map.entry("claimed brought forward","brought_forward_claimed_amount"),Map.entry("claimed amount brought forward","brought_forward_claimed_amount"),
+            Map.entry("cumulative claimed","cumulative_claimed_amount"),Map.entry("cumulative claimed amount","cumulative_claimed_amount"),
+            Map.entry("benefit carried forward","carried_forward_benefit_amount"),Map.entry("benefit brought forward","brought_forward_benefit_amount"),
+            Map.entry("cumulative benefit","cumulative_benefit_amount"),Map.entry("eligible carried forward","carried_forward_eligible_amount"),
+            Map.entry("eligible brought forward","brought_forward_eligible_amount"),Map.entry("cumulative eligible","cumulative_eligible_amount"));
     private static final Map<String,DocumentKind> HEADINGS=Map.ofEntries(
             Map.entry("insurance claim",DocumentKind.CLAIM),Map.entry("claim form",DocumentKind.CLAIM),Map.entry("medical claim",DocumentKind.CLAIM),
             Map.entry("health insurance claim",DocumentKind.CLAIM),Map.entry("claim statement",DocumentKind.CLAIM),

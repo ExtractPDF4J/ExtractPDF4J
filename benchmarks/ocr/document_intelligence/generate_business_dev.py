@@ -30,7 +30,7 @@ def create(root):
         c.save()
         cases.append({"id":name,"file":path.name,"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
                       "rights":"Original fictional synthetic development PDF","family_id":"phase5-business-"+name,
-                      "document_type":pages[0][0],"scopes":truth,"records":records,"fields":fields,"tables":tables,"observations":observations})
+                      "document_type":pages[0][0],"content":"digital","rotation":0,"scopes":truth,"records":records,"fields":fields,"tables":tables,"observations":observations})
     benefit=(["Service","Claimed","Eligible","Benefit paid","Patient share"],
              ["description","claimed_amount","eligible_amount","benefit_amount","patient_contribution"],
              [["Consultation","100.00","80.00","60.00","40.00"],["Treatment","200.00","150.00","120.00","80.00"]],"CLAIM_EXPENSE")
