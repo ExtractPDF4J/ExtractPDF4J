@@ -49,17 +49,34 @@ public final class BusinessDocumentResult {
     private BusinessDocumentResult(SemanticDocumentResult source,List<Scope> scopes,List<Record> records,List<Link> links,List<Check> checks,List<Issue> issues){
         this.source=source;this.scopes=List.copyOf(scopes);this.records=List.copyOf(records);this.links=List.copyOf(links);this.checks=List.copyOf(checks);this.issues=List.copyOf(issues);
     }
+    /** @return underlying semantic projection and shared source evidence */
     public SemanticDocumentResult source(){return source;}
+    /** @return per-page document kinds, observed field claims and classification evidence */
     public List<Scope> scopes(){return scopes;}
+    /** @return logical business records with origins, role claims and unresolved roles */
     public List<Record> records(){return records;}
+    /** @return source-grounded relationship or duplicate-review candidates */
     public List<Link> links(){return links;}
+    /** @return exact financial reconciliation checks, including mismatches and unresolved operands */
     public List<Check> checks(){return checks;}
+    /** @return unresolved or conflicting business evidence diagnostics */
     public List<Issue> issues(){return issues;}
+    /** @return whether unresolved/conflicting evidence or a review-only candidate requires attention */
     public boolean requiresReview(){return source.requiresReview()||!issues.isEmpty()||records.stream().anyMatch(r->!r.complete())||
             scopes.stream().anyMatch(s->s.kind()==DocumentKind.UNRESOLVED||s.fields().stream().anyMatch(f->f.assertion().state()==IntelligenceValue.State.UNRESOLVED))||
             links.stream().anyMatch(l->l.kind()==LinkKind.POSSIBLE_DUPLICATE)||
             checks.stream().anyMatch(c->c.status()==Status.MISMATCH||c.status()==Status.INSUFFICIENT_EVIDENCE);}
+    /**
+     * Creates a business projection from an already recognised document.
+     * @param document existing OCR document
+     * @return evidence-first business result without another OCR pass
+     */
     public static BusinessDocumentResult from(OcrDocument document){return from(Objects.requireNonNull(document).semanticIntelligence());}
+    /**
+     * Reuses the caller's semantic projection to interpret business records.
+     * @param source semantic result sharing the original evidence catalog
+     * @return business result
+     */
     public static BusinessDocumentResult from(SemanticDocumentResult source){
         Objects.requireNonNull(source);
         var cat=source.projection().evidence();var scopes=new ArrayList<Scope>();var records=new ArrayList<Record>();var issues=new ArrayList<Issue>();

@@ -7,7 +7,7 @@ import static com.extractpdf4j.intelligence.DocumentIntelligenceResult.*;
 import static com.extractpdf4j.intelligence.DocumentGraph.*;
 
 /**
- * Explicit Phase 4 opt-in interpretation. Layout and legacy API outputs
+ * Additive evidence-first semantic interpretation. Layout and legacy API outputs
  * are unchanged; each new assertion is derived from the same immutable
  * evidence catalog. Association scores are heuristic, not probabilities.
  */
@@ -38,15 +38,25 @@ public final class SemanticDocumentResult {
         this.confidenceAssessments=SemanticConfidence.assess(this);
         this.openSchemaAttributes=SemanticOpenSchema.infer(projection);
     }
+    /** @return business interpretation reusing this semantic result */
     public BusinessDocumentResult businessIntelligence(){return BusinessDocumentResult.from(this);}
+    /** @return strict source projection and immutable evidence */
     public DocumentIntelligenceResult projection(){return projection;}
+    /** @return label/value association and its supporting observations */
     public List<Association> associations(){return associations;}
+    /** @return observed section anchors */
     public List<Section> sections(){return sections;}
+    /** @return page-level classification context and basis */
     public List<Context> contexts(){return contexts;}
+    /** @return non-mutating financial checks */
     public List<SemanticFinancialReconciliation.Check> reconciliations(){return reconciliations;}
+    /** @return source-linked record fragment relationships */
     public List<SemanticRecordContinuation.Link> recordContinuations(){return recordContinuations;}
+    /** @return logical groups of supported record fragments */
     public List<SemanticRecordContinuation.LogicalRecord> logicalRecords(){return SemanticRecordContinuation.logicalRecords(projection,recordContinuations);}
+    /** @return source-backed unfamiliar label/value attributes */
     public List<SemanticOpenSchema.Attribute> openSchemaAttributes(){return openSchemaAttributes;}
+    /** @return separate evidence support dimensions, not calibrated probabilities */
     public List<SemanticConfidence.Assessment> confidenceAssessments(){return confidenceAssessments;}
     public boolean requiresReview(){return projection.requiresReview()||associations.stream().anyMatch(a->!a.verified())||
             reconciliations.stream().anyMatch(c->c.status()==SemanticFinancialReconciliation.Status.MISMATCH||c.status()==SemanticFinancialReconciliation.Status.INSUFFICIENT_EVIDENCE);}

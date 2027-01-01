@@ -92,7 +92,7 @@ Use `Table.toJsonLines()` for a single table in Java. Its records use table numb
 
 ## Try the synthetic bank statement
 
-Download the [sample PDF](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.4.0/examples/synthetic-bank-statement/synthetic_bank_statement_text.pdf) and the expected UTF-8 CSVs for [page 1](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.4.0/examples/synthetic-bank-statement/bank_statement_hybrid-1.csv) and [page 2](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/v2.4.0/examples/synthetic-bank-statement/bank_statement_hybrid-2.csv). The statement contains fictional data.
+Download the [sample PDF](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/examples/synthetic-bank-statement/synthetic_bank_statement_text.pdf) and the expected UTF-8 CSVs for [page 1](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/examples/synthetic-bank-statement/bank_statement_hybrid-1.csv) and [page 2](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/examples/synthetic-bank-statement/bank_statement_hybrid-2.csv). The statement contains fictional data.
 
 From the root of a 2.4.0 checkout, build the CLI with Java 17 and run:
 
@@ -190,7 +190,7 @@ java -jar extractpdf4j-cli/target/extractpdf4j-cli-2.4.0.jar \
   receipt.pdf --mode OCR --document-fields --format xlsx --out fields.xlsx
 ```
 
-The default OCR JSON includes recognised document text, document/page type,
+The default OCR JSON (not the strict business projection) includes recognised document text, document/page type,
 fields, detected tables, source geometry, validation and review evidence.
 Text-only and no-readable-text results are not invented tables, and a page with
 no recognized text is not necessarily blank.
@@ -211,6 +211,8 @@ keys rather than guessing values.
 
 See [Unified OCR](advanced-usage/unified-ocr.md), [optional OCR engines and model setup](advanced-usage/ocr-engines.md) and [document use cases](advanced-usage/document-intelligence.md). The older `--ocr auto|cli|bytedeco` flag selects the OCR helper backend; it is not the extraction mode.
 
+
+For the strict business JSON schema use the [Java API or standalone REST service](advanced-usage/business-intelligence.md); the CLI retains its existing OCR and table-mode output contracts.
 
 ## Extra controls
 ```bash

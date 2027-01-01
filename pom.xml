@@ -11,7 +11,7 @@
     <packaging>pom</packaging>
 
     <name>ExtractPDF4J</name>
-    <description>The Open-Source Java Library for Extracting Tables from Scanned and Text PDFs.</description>
+    <description>Open-source Java library for PDF table extraction, unified OCR and evidence-based document intelligence.</description>
     <url>https://github.com/ExtractPDF4J/ExtractPDF4J</url>
 
     <licenses>

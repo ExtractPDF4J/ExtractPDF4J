@@ -13,7 +13,7 @@
 
     <artifactId>extractpdf4j-core</artifactId>
     <name>ExtractPDF4J Core</name>
-    <description>Core parsing library for ExtractPDF4J.</description>
+    <description>PDF table extraction, unified OCR, layout analysis and evidence-based document intelligence.</description>
 
     <dependencies>
         <!-- Local, pure-Java decoding; no network calls or native barcode runtime. -->

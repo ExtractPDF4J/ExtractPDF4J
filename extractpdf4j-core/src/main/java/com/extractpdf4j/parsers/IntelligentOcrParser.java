@@ -87,8 +87,14 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser multimodalTagger(OcrMultimodalTagger value){multimodalTagger=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser neuralRegionRecovery(boolean enabled){neuralRegionRecovery=enabled;return this;}
     public IntelligentOcrParser dedicatedMrzRetry(boolean enabled){mrzRetry=enabled;return this;}
-    /** Opt-in evidence-gated analysis orientation and irregular table reconstruction.
-     * Default and explicit custom layout engines keep their previous behavior. */
+    /**
+     * Opts into evidence-gated orientation, irregular/nested table
+     * reconstruction and verified spatial associations. Set before parsing;
+     * original page geometry is preserved. Default and explicitly supplied
+     * layout engines retain their previous behavior.
+     * @param enabled whether to request advanced spatial reconstruction
+     * @return this parser for fluent configuration
+     */
     public IntelligentOcrParser advancedLayoutReconstruction(boolean enabled){advancedSpatialLayout=enabled;return this;}
     public IntelligentOcrParser adaptivePreparation(boolean boundary,boolean orientation){autoBoundary=boundary;autoOrientation=orientation;return this;}
     public IntelligentOcrParser maxDocumentPixels(long value){if(value<1)throw new IllegalArgumentException("Invalid document pixel budget");maxDocumentPixels=value;return this;}
@@ -110,13 +116,28 @@ public final class IntelligentOcrParser extends BaseParser {
     public IntelligentOcrParser documentClassifier(OcrTrainedDocumentClassifier value){documentClassifier=Objects.requireNonNull(value);return this;}
     public IntelligentOcrParser fieldSchema(OcrFieldSchema value){fieldSchema=Objects.requireNonNull(value);return this;}
     public OcrDocument document() {return lastDocument;}
-    /** Opt-in strict evidence-first result of the last parse, without another OCR pass. */
+    /**
+     * Reuses the last document's evidence to project strict claims.
+     * @return strict projection of the last parsed document
+     */
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence() {return lastDocument.intelligence();}
-    /** Parse using the existing unified OCR mode, then project an evidence-first result. */
+    /**
+     * Runs unified OCR once, then creates the strict evidence-first projection.
+     * @return strict projection of the parsed document
+     * @throws IOException if input cannot be processed
+     */
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult parseIntelligence() throws IOException {return parseDocument().intelligence();}
-    /** Explicit Phase 4 result without rerunning OCR or changing legacy modes. */
+    /**
+     * Reuses the last document for section, field and record interpretation.
+     * @return semantic projection, without rerunning OCR
+     */
     public com.extractpdf4j.intelligence.SemanticDocumentResult semanticIntelligence(){return lastDocument.semanticIntelligence();}
-    /** Use the caller's existing unified OCR configuration, then interpret its evidence. */
+    /**
+     * Parses with the caller's unified OCR configuration, then interprets
+     * supported semantic associations.
+     * @return semantic projection of the parsed document
+     * @throws IOException if input cannot be processed
+     */
     public com.extractpdf4j.intelligence.SemanticDocumentResult parseSemanticIntelligence() throws IOException {return parseDocument().semanticIntelligence();}
     public List<OcrEvidence> ocrEvidence() {return lastDocument.pages().stream().map(OcrDocument.Page::evidence).toList();}
 

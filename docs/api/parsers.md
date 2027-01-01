@@ -241,3 +241,6 @@ and fallback actions. `result.diagnostics()` returns `null` when diagnostics are
 
 For an optional local model integration in the current source tree, see
 [Experimental ML fallback](../advanced-usage/ml-fallback.md).
+
+
+For the additive strict evidence, semantic and financial projections, see the [business intelligence API](../advanced-usage/business-intelligence.md). Legacy parser methods remain unchanged.

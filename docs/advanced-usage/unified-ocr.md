@@ -1,6 +1,6 @@
 # Unified OCR document extraction (2.4.0 candidate)
 
-The new API is experimental and requires a [2.4.0 source build](../release-status.md). Try printed documents in the [live demo](../live-demo.md); its small host does not enable optional neural workers. For domain-specific cases and evidence, see [document use cases](document-intelligence.md) and [benchmarks](../benchmarks.md).
+The unified and strict document APIs are additive and experimental where noted; they require a [2.4.0 source build](../release-status.md). Try printed documents in the [live demo](../live-demo.md); its small host does not enable optional neural workers. For domain-specific cases and evidence, see [document use cases](document-intelligence.md) and [benchmarks](../benchmarks.md).
 
 Use **OCR** for document understanding. STREAM, LATTICE and HYBRID remain table
 extraction modes. OCRSTREAM remains accepted for existing table consumers and
@@ -76,7 +76,7 @@ The source service adds `POST /api/extract/document` with multipart `file`
 | adaptive, autoOrientation, mrzRetry, dewarp | false |
 | pageRecovery, visualArtifacts | true |
 | requiredKeys, uniqueKeys | comma-separated canonical keys |
-| format | json, csv, xlsx (semantic fields/records), pdf (searchable copy) |
+| format | json (legacy OCR), business (versioned strict business JSON), csv, xlsx (semantic fields/records), pdf (searchable copy) |
 | content | PRINTED; MIXED or HANDWRITTEN when enabled by operator |
 | neuralRecovery | false; true requires operator-provisioned local models |
 
@@ -84,7 +84,7 @@ The existing `POST /api/extract` CSV shape is unchanged. The document endpoint
 defaults to two shared concurrent slots (one in Docker), admits before multipart
 parsing, and limits uploads to 20 MiB (21 MiB request), 20 pages, 12 million
 rendered pixels per page, 72 million document pixels and 40,000 tokens.
-A cooperative two-minute deadline, no-store/nosniff response headers and
+The default in-process profile has a cooperative two-minute deadline. The [enterprise profile](enterprise-service.md) adds an externally enforced worker deadline and authentication. No-store/nosniff response headers and
 generic errors are provided. Optional operator-configured API-key admission
 uses EXTRACTPDF4J_SERVICE_API_KEY; supply X-API-Key when enabled. Server-managed provider/model configuration remains
 separate from client parameters. Exports have a 16 MiB output ceiling. The REST searchable PDF is a new
@@ -105,6 +105,14 @@ production deployment or independent security review.
 curl -F file=@receipt.png -F dpi=150 -F language=eng -F requiredKeys=total \
   http://localhost:8080/api/extract/document
 ```
+
+## Strict evidence and business interpretation
+
+Use `document.intelligence()`, `document.semanticIntelligence()` or
+`document.businessIntelligence()` for separate evidence-first projections.
+Enable `advancedLayoutReconstruction(true)` before parsing to opt in to
+verified spatial associations. These projections reuse the same OCR evidence,
+not another recognition pass. See the [business intelligence API](business-intelligence.md).
 
 ## Result structure
 

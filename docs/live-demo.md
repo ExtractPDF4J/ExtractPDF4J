@@ -2,9 +2,9 @@
 
 [Open the ExtractPDF4J live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo).
 The browser interface uses a separate Java/Spring Boot backend on Oracle Cloud.
-On 29 December 2026 the live HTTPS health endpoint confirmed the pinned 2.4.0
-source candidate; [release status](release-status.md) distinguishes it from
-Maven Central's published artifacts.
+On 29 December 2026 the live HTTPS health endpoint confirmed the original 2.4.0
+source build at `0e6d2495b09a8e647174dc2ad7263c3579410fc3`; [release status](release-status.md) distinguishes it from
+Maven Central's published artifacts. The separate business-intelligence backend and frontend pull requests must be merged and deployed before this guide can claim that the hosted demo supports the refreshed 2.4.0 business schema. Check health for the actual deployed version.
 
 ## Try it
 

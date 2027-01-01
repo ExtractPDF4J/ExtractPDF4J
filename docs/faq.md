@@ -86,10 +86,11 @@ This has not been established. Development benchmarks include successes and
 failed accuracy gates, and no licensed paired ABBYY output was available.
 See [benchmark evidence and acceptance criteria](benchmarks.md).
 
-## Why can I try 2.4.0 online but not install it from Maven Central?
+## Which version can I install or try online?
 
-The live Java backend was built from the exact 2.4.0 tag. Published dependency
-examples use 2.3.2 until the Maven release is completed.
+Maven Central metadata currently lists 2.3.2. Build and install the 2.4.0
+candidate locally to use the new business intelligence APIs. The hosted demo
+has a separate deployment and must not be assumed to run the latest source.
 See [release status and source builds](release-status.md).
 
 ## Why is OCR slow?

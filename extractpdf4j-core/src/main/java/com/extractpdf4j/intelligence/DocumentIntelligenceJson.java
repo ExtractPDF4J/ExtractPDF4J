@@ -111,7 +111,14 @@ public final class DocumentIntelligenceJson {
         s.append(",\"reconciliations\":");array(s,result.reconciliations(),c->financialCheck(s,c));
         return s.append("}}").toString();
     }
-    /** Separate versioned domain projection; the Phase 4 JSON is preserved verbatim. */
+    /**
+     * Exports the separate versioned business envelope (schema version 1).
+     * The source contains the semantic projection, which retains the strict
+     * observation catalog. The envelope adds scopes, records, links,
+     * reconciliation checks and review issues without editing legacy JSON.
+     * @param result business result to export
+     * @return JSON with explicit value states and evidence references
+     */
     public static String export(BusinessDocumentResult result){
         Objects.requireNonNull(result);
         var s=new StringBuilder("{\"schemaVersion\":1,\"source\":").append(export(result.source()));

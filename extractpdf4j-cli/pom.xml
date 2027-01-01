@@ -13,7 +13,7 @@
 
     <artifactId>extractpdf4j-cli</artifactId>
     <name>ExtractPDF4J CLI</name>
-    <description>Command-line interface for ExtractPDF4J.</description>
+    <description>Command-line PDF table extraction and unified document OCR.</description>
 
     <dependencies>
         <dependency>

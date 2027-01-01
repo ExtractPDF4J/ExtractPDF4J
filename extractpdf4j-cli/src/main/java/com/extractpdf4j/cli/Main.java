@@ -74,7 +74,7 @@ import java.util.Locale;
  * @author Mehuli Mukherjee
  * @since 2025
  */
-@Command(name = "extractpdf4j", mixinStandardHelpOptions = true, description = "%nExtract tables from PDF files and output as CSV, JSON, JSON Lines, or XLSX.%n", footer = {
+@Command(name = "extractpdf4j", mixinStandardHelpOptions = true, description = "%nExtract PDF tables or use unified OCR for document text, layout and source-linked fields from PDF/PNG/JPEG.%n", footer = {
         "%nExamples:%n",
         "  Extract all tables from a PDF using default (hybrid) mode:",
         "    extractpdf4j document.pdf%n",
@@ -84,7 +84,9 @@ import java.util.Locale;
         "    extractpdf4j invoice.pdf --json --out tables.json%n",
         "  Use lattice mode for PDFs with visible table borders:",
         "    extractpdf4j report.pdf --mode LATTICE --dpi 150%n",
-        "  Use OCR for scanned PDFs with custom headers:",
+        "  Use unified OCR for a scanned document or image:",
+        "    extractpdf4j receipt.png --mode OCR --out document.json%n",
+        "  Use legacy OCRSTREAM for scanned tables with custom headers:",
         "    extractpdf4j scanned.pdf --mode OCRSTREAM --require-headers Date,Amount%n",
         "%nFor more information, visit: https://github.com/extractpdf4j/ExtractPDF4J"
 })
@@ -93,7 +95,7 @@ public class Main implements Runnable {
     @Spec
     private CommandSpec spec;
 
-    @Parameters(index = "0", description = "Path to the input PDF file to extract tables from.")
+    @Parameters(index = "0", description = "Path to the input PDF (or PNG/JPEG in OCR mode).")
     private String pdf;
 
     @Option(names = { "-m", "--mode" }, description = "Extraction mode: STREAM, LATTICE, HYBRID, OCR (legacy OCRSTREAM also accepted).%n" +

@@ -2,8 +2,8 @@
 
 This page covers dependencies, runtime requirements, and native setup notes for **ExtractPDF4J**.
 
-!!! info "Published vs preview"
-    The examples that resolve from Maven Central use **2.3.2** (verified 29 December 2026). Unified document OCR and the latest optional models require the **2.4.0 source candidate**. See [release status and the local build procedure](release-status.md).
+!!! info "Published vs release candidate"
+    Maven Central currently lists **2.3.2** (verified 2 January 2027). The examples below use the refreshed **2.4.0** after local installation, or after publication is independently confirmed. The previous GitHub-only 2.4.0 build had a different commit; rebuild any stale local artifacts. For legacy published dependencies use 2.3.2. See [release status and the local build procedure](release-status.md).
 
 ---
 
@@ -27,7 +27,7 @@ Import the BOM once, then declare modules without specifying versions.
     <dependency>
       <groupId>io.github.extractpdf4j</groupId>
       <artifactId>extractpdf4j-bom</artifactId>
-      <version>2.3.2</version>
+      <version>2.4.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -71,7 +71,7 @@ If you prefer not to use the BOM, you can declare modules directly.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -81,7 +81,7 @@ If you prefer not to use the BOM, you can declare modules directly.
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-service</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -93,7 +93,7 @@ After installing the CLI, try the [synthetic bank statement walkthrough](cli.md#
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-cli</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -104,7 +104,7 @@ After installing the CLI, try the [synthetic bank statement walkthrough](cli.md#
 Using the BOM:
 
 ```groovy
-implementation platform("io.github.extractpdf4j:extractpdf4j-bom:2.3.2")
+implementation platform("io.github.extractpdf4j:extractpdf4j-bom:2.4.0")
 
 implementation "io.github.extractpdf4j:extractpdf4j-service"
 ```
@@ -112,9 +112,9 @@ implementation "io.github.extractpdf4j:extractpdf4j-service"
 Without BOM:
 
 ```groovy
-implementation "io.github.extractpdf4j:extractpdf4j-core:2.3.2"
-implementation "io.github.extractpdf4j:extractpdf4j-service:2.3.2"
-implementation "io.github.extractpdf4j:extractpdf4j-cli:2.3.2"
+implementation "io.github.extractpdf4j:extractpdf4j-core:2.4.0"
+implementation "io.github.extractpdf4j:extractpdf4j-service:2.4.0"
+implementation "io.github.extractpdf4j:extractpdf4j-cli:2.4.0"
 ```
 
 ---
@@ -236,7 +236,7 @@ See **[OCR tuning](advanced-usage/ocr-tuning.md)** for recommended OCR configura
 
 ## Library versus executable distributions
 
-Starting with Maven release 2.4.0, Central contains thin core, CLI and service
+The 2.4.0 release profile stages thin core, CLI and service
 JARs, sources, Javadoc and POMs (including the BOM and parent). All existing
 Maven coordinates and transitive dependency declarations are retained.
 Maven or Gradle resolves native and Java libraries separately; the thin
@@ -244,8 +244,7 @@ JAR is not a self-contained application and does not necessarily reduce total
 dependency download size. External OCR model and language-data setup remains
 unchanged.
 
-For standalone `java -jar` usage, download the ready-to-run CLI or service
-JAR from [GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases).
+For standalone `java -jar` usage, build the candidate locally before publication. Published versions can be downloaded as ready-to-run CLI or service JARs from [GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases).
 Use the unclassified executable for portable desktop deployment or the
 matching platform classifier for a smaller download. Default source builds
 still produce portable executables.

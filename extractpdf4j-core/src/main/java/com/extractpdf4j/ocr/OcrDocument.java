@@ -4,7 +4,18 @@ import com.extractpdf4j.helpers.Table;
 import java.util.List;
 import java.util.Objects;
 
-/** Complete OCR output. Text, repeated fields, and source evidence are never replaced by inferred values. */
+/**
+ * Complete unified OCR output for selected PDF pages or a raster image.
+ * Legacy fields, tables and review candidates retain their existing contract.
+ * The additive strict, semantic and business projections reuse the immutable
+ * observation set and never rerun OCR or replace observed source text.
+ *
+ * @param pages recognised pages in source order
+ * @param schemaIssues missing or conflicting user-declared schema roles
+ * @see com.extractpdf4j.intelligence.DocumentIntelligenceResult
+ * @see com.extractpdf4j.intelligence.SemanticDocumentResult
+ * @see com.extractpdf4j.intelligence.BusinessDocumentResult
+ */
 public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
     public OcrDocument(List<Page> pages){this(pages,List.of());}
     public OcrDocument { pages = List.copyOf(pages);schemaIssues=List.copyOf(schemaIssues); }
@@ -53,14 +64,29 @@ public record OcrDocument(List<Page> pages,List<DocumentIssue> schemaIssues) {
         return types.isEmpty() ? Type.UNKNOWN : types.size() == 1 ? types.get(0) : Type.MIXED;
     }
     public String text() { return String.join("\n\f\n", pages.stream().map(Page::text).toList()); }
-    /** Opt-in strict evidence-first result; does not modify the legacy document or rerun OCR. */
+    /**
+     * Projects strict evidence-backed field, cell and record claims.
+     * Ambiguous or unsupported associations remain unresolved.
+     * @return immutable strict projection of the existing observation set
+     */
     public com.extractpdf4j.intelligence.DocumentIntelligenceResult intelligence() {
         return com.extractpdf4j.intelligence.DocumentIntelligenceResult.from(this);
     }
-    /** Explicit Phase 4 semantic projection of this same observation set. */
+    /**
+     * Projects domain-specific financial and insurance records, source
+     * locations, possible relationships and non-mutating reconciliation.
+     * It does not determine entitlement, fraud, or payment eligibility.
+     * @return business interpretation of this document, without another OCR pass
+     * @see com.extractpdf4j.intelligence.DocumentIntelligenceJson
+     */
     public com.extractpdf4j.intelligence.BusinessDocumentResult businessIntelligence(){
         return com.extractpdf4j.intelligence.BusinessDocumentResult.from(this);
     }
+    /**
+     * Projects sections, semantic associations, record continuations and
+     * separate confidence dimensions. Scores are not calibrated probabilities.
+     * @return semantic interpretation of the same observations
+     */
     public com.extractpdf4j.intelligence.SemanticDocumentResult semanticIntelligence(){
         return com.extractpdf4j.intelligence.SemanticDocumentResult.from(this);
     }
