@@ -13,7 +13,7 @@ was provided. No frozen document was opened by the implementation team.
 | Work | Engineering evidence | Independent gate |
 |---|---|---|
 | Field metrics | Shared scorer + tests; prior outputs re-audited | Pending real strata |
-| Signed continuation and insurance | Five developer scenario tests; old code fails first | Pending unseen validation and CI |
+| Signed continuation and insurance | Six developer scenario tests; old code fails first | Pending unseen validation and CI |
 | Demo | Companion API/UI PRs with opt-in tests; full CI/build required | Pending deployment review |
 | ABBYY | Offline adapter and identical score runner; test interchange only | Blocked: actual licensed exports and audit |
 | Frozen | Locked one-attempt evaluator + original acceptance protocol | Blocked: corpus, reviewer, commitments |
@@ -61,11 +61,11 @@ mvn -B -pl extractpdf4j-core -am test -Dtest=BusinessContinuationTest -Dsurefire
 ```
 
 Against the original PR 168 compiled classes the continuation scenario fails
-at the missing previous-page carry check; against the changed classes all five
+at the missing previous-page carry check; against the changed classes all six
 scenarios pass. They use deterministic geometry without OCR: negative signed
 movement, contradictory carry values (retained), identity and currency
 conflicts, continuation without a carry, explicit negative debit/credit
-reversals, and other-payer/three-component cumulative insurance amounts.
+reversals, other-payer/three-component cumulative insurance amounts, and missing payer plus signed insurance reversal.
 Unknown allocation, multiple table ownership, missing identity/currency/coverage
 or ambiguous operands abstain; there is no balancing adjustment.
 

@@ -8,10 +8,13 @@ import static com.extractpdf4j.intelligence.SemanticFinancialReconciliation.*;
 final class BusinessReconciliation {
     private static Input input(Claim c){return new Input(c.id(),c.role(),c.assertion());}
     private static Input missing(String r){return new Input("unresolved/"+r,r,IntelligenceValue.unresolved(IntelligenceValue.Reason.ABSENT_VALUE,null,"business_reconciliation",List.of()));}
-    private static Input field(Scope s,String r){return unique(s,r).map(BusinessReconciliation::input).orElse(null);}
+    private static Input field(Scope s,String r){
+        var claims=s.fields().stream().filter(c->c.role().equals(r)).toList();
+        return claims.size()==1?input(claims.get(0)):claims.isEmpty()?null:missing(r);
+    }
     private static Input row(BusinessDocumentResult.Record r,String k){
         var values=r.roles().getOrDefault(k,List.of());
-        return values.size()==1?input(values.get(0)):r.unresolvedRoles().contains(k)?missing(k):null; // never choose a repeated operand
+        return values.size()==1?input(values.get(0)):(!values.isEmpty()||r.unresolvedRoles().contains(k))?missing(k):null; // never choose a repeated operand
     }
     private static Input currency(Scope s){
         var a=field(s,"currency");var b=field(s,"payment_currency");
@@ -122,6 +125,8 @@ final class BusinessReconciliation {
                 if(carried!=null&&brought!=null){
                     check(out,b,"previous page carried forward "+role+" = brought forward "+role,Operation.IDENTITY,brought,carried);
                     proof.addAll(carried.assertion().evidenceRefs());proof.addAll(brought.assertion().evidenceRefs());
+                    unique(a,"carried_forward_"+role).ifPresent(c->proof.addAll(c.labelEvidence()));
+                    unique(b,"brought_forward_"+role).ifPresent(c->proof.addAll(c.labelEvidence()));
                 }
             }
             if(bank){

@@ -83,8 +83,21 @@ final class BusinessContinuationScenarios {
         require(r.checks().stream().filter(c->c.formula().startsWith("previous page carried forward")&&c.status()==Status.RECONCILED).count()==3,"All three cumulative categories");
         require(r.checks().stream().filter(c->c.formula().contains("brought forward (if observed)")&&c.status()==Status.RECONCILED).count()==6,"Page and cumulative totals");
     }
+    static void uncertaintyAndInsuranceReversal(){
+        var f=new Fixture(1,OcrDocument.Type.INSURANCE_CLAIM);f.text("Insurance claim",20,4);
+        f.field("claim_number","Claim number","CL-551",30,false);f.field("payment_currency","Currency","NZD",50,false);
+        f.grid(new String[][]{{"Service","Claimed","Benefit paid","Other payer","Patient share"},
+            {"Visit","100.00","60.00","","20.00"},{"Reversal","-100.00","-60.00","-20.00","-20.00"}},
+            OcrLayout.Kind.RULED_TABLE,List.of(),true);
+        var r=run(f);
+        var checks=r.checks().stream().filter(c->c.operation()==Operation.SUBTRACT_MULTIPLE).toList();
+        require(checks.size()==2,"Explicit other-payer column must be used on both rows");
+        require(checks.stream().filter(c->c.status()==Status.INSUFFICIENT_EVIDENCE).count()==1,"Missing other-payer is not zero");
+        require(checks.stream().filter(c->c.status()==Status.RECONCILED).count()==1,"Negative insurance reversal retained");
+        require(checks.stream().anyMatch(c->c.derived().isPresent()&&c.derived().orElseThrow().value().compareTo(new BigDecimal("-20.00"))==0),"Exact signed result");
+    }
     public static void main(String[] args){
-        signedCarry();mismatchAndWrongIdentity();signedWithoutCarry();signedDebitReversal();complexBenefitAndCarry();
-        System.out.println("5 continuation scenarios passed");
+        signedCarry();mismatchAndWrongIdentity();signedWithoutCarry();signedDebitReversal();complexBenefitAndCarry();uncertaintyAndInsuranceReversal();
+        System.out.println("6 continuation scenarios passed");
     }
 }

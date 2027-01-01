@@ -123,7 +123,12 @@ def core_predictions(doc, case):
         add("open_schema","label",a["label"],primary=False)
         add("open_schema","value",a["value"],primary=False)
     checks=(doc.get("checks",[]) if domain else [])+base.get("semantic",{}).get("reconciliations",[])
-    invalid=sum(not valid_computation(c,claims,grounded) for c in checks if c.get("derived") is not None)
+    invalid=sum(not valid_computation(c,claims,grounded) for c in checks)
+    # Invalid status/difference without a declared derivation is an unsupported
+    # calculated assertion as well. Do not let absence of the derived object hide it.
+    checked=sum(c.get("derived") is not None or c.get("status") in ("RECONCILED","MISMATCH")
+                or c.get("difference") is not None for c in checks)
+    checked=max(checked,invalid)
     # Strict projection may contain an explicit IntelligenceValue.Derived,
     # independently verified by exact observed input values and operation.
     def derived_ok(v):
@@ -146,7 +151,7 @@ def core_predictions(doc, case):
     # Snapshot: an invalid nested derived input must not extend iteration.
     embedded=list(derived)
     invalid+=sum(not derived_ok(v) for v in embedded)
-    return output,audit,invalid,len(embedded)+sum(c.get("derived") is not None for c in checks)
+    return output,audit,invalid,len(embedded)+checked
 
 def common_predictions(doc,case):
     """Vendor-neutral observed export: no generated values, evidence is a
