@@ -1,5 +1,5 @@
 import unittest
-from evaluate_fields import score, report, tags, visible
+from evaluate_fields import score, report, tags, visible, truth_fields
 
 BOX=[10,20,40,10]
 def value(text,role="amount",page=1,box=BOX):
@@ -31,6 +31,16 @@ class FieldEvaluationTest(unittest.TestCase):
         self.assertIsNone(report([])["recall"]["estimate"])
     def test_strata_overlap(self):
         self.assertEqual({"gp_receipts","handwriting","distorted_scans"},tags(CASE))
+    def test_repeat_role_on_second_page_is_independently_scored(self):
+        first={"text":"150.00","page":1,"box":BOX,"source_text":"150.00","type":"text"}
+        second={**first,"page":2,"record_kind":"CLAIM_EXPENSE","role":"claimed_amount"}
+        c={**CASE,"fields":[],"records":[{"kind":"CLAIM_EXPENSE","values":{"claimed_amount":first}}],
+           "repeated_record_fields":[second],"observations":[*CASE["observations"],{"text":"150.00","page":2,"box":BOX}]}
+        vals=[{**value("150.00","claimed_amount",page=p),"surface":"record:CLAIM_EXPENSE"} for p in (1,2)]
+        r=score(c,result(*vals),"common")
+        self.assertEqual((2,0,0),(r["field_tp"],r["field_fp"],r["field_fn"]))
+        self.assertEqual(1,len(c["records"]))
+        with self.assertRaises(ValueError):truth_fields({**c,"repeated_record_fields":[{**second,"page":1}]})
     def test_digest_and_unresolved_value_rejected(self):
         with self.assertRaises(ValueError):score(CASE,{"schemaVersion":1,"inputSha256":"wrong","values":[]},"common")
         with self.assertRaises(ValueError):score(CASE,result({**value("150.00"),"state":"UNRESOLVED"}),"common")

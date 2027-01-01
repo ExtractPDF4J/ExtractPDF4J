@@ -14,7 +14,7 @@ import shlex
 import tempfile
 
 from evaluate import (normalize, box_valid, same_region, maximum_matching,
-                      metric, load_manifest, evidence_status)
+                      metric, load_manifest, evidence_status, validate_truth_value)
 from audit_evidence import utf16_slice
 from evaluate_business import check_normalization, valid_computation
 
@@ -45,6 +45,19 @@ def truth_fields(case):
         for k,v in rec["values"].items():
             if v.get("origin")!="DERIVED":
                 out.append({"surface":"record:"+kind,"role":role(k,"record"),**v})
+    # A logical record may contain a repeated printed role on another page.
+    # Supplement occurrence truth without changing original whole-record truth
+    # or silently collapsing equal values at different source locations.
+    for extra in case.get("repeated_record_fields",[]):
+        validate_truth_value(extra)
+        if extra.get("origin")=="DERIVED" or not extra.get("record_kind") or not extra.get("role"):
+            raise ValueError("Repeated record field requires observed role and geometry")
+        kind=KINDS.get(extra["record_kind"],extra["record_kind"])
+        item={**extra,"surface":"record:"+kind,"role":role(extra["role"],"record")}
+        if any(x["surface"]==item["surface"] and x["role"]==item["role"] and x["page"]==item["page"] and
+               normalize(x["text"])==normalize(item["text"]) and same_region(x["box"],item["box"]) for x in out):
+            raise ValueError("Duplicate source occurrence in repeated record-field truth")
+        out.append(item)
     return out
 
 def visible(v, observations):
@@ -213,6 +226,7 @@ def paired(manifest,sha,split,engines,exclusions=None):
     return run_cases(manifest,sha,split,engines,cases)
 
 def run_cases(manifest,sha,split,engines,cases):
+    for case in cases: truth_fields(case)  # validate supplementary occurrence truth before extraction
     results={}
     for name,fmt,folder,command,timeout in engines:
         rows=[]

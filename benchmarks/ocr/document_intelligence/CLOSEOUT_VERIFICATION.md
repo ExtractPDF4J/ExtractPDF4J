@@ -27,7 +27,7 @@ role, record kind/surface, original page, source box region (existing
 `same_region` rule), exact NFC + collapsed whitespace text and independently
 annotated visible source evidence required. Signs, case, currency, decimal
 digits, punctuation and date format are preserved; there is no fuzzy matching.
-Fixed explicit role aliases only; duplicate claims reduce precision. Record
+Fixed explicit role aliases only; duplicate claims reduce precision. For logical records with a role printed in multiple locations, annotate additional occurrences in optional `repeated_record_fields` (each has record_kind, role, page, box, text, source_text and type). Repeated occurrences must be independently observed and are added without modifying the existing whole-record truth. Duplicate annotations for the same source occurrence are rejected. Record
 field localization is not a substitute for whole-record matching. Keep original
 record/cell metrics and ground truth unchanged. A false role association is a
 false positive and false negative even if the value literally occurs on the
