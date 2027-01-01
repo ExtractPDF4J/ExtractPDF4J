@@ -84,3 +84,11 @@ generates a vulnerability scan and CycloneDX SBOM. A manual dispatch supports
   compliance certification or assurance against all malformed inputs.
 
 Related: [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
+
+## Phase 6 enterprise profile
+
+See [Phase 6 enterprise engineering and verification](PHASE6_ENTERPRISE.md) for the
+new fail-closed, opt-in isolated worker profile, authenticated operational metrics,
+strict business JSON, updated measured baseline, local fault injection and the
+independent security/endurance handoff. The pre-existing in-process acceptance
+workflow and historical results above remain separate.

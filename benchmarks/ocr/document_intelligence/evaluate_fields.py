@@ -93,10 +93,10 @@ def core_predictions(doc, case):
         while len(tokens[e["page"]])<=n:tokens[e["page"]].append(None)
         tokens[e["page"]][n]={**e,"confidence":e["rawConfidence"]}
     output=[];audit=[];claims={};grounded=set();derived=[]
-    def add(surface,key,v,identifier=None,primary=True):
+    def add(surface,key,v,identifier=None,primary=True,record_id=None):
         p={"surface":surface,"role":role(key,surface),"state":v.get("state"),
            "page":v.get("page"),"box":v.get("sourceBox"),"text":v.get("observedText"),
-           "evidence_ok":False}
+           "evidence_ok":False,"assertion_id":identifier,"record_id":record_id}
         if identifier is not None:
             if identifier in claims:raise ValueError("Duplicate claim ID")
             claims[identifier]=v
@@ -128,10 +128,10 @@ def core_predictions(doc, case):
             for f in s["fields"]:add("field",f["role"],f["assertion"],f["id"])
         for r in doc["records"]:
             for k,cs in r["roles"].items():
-                for c in cs:add("record:"+r["kind"],k,c["assertion"],c["id"])
+                for c in cs:add("record:"+r["kind"],k,c["assertion"],c["id"],record_id=r["id"])
     for f in base["fields"]:add("field",f["key"],f["assertion"],f["id"],primary=not domain)
     for r in base["records"]:
-        for k,v in r["values"].items():add("record:"+KINDS.get(r["kind"],r["kind"]),k,v,r["id"]+"/value/"+k,primary=not domain)
+        for k,v in r["values"].items():add("record:"+KINDS.get(r["kind"],r["kind"]),k,v,r["id"]+"/value/"+k,primary=not domain,record_id=r["id"])
     for c in base["cells"]:add("cell","cell",c["assertion"],c["id"],primary=False)
     for a in base.get("semantic",{}).get("openSchemaAttributes",[]):
         add("open_schema","label",a["label"],primary=False)

@@ -1,0 +1,255 @@
+{
+  "label": "synthetic first-party development; not independent or frozen acceptance",
+  "base_merge": "535d1444945a86dbcd49fdcc5b717eb5932535c1",
+  "baseline_ci_workflow": 53070431804,
+  "baseline_native_artifact": 18373701364,
+  "baseline_native_sha256": "061f788243a465aa76ca17792f8a5321adb70c55e130483110246d6bf4f7cb80",
+  "baseline_service_sha256": "159b69cb7aed7fcbd37b92c81ddbfbad67be6a0f01fc395a306c6c2c98ebc7db",
+  "runtime": "JDK 21.0.13.1; Tesseract CLI 5.5.0; patched service classes compiled source/target 17; local loopback, not a Docker cgroup",
+  "notes": "Fast and isolated load profiles precede the final opt-in business format addition; final enterprise probe exercises that later rebuild. Sampled RSS includes currently observed subprocesses. Single short fast comparison has background noise. No production deployment or real documents.",
+  "local_fast_baseline": {
+    "duration_seconds": 60.12,
+    "target_seconds": 60,
+    "clients": 3,
+    "requests": {
+      "429-admitted-backpressure": 774,
+      "200-correct": 156
+    },
+    "accepted_per_second": 2.595,
+    "p50_sec": 0.354,
+    "p95_sec": 0.446,
+    "max_sec": 1.28,
+    "rss_mib_peak": 286.64,
+    "rss_mib_first": 165.17,
+    "rss_mib_last": 233.76,
+    "case_counts": {
+      "invoice-png": {
+        "429-admitted-backpressure": 95,
+        "200-correct": 21
+      },
+      "invoice-pdf": {
+        "429-admitted-backpressure": 95,
+        "200-correct": 22
+      },
+      "gp-pdf": {
+        "429-admitted-backpressure": 96,
+        "200-correct": 21
+      },
+      "gp-png": {
+        "429-admitted-backpressure": 99,
+        "200-correct": 18
+      },
+      "claim-pdf": {
+        "429-admitted-backpressure": 96,
+        "200-correct": 20
+      },
+      "claim-png": {
+        "429-admitted-backpressure": 100,
+        "200-correct": 16
+      },
+      "form-pdf": {
+        "429-admitted-backpressure": 99,
+        "200-correct": 17
+      },
+      "form-png": {
+        "429-admitted-backpressure": 94,
+        "200-correct": 21
+      }
+    },
+    "synthetic_suite": "original-eight",
+    "minimum_successes_per_case": 1,
+    "p95_limit": null,
+    "passed": true
+  },
+  "local_fast_candidate": {
+    "duration_seconds": 60.15,
+    "target_seconds": 60,
+    "clients": 3,
+    "requests": {
+      "429-admitted-backpressure": 773,
+      "200-correct": 152
+    },
+    "accepted_per_second": 2.527,
+    "p50_sec": 0.367,
+    "p95_sec": 0.454,
+    "max_sec": 0.917,
+    "rss_mib_peak": 287.03,
+    "rss_mib_first": 170.34,
+    "rss_mib_last": 240.32,
+    "case_counts": {
+      "invoice-png": {
+        "200-correct": 16,
+        "429-admitted-backpressure": 99
+      },
+      "invoice-pdf": {
+        "429-admitted-backpressure": 99,
+        "200-correct": 17
+      },
+      "gp-pdf": {
+        "429-admitted-backpressure": 99,
+        "200-correct": 18
+      },
+      "gp-png": {
+        "429-admitted-backpressure": 95,
+        "200-correct": 21
+      },
+      "claim-pdf": {
+        "429-admitted-backpressure": 95,
+        "200-correct": 21
+      },
+      "claim-png": {
+        "429-admitted-backpressure": 95,
+        "200-correct": 20
+      },
+      "form-pdf": {
+        "429-admitted-backpressure": 96,
+        "200-correct": 19
+      },
+      "form-png": {
+        "429-admitted-backpressure": 95,
+        "200-correct": 20
+      }
+    },
+    "synthetic_suite": "original-eight",
+    "minimum_successes_per_case": 1,
+    "p95_limit": null,
+    "passed": true
+  },
+  "local_isolated_extended": {
+    "duration_seconds": 81.16,
+    "target_seconds": 80,
+    "clients": 1,
+    "requests": {
+      "200-correct": 54
+    },
+    "accepted_per_second": 0.665,
+    "p50_sec": 1.388,
+    "p95_sec": 2.068,
+    "max_sec": 2.31,
+    "rss_mib_peak": 373.69,
+    "rss_mib_first": 160.97,
+    "rss_mib_last": 234.07,
+    "case_counts": {
+      "invoice-png": {
+        "200-correct": 6
+      },
+      "invoice-pdf": {
+        "200-correct": 6
+      },
+      "gp-pdf": {
+        "200-correct": 6
+      },
+      "gp-png": {
+        "200-correct": 6
+      },
+      "claim-pdf": {
+        "200-correct": 5
+      },
+      "claim-png": {
+        "200-correct": 5
+      },
+      "form-pdf": {
+        "200-correct": 5
+      },
+      "form-png": {
+        "200-correct": 5
+      },
+      "three-page-pdf": {
+        "200-correct": 5
+      },
+      "two-page-pdf": {
+        "200-correct": 5
+      }
+    },
+    "synthetic_suite": "extended-multipage",
+    "minimum_successes_per_case": 1,
+    "p95_limit": null,
+    "passed": true
+  },
+  "deadline_fault_injection": {
+    "status": "passed",
+    "synthetic": true,
+    "timeout_test": true,
+    "before": {
+      "capacity": 1,
+      "active": 0,
+      "ready": true,
+      "admitted": 0,
+      "completed": 0,
+      "success": 0,
+      "authenticationRejected": 0,
+      "oversizedRejected": 0,
+      "capacityRejected": 0,
+      "drainingRejected": 0,
+      "clientErrors": 0,
+      "serverErrors": 0,
+      "deadlineExceeded": 0,
+      "admittedDurationMillisTotal": 0,
+      "admittedDurationMillisMax": 0
+    },
+    "after": {
+      "capacity": 1,
+      "active": 0,
+      "ready": true,
+      "admitted": 2,
+      "completed": 2,
+      "success": 1,
+      "authenticationRejected": 1,
+      "oversizedRejected": 0,
+      "capacityRejected": 0,
+      "drainingRejected": 0,
+      "clientErrors": 0,
+      "serverErrors": 1,
+      "deadlineExceeded": 1,
+      "admittedDurationMillisTotal": 9500,
+      "admittedDurationMillisMax": 8055
+    }
+  },
+  "final_enterprise_probe": {
+    "status": "passed",
+    "synthetic": true,
+    "timeout_test": false,
+    "before": {
+      "capacity": 1,
+      "active": 0,
+      "ready": true,
+      "admitted": 0,
+      "completed": 0,
+      "success": 0,
+      "authenticationRejected": 0,
+      "oversizedRejected": 0,
+      "capacityRejected": 0,
+      "drainingRejected": 0,
+      "clientErrors": 0,
+      "serverErrors": 0,
+      "deadlineExceeded": 0,
+      "admittedDurationMillisTotal": 0,
+      "admittedDurationMillisMax": 0
+    },
+    "after": {
+      "capacity": 1,
+      "active": 0,
+      "ready": true,
+      "admitted": 8,
+      "completed": 8,
+      "success": 7,
+      "authenticationRejected": 1,
+      "oversizedRejected": 0,
+      "capacityRejected": 0,
+      "drainingRejected": 0,
+      "clientErrors": 1,
+      "serverErrors": 0,
+      "deadlineExceeded": 0,
+      "admittedDurationMillisTotal": 11709,
+      "admittedDurationMillisMax": 2332
+    }
+  },
+  "missing_key": {
+    "baseline_http": 200,
+    "candidate_startup_exit": 1
+  },
+  "isolated_security_probes": 13,
+  "python_harness_tests": 3,
+  "local_pre_business_jar_sha256": "b850eee5eb18b19f55b0a37313c3982d9bed09dad5c551860077b8b276daa2f7",
+  "local_final_jar_sha256": "ff2dd77a6f720635d3feddc5387ba1df8083efd4a2a62f792e3425e3add23fd9"
+}

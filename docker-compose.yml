@@ -5,7 +5,8 @@ services:
       - "127.0.0.1:8080:8080"
     read_only: true
     tmpfs:
-      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+      - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
+      - /var/cache/extractpdf4j:rw,exec,nosuid,nodev,size=192m,mode=0700,uid=10001,gid=10001
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true

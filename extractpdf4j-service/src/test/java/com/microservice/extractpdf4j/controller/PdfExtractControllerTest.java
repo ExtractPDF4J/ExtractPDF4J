@@ -96,4 +96,19 @@ class PdfExtractControllerTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Disposition","attachment; filename=\"document.xlsx\""))
                 .andExpect(content().bytes(new byte[]{80,75}));
     }
+    @Test void isolatedDeadlineIsGatewayTimeoutForBothEndpoints() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        var timeout=new com.microservice.extractpdf4j.service.OcrDeadlineExceededException();
+        when(pdfExtractService.extractDocument(any(MockMultipartFile.class),any(com.microservice.extractpdf4j.service.DocumentOcrRequest.class))).thenThrow(timeout);
+        when(pdfExtractService.extractTablesAsCsv(any(MockMultipartFile.class))).thenReturn(CompletableFuture.failedFuture(timeout));
+        mockMvc.perform(multipart("/api/extract/document").file(file)).andExpect(status().isGatewayTimeout());
+        mockMvc.perform(multipart("/api/extract").file(file)).andExpect(status().isGatewayTimeout());
+    }
+    @Test void businessFormatIsAdditiveAndJson() throws Exception {
+        var file=new MockMultipartFile("file","fictional.png","image/png",new byte[]{1,2,3});
+        when(pdfExtractService.extractDocument(any(MockMultipartFile.class),any(com.microservice.extractpdf4j.service.DocumentOcrRequest.class))).thenReturn("{\"schemaVersion\":1}");
+        mockMvc.perform(multipart("/api/extract/document").file(file).param("format","business"))
+                .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("{\"schemaVersion\":1}"));
+    }
 }

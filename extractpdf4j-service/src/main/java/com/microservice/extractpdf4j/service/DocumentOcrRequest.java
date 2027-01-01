@@ -13,7 +13,7 @@ public record DocumentOcrRequest(String language,int dpi,String pages,boolean ad
     }
     public DocumentOcrRequest{
         if(language==null||!language.matches("[A-Za-z0-9_+]{1,64}")||dpi<100||dpi>300
-                ||pages==null||!pages.matches("all|[0-9, -]{1,128}")||format==null||!Set.of("json","csv","xlsx","pdf").contains(format)
+                ||pages==null||!pages.matches("all|[0-9, -]{1,128}")||format==null||!Set.of("json","csv","xlsx","pdf","business").contains(format)
                 ||content==null||!Set.of("PRINTED","MIXED","HANDWRITTEN").contains(content)
                 ||(!content.equals("PRINTED")||neuralRecovery)&&(!Boolean.getBoolean("extractpdf4j.service.neural.enabled")||language.equalsIgnoreCase("auto")))
             throw new IllegalArgumentException("Invalid OCR request options");

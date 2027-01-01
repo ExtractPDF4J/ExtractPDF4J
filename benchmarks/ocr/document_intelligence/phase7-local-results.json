@@ -1,0 +1,2337 @@
+{
+  "label": "First-party synthetic development only; no ABBYY or independent/frozen evidence",
+  "runtime_head": "7d125a0efe7f0ecd40fb0cfa50e90b4c1ba926f1",
+  "runtime_artifact_id": 18381002259,
+  "runtime_artifact_sha256": "757545dfa0eb0c591ff1f592f55bd926fdfde7391bf007161dadfab2a01171f3",
+  "runtime_cli_sha256": "4476b1fa953d087a204296aa71b9cf60e9f1a4de228c2811858b55b7cb21b388",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "tesseract": "tesseract 5.5.0",
+  "runner_sha256": "b2cca6c135ab88f7cf504945daa94b0f1fb6eaf20641967d19f908b54ce99d55",
+  "digital": {
+    "split": "dev",
+    "acceptance_candidate": false,
+    "independence": "Not certified; independent audit required",
+    "engines": {
+      "ExtractPDF4J": {
+        "overall": {
+          "documents": 6,
+          "counts": {
+            "field_tp": 84,
+            "field_fp": 0,
+            "field_fn": 1,
+            "field_pred": 84,
+            "field_truth": 85,
+            "value_pred": 254,
+            "hallucinated": 0,
+            "abstentions": 1,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 25,
+            "record_tp": 14,
+            "record_pred": 14,
+            "record_truth": 14,
+            "cell_tp": 72,
+            "cell_pred": 72,
+            "cell_truth": 72
+          },
+          "hallucination_rate": {
+            "matched": 0,
+            "denominator": 254,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              0,
+              0.01489853043131252
+            ],
+            "bootstrap95_document_cluster": [
+              0.0,
+              0.0
+            ]
+          },
+          "fields": {
+            "precision": {
+              "matched": 84,
+              "denominator": 84,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.95626827158534,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 84,
+              "denominator": 85,
+              "estimate": 0.9882352941176471,
+              "wilson95_item_level_descriptive": [
+                0.9363282911750611,
+                0.997920212865336
+              ],
+              "bootstrap95_document_cluster": [
+                0.9629629629629629,
+                1.0
+              ]
+            }
+          },
+          "records": {
+            "precision": {
+              "matched": 14,
+              "denominator": 14,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.7846891972623643,
+                1
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 14,
+              "denominator": 14,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.7846891972623643,
+                1
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "cells": {
+            "precision": {
+              "matched": 72,
+              "denominator": 72,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.9493488274035422,
+                1
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 72,
+              "denominator": 72,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.9493488274035422,
+                1
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "latency_seconds": {
+            "n": 6,
+            "p50": {
+              "estimate": 2.1743527250000625,
+              "bootstrap95_document_cluster": [
+                2.0227520809999078,
+                2.882503908999979
+              ]
+            },
+            "p95": {
+              "estimate": 3.0436000180000065,
+              "bootstrap95_document_cluster": [
+                2.642612985000028,
+                3.0436000180000065
+              ]
+            }
+          }
+        },
+        "per_type": {
+          "BANK_STATEMENT": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 12,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 12,
+              "field_truth": 12,
+              "value_pred": 35,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 3,
+              "record_tp": 2,
+              "record_pred": 2,
+              "record_truth": 2,
+              "cell_tp": 12,
+              "cell_pred": 12,
+              "cell_truth": 12
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 35,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                6.938893903907228e-18,
+                0.09890099232440402
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 2.0227520809999078,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.0227520809999078,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "BENEFIT_STATEMENT": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 16,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 16,
+              "field_truth": 16,
+              "value_pred": 52,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 7,
+              "record_tp": 2,
+              "record_pred": 2,
+              "record_truth": 2,
+              "cell_tp": 15,
+              "cell_pred": 15,
+              "cell_truth": 15
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 52,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.06879223612386234
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 16,
+                "denominator": 16,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8063923194655637,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 16,
+                "denominator": 16,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8063923194655637,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 15,
+                "denominator": 15,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7961166989641515,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 15,
+                "denominator": 15,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7961166989641515,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 2.642612985000028,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.642612985000028,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "CLAIM": {
+            "documents": 2,
+            "counts": {
+              "field_tp": 28,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 28,
+              "field_truth": 28,
+              "value_pred": 79,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 7,
+              "record_tp": 4,
+              "record_pred": 4,
+              "record_truth": 4,
+              "cell_tp": 21,
+              "cell_pred": 21,
+              "cell_truth": 21
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 79,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.04637121165392266
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.0
+              ]
+            },
+            "fields": {
+              "precision": {
+                "matched": 28,
+                "denominator": 28,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8793566952341543,
+                  0.9999999999999998
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 28,
+                "denominator": 28,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8793566952341543,
+                  0.9999999999999998
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 21,
+                "denominator": 21,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8453609810751531,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 21,
+                "denominator": 21,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8453609810751531,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "latency_seconds": {
+              "n": 2,
+              "p50": {
+                "estimate": 2.043306471000051,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              },
+              "p95": {
+                "estimate": 3.0436000180000065,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              }
+            }
+          },
+          "INVOICE": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 12,
+              "field_fp": 0,
+              "field_fn": 1,
+              "field_pred": 12,
+              "field_truth": 13,
+              "value_pred": 44,
+              "hallucinated": 0,
+              "abstentions": 1,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 8,
+              "record_tp": 2,
+              "record_pred": 2,
+              "record_truth": 2,
+              "cell_tp": 12,
+              "cell_pred": 12,
+              "cell_truth": 12
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 44,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.08029560375848066
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 12,
+                "denominator": 13,
+                "estimate": 0.9230769230769231,
+                "wilson95_item_level_descriptive": [
+                  0.6668604907890041,
+                  0.9862895787574435
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 2.1743527250000625,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.1743527250000625,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "RECEIPT": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 16,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 16,
+              "field_truth": 16,
+              "value_pred": 44,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 4,
+              "record_pred": 4,
+              "record_truth": 4,
+              "cell_tp": 12,
+              "cell_pred": 12,
+              "cell_truth": 12
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 44,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.08029560375848066
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 16,
+                "denominator": 16,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8063923194655637,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 16,
+                "denominator": 16,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8063923194655637,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 2.882503908999979,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.882503908999979,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          }
+        },
+        "strata": {
+          "insurance_claims": {
+            "documents": 3,
+            "counts": {
+              "field_tp": 44,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 44,
+              "field_truth": 44,
+              "value_pred": 131,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 14,
+              "record_tp": 6,
+              "record_pred": 6,
+              "record_truth": 6,
+              "cell_tp": 36,
+              "cell_pred": 36,
+              "cell_truth": 36
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 131,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.028488707065994576
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.0
+              ]
+            },
+            "fields": {
+              "precision": {
+                "matched": 44,
+                "denominator": 44,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.9197043962415192,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 44,
+                "denominator": 44,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.9197043962415192,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 6,
+                "denominator": 6,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.6096657120978346,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 6,
+                "denominator": 6,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.6096657120978346,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 36,
+                "denominator": 36,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.9035813714055363,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 36,
+                "denominator": 36,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.9035813714055363,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "latency_seconds": {
+              "n": 3,
+              "p50": {
+                "estimate": 2.642612985000028,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              },
+              "p95": {
+                "estimate": 3.0436000180000065,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              }
+            }
+          },
+          "gp_receipts": {
+            "documents": 0,
+            "counts": {
+              "field_tp": 0,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 0,
+              "field_truth": 0,
+              "value_pred": 0,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 0,
+              "record_pred": 0,
+              "record_truth": 0,
+              "cell_tp": 0,
+              "cell_pred": 0,
+              "cell_truth": 0
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 0,
+              "estimate": null,
+              "wilson95_item_level_descriptive": null,
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "distorted_scans": {
+            "documents": 0,
+            "counts": {
+              "field_tp": 0,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 0,
+              "field_truth": 0,
+              "value_pred": 0,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 0,
+              "record_pred": 0,
+              "record_truth": 0,
+              "cell_tp": 0,
+              "cell_pred": 0,
+              "cell_truth": 0
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 0,
+              "estimate": null,
+              "wilson95_item_level_descriptive": null,
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "handwriting": {
+            "documents": 0,
+            "counts": {
+              "field_tp": 0,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 0,
+              "field_truth": 0,
+              "value_pred": 0,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 0,
+              "record_pred": 0,
+              "record_truth": 0,
+              "cell_tp": 0,
+              "cell_pred": 0,
+              "cell_truth": 0
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 0,
+              "estimate": null,
+              "wilson95_item_level_descriptive": null,
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          }
+        },
+        "worst_cases": [
+          {
+            "case": "invoice",
+            "type": "INVOICE",
+            "strata": [],
+            "elapsed_seconds": 2.1743527250000625,
+            "field_tp": 12,
+            "field_fp": 0,
+            "field_fn": 1,
+            "field_pred": 12,
+            "field_truth": 13,
+            "value_pred": 44,
+            "hallucinated": 0,
+            "abstentions": 1,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 8,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 12,
+            "cell_truth": 12,
+            "cell_tp": 12
+          },
+          {
+            "case": "benefit-breakdown",
+            "type": "BENEFIT_STATEMENT",
+            "strata": [
+              "insurance_claims"
+            ],
+            "elapsed_seconds": 2.642612985000028,
+            "field_tp": 16,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 16,
+            "field_truth": 16,
+            "value_pred": 52,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 7,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 15,
+            "cell_truth": 15,
+            "cell_tp": 15
+          },
+          {
+            "case": "claim-mismatch",
+            "type": "CLAIM",
+            "strata": [
+              "insurance_claims"
+            ],
+            "elapsed_seconds": 2.043306471000051,
+            "field_tp": 15,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 15,
+            "field_truth": 15,
+            "value_pred": 48,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 6,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 15,
+            "cell_truth": 15,
+            "cell_tp": 15
+          },
+          {
+            "case": "signed-bank",
+            "type": "BANK_STATEMENT",
+            "strata": [],
+            "elapsed_seconds": 2.0227520809999078,
+            "field_tp": 12,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 12,
+            "field_truth": 12,
+            "value_pred": 35,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 3,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 12,
+            "cell_truth": 12,
+            "cell_tp": 12
+          },
+          {
+            "case": "medical-packet",
+            "type": "CLAIM",
+            "strata": [
+              "insurance_claims"
+            ],
+            "elapsed_seconds": 3.0436000180000065,
+            "field_tp": 13,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 13,
+            "field_truth": 13,
+            "value_pred": 31,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 1,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 6,
+            "cell_truth": 6,
+            "cell_tp": 6
+          },
+          {
+            "case": "duplicate-review",
+            "type": "RECEIPT",
+            "strata": [],
+            "elapsed_seconds": 2.882503908999979,
+            "field_tp": 16,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 16,
+            "field_truth": 16,
+            "value_pred": 44,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0,
+            "record_pred": 4,
+            "record_truth": 4,
+            "record_tp": 4,
+            "cell_pred": 12,
+            "cell_truth": 12,
+            "cell_tp": 12
+          }
+        ]
+      }
+    },
+    "manifest_sha256": "24f28b9d1570d17e3ac4f29ad1cdec0609ab437d95827d4e5a3773e7781152dc",
+    "core_revision": "7d125a0efe7f0ecd40fb0cfa50e90b4c1ba926f1",
+    "comparison_status": "blocked_no_licensed_exports",
+    "lock_sha256": null,
+    "vendor_ledger_sha256": null,
+    "synthetic_development": true
+  },
+  "stress": {
+    "split": "dev",
+    "acceptance_candidate": false,
+    "independence": "Not certified; independent audit required",
+    "engines": {
+      "ExtractPDF4J": {
+        "overall": {
+          "documents": 5,
+          "counts": {
+            "field_tp": 64,
+            "field_fp": 0,
+            "field_fn": 2,
+            "field_pred": 64,
+            "field_truth": 66,
+            "value_pred": 192,
+            "hallucinated": 0,
+            "abstentions": 2,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 17,
+            "record_tp": 10,
+            "record_pred": 10,
+            "record_truth": 10,
+            "cell_tp": 86,
+            "cell_pred": 86,
+            "cell_truth": 86
+          },
+          "hallucination_rate": {
+            "matched": 0,
+            "denominator": 192,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              1.734723475976807e-18,
+              0.01961514606675411
+            ],
+            "bootstrap95_document_cluster": [
+              0.0,
+              0.0
+            ]
+          },
+          "fields": {
+            "precision": {
+              "matched": 64,
+              "denominator": 64,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.9433759402071946,
+                1
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 64,
+              "denominator": 66,
+              "estimate": 0.9696969696969697,
+              "wilson95_item_level_descriptive": [
+                0.8960747808829028,
+                0.9916500898013463
+              ],
+              "bootstrap95_document_cluster": [
+                0.8666666666666667,
+                1.0
+              ]
+            }
+          },
+          "records": {
+            "precision": {
+              "matched": 10,
+              "denominator": 10,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.7224672001371107,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 10,
+              "denominator": 10,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.7224672001371107,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "cells": {
+            "precision": {
+              "matched": 86,
+              "denominator": 86,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.9572418027142576,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 86,
+              "denominator": 86,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.9572418027142576,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "latency_seconds": {
+            "n": 5,
+            "p50": {
+              "estimate": 2.7828446910000366,
+              "bootstrap95_document_cluster": [
+                1.8731370790000028,
+                4.206861033999985
+              ]
+            },
+            "p95": {
+              "estimate": 4.206861033999985,
+              "bootstrap95_document_cluster": [
+                2.7828446910000366,
+                4.206861033999985
+              ]
+            }
+          }
+        },
+        "per_type": {
+          "BANK_STATEMENT": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 22,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 22,
+              "field_truth": 22,
+              "value_pred": 60,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 6,
+              "record_tp": 4,
+              "record_pred": 4,
+              "record_truth": 4,
+              "cell_tp": 32,
+              "cell_pred": 32,
+              "cell_truth": 32
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 60,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.06017185214208986
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 22,
+                "denominator": 22,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8513451253913791,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 22,
+                "denominator": 22,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8513451253913791,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 32,
+                "denominator": 32,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8928208017449293,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 32,
+                "denominator": 32,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8928208017449293,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 2.993234038999958,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.993234038999958,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "GP_RECEIPT": {
+            "documents": 3,
+            "counts": {
+              "field_tp": 17,
+              "field_fp": 0,
+              "field_fn": 2,
+              "field_pred": 17,
+              "field_truth": 19,
+              "value_pred": 46,
+              "hallucinated": 0,
+              "abstentions": 2,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 4,
+              "record_pred": 4,
+              "record_truth": 4,
+              "cell_tp": 12,
+              "cell_pred": 12,
+              "cell_truth": 12
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 46,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.07707356308558039
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.0
+              ]
+            },
+            "fields": {
+              "precision": {
+                "matched": 17,
+                "denominator": 17,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8156818649911483,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 17,
+                "denominator": 19,
+                "estimate": 0.8947368421052632,
+                "wilson95_item_level_descriptive": [
+                  0.6860591728889099,
+                  0.9706414397011299
+                ],
+                "bootstrap95_document_cluster": [
+                  0.6666666666666666,
+                  1.0
+                ]
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "latency_seconds": {
+              "n": 3,
+              "p50": {
+                "estimate": 2.0963430570000128,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              },
+              "p95": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              }
+            }
+          },
+          "INSURANCE_CLAIM": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 25,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 25,
+              "field_truth": 25,
+              "value_pred": 86,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 11,
+              "record_tp": 2,
+              "record_pred": 2,
+              "record_truth": 2,
+              "cell_tp": 42,
+              "cell_pred": 42,
+              "cell_truth": 42
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 86,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.042758197285742226
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 25,
+                "denominator": 25,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8668077490609515,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 25,
+                "denominator": 25,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8668077490609515,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 42,
+                "denominator": 42,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.916201209134296,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 42,
+                "denominator": 42,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.916201209134296,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          }
+        },
+        "strata": {
+          "insurance_claims": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 25,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 25,
+              "field_truth": 25,
+              "value_pred": 86,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 11,
+              "record_tp": 2,
+              "record_pred": 2,
+              "record_truth": 2,
+              "cell_tp": 42,
+              "cell_pred": 42,
+              "cell_truth": 42
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 86,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.042758197285742226
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 25,
+                "denominator": 25,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8668077490609515,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 25,
+                "denominator": 25,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8668077490609515,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 42,
+                "denominator": 42,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.916201209134296,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 42,
+                "denominator": 42,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.916201209134296,
+                  0.9999999999999999
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "gp_receipts": {
+            "documents": 3,
+            "counts": {
+              "field_tp": 17,
+              "field_fp": 0,
+              "field_fn": 2,
+              "field_pred": 17,
+              "field_truth": 19,
+              "value_pred": 46,
+              "hallucinated": 0,
+              "abstentions": 2,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 4,
+              "record_pred": 4,
+              "record_truth": 4,
+              "cell_tp": 12,
+              "cell_pred": 12,
+              "cell_truth": 12
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 46,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.07707356308558039
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.0
+              ]
+            },
+            "fields": {
+              "precision": {
+                "matched": 17,
+                "denominator": 17,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.8156818649911483,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 17,
+                "denominator": 19,
+                "estimate": 0.8947368421052632,
+                "wilson95_item_level_descriptive": [
+                  0.6860591728889099,
+                  0.9706414397011299
+                ],
+                "bootstrap95_document_cluster": [
+                  0.6666666666666666,
+                  1.0
+                ]
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 4,
+                "denominator": 4,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.5101091635454027,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              },
+              "recall": {
+                "matched": 12,
+                "denominator": 12,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.7575059933447592,
+                  1
+                ],
+                "bootstrap95_document_cluster": [
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "latency_seconds": {
+              "n": 3,
+              "p50": {
+                "estimate": 2.0963430570000128,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              },
+              "p95": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              }
+            }
+          },
+          "distorted_scans": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 7,
+              "field_fp": 0,
+              "field_fn": 1,
+              "field_pred": 7,
+              "field_truth": 8,
+              "value_pred": 20,
+              "hallucinated": 0,
+              "abstentions": 1,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 2,
+              "record_pred": 2,
+              "record_truth": 2,
+              "cell_tp": 6,
+              "cell_pred": 6,
+              "cell_truth": 6
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 20,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.16112515805281938
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 7,
+                "denominator": 7,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.6456695649333126,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 7,
+                "denominator": 8,
+                "estimate": 0.875,
+                "wilson95_item_level_descriptive": [
+                  0.5291118177871464,
+                  0.9775825085499433
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 6,
+                "denominator": 6,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.6096657120978346,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 6,
+                "denominator": 6,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.6096657120978346,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          },
+          "handwriting": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 2,
+              "field_fp": 0,
+              "field_fn": 1,
+              "field_pred": 2,
+              "field_truth": 3,
+              "value_pred": 4,
+              "hallucinated": 0,
+              "abstentions": 1,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0,
+              "record_tp": 0,
+              "record_pred": 0,
+              "record_truth": 0,
+              "cell_tp": 0,
+              "cell_pred": 0,
+              "cell_truth": 0
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 4,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.4898908364545973
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "fields": {
+              "precision": {
+                "matched": 2,
+                "denominator": 2,
+                "estimate": 1.0,
+                "wilson95_item_level_descriptive": [
+                  0.34238022750665303,
+                  1
+                ],
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 2,
+                "denominator": 3,
+                "estimate": 0.6666666666666666,
+                "wilson95_item_level_descriptive": [
+                  0.2076596008020477,
+                  0.9385080552796037
+                ],
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "records": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "cells": {
+              "precision": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              },
+              "recall": {
+                "matched": 0,
+                "denominator": 0,
+                "estimate": null,
+                "wilson95_item_level_descriptive": null,
+                "bootstrap95_document_cluster": null
+              }
+            },
+            "latency_seconds": {
+              "n": 1,
+              "p50": {
+                "estimate": 1.8731370790000028,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 1.8731370790000028,
+                "bootstrap95_document_cluster": null
+              }
+            }
+          }
+        },
+        "worst_cases": [
+          {
+            "case": "gp-rotated",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "distorted_scans",
+              "gp_receipts"
+            ],
+            "elapsed_seconds": 4.206861033999985,
+            "field_tp": 7,
+            "field_fp": 0,
+            "field_fn": 1,
+            "field_pred": 7,
+            "field_truth": 8,
+            "value_pred": 20,
+            "hallucinated": 0,
+            "abstentions": 1,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 6,
+            "cell_truth": 6,
+            "cell_tp": 6
+          },
+          {
+            "case": "gp-pen-simulation",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "gp_receipts",
+              "handwriting"
+            ],
+            "elapsed_seconds": 1.8731370790000028,
+            "field_tp": 2,
+            "field_fp": 0,
+            "field_fn": 1,
+            "field_pred": 2,
+            "field_truth": 3,
+            "value_pred": 4,
+            "hallucinated": 0,
+            "abstentions": 1,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0,
+            "record_pred": 0,
+            "record_truth": 0,
+            "record_tp": 0,
+            "cell_pred": 0,
+            "cell_truth": 0,
+            "cell_tp": 0
+          },
+          {
+            "case": "signed-continuation",
+            "type": "BANK_STATEMENT",
+            "strata": [],
+            "elapsed_seconds": 2.993234038999958,
+            "field_tp": 22,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 22,
+            "field_truth": 22,
+            "value_pred": 60,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 6,
+            "record_pred": 4,
+            "record_truth": 4,
+            "record_tp": 4,
+            "cell_pred": 32,
+            "cell_truth": 32,
+            "cell_tp": 32
+          },
+          {
+            "case": "insurance-continuation",
+            "type": "INSURANCE_CLAIM",
+            "strata": [
+              "insurance_claims"
+            ],
+            "elapsed_seconds": 2.7828446910000366,
+            "field_tp": 25,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 25,
+            "field_truth": 25,
+            "value_pred": 86,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 11,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 42,
+            "cell_truth": 42,
+            "cell_tp": 42
+          },
+          {
+            "case": "gp-receipt",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "gp_receipts"
+            ],
+            "elapsed_seconds": 2.0963430570000128,
+            "field_tp": 8,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 8,
+            "field_truth": 8,
+            "value_pred": 22,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0,
+            "record_pred": 2,
+            "record_truth": 2,
+            "record_tp": 2,
+            "cell_pred": 6,
+            "cell_truth": 6,
+            "cell_tp": 6
+          }
+        ]
+      }
+    },
+    "manifest_sha256": "1b69b0024d67fce0e12ebc8f0793e70c9c09782dd1afa823711c9ff309c309f3",
+    "core_revision": "7d125a0efe7f0ecd40fb0cfa50e90b4c1ba926f1",
+    "comparison_status": "blocked_no_licensed_exports",
+    "lock_sha256": null,
+    "vendor_ledger_sha256": null,
+    "synthetic_development": true
+  }
+}
