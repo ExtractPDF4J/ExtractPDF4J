@@ -1,6 +1,7 @@
 package com.extractpdf4j.ocr;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import com.extractpdf4j.intelligence.ValueNormalization;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import java.io.IOException;
@@ -30,7 +31,25 @@ public final class OcrNativeWordConsensus {
                         f.rawText().codePoints().allMatch(Character::isLetter)&&
                         f.observations().stream().noneMatch(o->o.confidence()>=65&&!f.rawText().equals(o.text())))targets.add(i);
             }
-        if(targets.isEmpty()||targets.size()>64)return page;
+        if(targets.size()>64)return page;
+        // Expand exact corroboration to moderately confident rendered numeric
+        // literals in structured cells and label/value candidates. This is
+        // format-independent; native text must still agree exactly at the
+        // rendered word's own location. Do not replace or repair any digit.
+        var numeric=new LinkedHashSet<Integer>();
+        evidence.layout().tables().stream().filter(t->t.kind()==OcrLayout.Kind.RULED_TABLE)
+                .forEach(t->t.cells().forEach(c->numeric.addAll(c.tokenIndices())));
+        page.fields().forEach(f->numeric.addAll(f.tokenIndices()));
+        for(int i:numeric){
+            if(targets.size()>=64)break;
+            if(i<0||i>=evidence.fields().size())continue;
+            var f=evidence.fields().get(i);
+            if(f.confidence()>=65&&f.confidence()<90&&f.granularity()==Granularity.WORD&&
+                    f.confidenceScope()==ConfidenceScope.WORD&&
+                    ValueNormalization.normalize(f.rawText(),ValueNormalization.Type.MONEY).isPresent()&&
+                    f.observations().stream().noneMatch(o->o.confidence()>=65&&!f.rawText().equals(o.text())))targets.add(i);
+        }
+        if(targets.isEmpty())return page;
         checkpoint.run();
         var nativeWords=new ArrayList<NativeWord>();int[] processed={0};
         var stripper=new PDFTextStripper(){

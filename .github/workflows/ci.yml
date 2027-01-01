@@ -184,6 +184,14 @@ jobs:
           assert r["counts"]["failed"] == 0 and r["counts"]["hallucinated"] == 0, r
           assert r["precision"]["estimate"] >= .95 and r["recall"]["estimate"] >= .95, r
           PY_EVAL
+          python "$d/generate_closeout_dev.py" "$folder/stress"
+          stress_sha=$(sha256sum "$folder/stress/manifest.json" | cut -d' ' -f1)
+          python "$d/evaluate_fields.py" "$folder/stress/manifest.json" --manifest-sha "$stress_sha" --core-command "java -Docr=cli -cp '$folder/probe:$cli' DocumentIntelligenceBusinessProbe" --output ocr-quality/phase5-closeout-stress.json
+          python - <<'PY_STRESS'
+          import json
+          r=json.load(open("ocr-quality/phase5-closeout-stress.json"))["engines"]["ExtractPDF4J"]["overall"]
+          assert r["documents"] == 5 and r["counts"]["failed"] == 0, r
+          PY_STRESS
 
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Linux'

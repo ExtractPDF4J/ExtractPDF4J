@@ -13,7 +13,7 @@ was provided. No frozen document was opened by the implementation team.
 | Work | Engineering evidence | Independent gate |
 |---|---|---|
 | Field metrics | Shared scorer + tests; prior outputs re-audited | Pending real strata |
-| Signed continuation and insurance | Six developer scenario tests; old code fails first | Pending unseen validation and CI |
+| Signed continuation and insurance | Seven developer scenario tests and one native consensus regression; old code fails first | Pending unseen validation and CI |
 | Demo | Companion API/UI PRs with opt-in tests; full CI/build required | Pending deployment review |
 | ABBYY | Offline adapter and identical score runner; test interchange only | Blocked: actual licensed exports and audit |
 | Frozen | Locked one-attempt evaluator + original acceptance protocol | Blocked: corpus, reviewer, commitments |
@@ -61,7 +61,7 @@ mvn -B -pl extractpdf4j-core -am test -Dtest=BusinessContinuationTest -Dsurefire
 ```
 
 Against the original PR 168 compiled classes the continuation scenario fails
-at the missing previous-page carry check; against the changed classes all six
+at the missing previous-page carry check; against the changed classes all seven
 scenarios pass. They use deterministic geometry without OCR: negative signed
 movement, contradictory carry values (retained), identity and currency
 conflicts, continuation without a carry, explicit negative debit/credit
@@ -92,6 +92,62 @@ new revision's OCR performance. Per-type counts, intervals and ranked cases are
 in the JSON. All added scenario fixtures are synthetic. No prior thresholds
 were lowered.
 
+## Fresh same-runtime before/after and additional stress evidence
+
+The prior six-document audit was freshly re-executed by the implementer
+(not an independent reviewer) using the verified original PR 168 Linux CI
+artifact 18359760282, JDK 21 and Tesseract CLI 5.5.0. The after run used the
+same exact JAR and the rebuilt changed core classes before it on the classpath.
+All 6 documents retain 84/84 field precision, 84/85 field recall and zero
+unsupported assertions (254 audited occurrences); detailed counts and
+intervals in `phase5-closeout-regression-results.json`.
+
+A separate five-document, fictional stress suite
+(`generate_closeout_dev.py`) includes a digital signed statement, two-page
+insurance with three cumulative categories, a printed GP receipt, a 90-degree
+scanned GP receipt, and a deliberately **synthetic pen-stroke simulation** (not
+natural handwriting). All new hashes AND families are in the cumulative
+exclusion catalog (68 hashes, 61 families); these must never be used as
+unseen validation/acceptance. Exact manifest commitment:
+`1b69b0024d67fce0e12ebc8f0793e70c9c09782dd1afa823711c9ff309c309f3`.
+
+| Synthetic stress metric | Before | After |
+|---|---:|---:|
+| Fields precision | 40/51 (78.43%) | 64/64 (100%) |
+| Fields recall | 40/66 (60.61%) | 64/66 (96.97%) |
+| Unsupported assertions | 2/167 | 0/192 |
+| Insurance continuation precision/recall | 14/20, 14/25 | 25/25, 25/25 |
+| Signed bank continuation precision/recall | 20/20, 20/22 | 22/22, 22/22 |
+| GP receipts (3 docs) precision/recall | 6/11, 6/19 | 17/17, 17/19 |
+| Rotated scan (1 doc) precision/recall | undefined, 0/8 | 7/7, 7/8 |
+| Simulated pen stroke (1 doc) precision/recall | 2/3, 2/3 | 2/2, 2/3 |
+
+Wilson 95% intervals for the after overall precision 94.34–100%,
+recall 89.61–99.17%, unsupported rate 0–1.96%. Every group, including
+document-cluster intervals and worst cases, is in
+`phase5-closeout-stress-results.json`. Worst remaining are a rotated receipt
+identifier (weak OCR/competing association) and simulated handwritten amount
+(single OCR pass reads the wrong digit); both explicitly unresolved. Natural
+handwriting remains unmeasured. No whole-corpus acceptance claim.
+
+The generic fixes establish exact standalone receipt headings independent of
+vendor or layout; require existing strong OCR recognition tier (90) or
+corroborating evidence for monetary assertions; extend the existing exact,
+positioned text-layer proof to moderate-confidence numeric words in verified
+cells and field candidates. Native text must agree with the rendered OCR
+literal, may not correct it, and original confidence and competing attempts
+remain. An intermediate stricter guard lost two correctly read signed values;
+exact native agreement restored them without weakening the guard. Raw scores
+are NOT calibrated probabilities.
+
+Reproduce each separate before/after run from the original PR head and reviewed
+candidate, with the same environment and exact business probe. For the new
+suite generate `python3 generate_closeout_dev.py /private/fictional-stress`;
+use `evaluate_fields.py` with the newly committed manifest SHA and
+`--core-dir` output folders (or `--core-command` accepting input/output
+paths). CI runs the same two generators and scorer, reports both synthetic
+suites separately, and preserves its existing regression gates.
+ 
 ## Offline ABBYY benchmark
 
 Select and licence an exact ABBYY product/version; agree on OCR settings,

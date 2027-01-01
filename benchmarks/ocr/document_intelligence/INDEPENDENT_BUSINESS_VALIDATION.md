@@ -10,7 +10,7 @@ implementer. Follow the isolation and rights/privacy protocol in
    private data uploads or GitHub artifacts. Exclude all seen samples,
    near-duplicates and related issuer/layout families. Start with the strict
    cumulative [phase5-validation-exclusions.json](phase5-validation-exclusions.json):
-   63 document digests, 56 families, and append all private development
+   68 document digests, 61 families, and append all private development
    families. Split by family, not by a random page.
 2. Include real AU/NZ and other-country medical receipts and claims, benefits
    statements, bank and card statements, invoices, partial reimbursements,

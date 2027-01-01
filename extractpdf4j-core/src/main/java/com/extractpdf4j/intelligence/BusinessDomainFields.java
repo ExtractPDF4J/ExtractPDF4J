@@ -51,6 +51,10 @@ final class BusinessDomainFields {
             Map.entry("payment advice",DocumentKind.BENEFIT_STATEMENT),Map.entry("medical receipt",DocumentKind.MEDICAL_BILL),
             Map.entry("medical invoice",DocumentKind.MEDICAL_BILL),Map.entry("hospital bill",DocumentKind.MEDICAL_BILL),
             Map.entry("tax invoice",DocumentKind.INVOICE),Map.entry("invoice",DocumentKind.INVOICE),Map.entry("receipt",DocumentKind.RECEIPT),
+            // Exact observed document-type headings; never an issuer or layout rule.
+            Map.entry("gp receipt",DocumentKind.RECEIPT),Map.entry("general practice receipt",DocumentKind.RECEIPT),
+            Map.entry("general practitioner receipt",DocumentKind.RECEIPT),Map.entry("clinic receipt",DocumentKind.RECEIPT),
+            Map.entry("hospital receipt",DocumentKind.RECEIPT),Map.entry("consultation receipt",DocumentKind.RECEIPT),
             Map.entry("bank statement",DocumentKind.BANK_STATEMENT),Map.entry("account statement",DocumentKind.BANK_STATEMENT),Map.entry("card statement",DocumentKind.BANK_STATEMENT),
             Map.entry("credit card statement",DocumentKind.BANK_STATEMENT));
     static Scope scope(OcrDocument.Page page,EvidenceCatalog cat,List<Issue> issues){

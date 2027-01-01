@@ -166,6 +166,14 @@ public sealed interface IntelligenceValue permits IntelligenceValue.Observed,Int
             return unresolved(Reason.AMBIGUOUS_SOURCE_GEOMETRY,candidate,provenance,selectedRefs);
         if(selected.stream().anyMatch(e->uncertain(e)&&!(useCorroboration&&(corroborated(e)||SemanticTables.visualCaret(e)||SemanticTables.nativeWord(e)))))
             return unresolved(Reason.UNCERTAIN_OBSERVATION,candidate,provenance,selectedRefs);
+        // Material monetary assertions require the existing strong OCR evidence
+        // tier (90), or independent agreement/native corroboration. A single
+        // moderately confident digit recognition is not reliable financial proof.
+        // Raw scores are not calibrated probabilities; this is a conservative
+        // abstention guard, not an automatic correction or accuracy guarantee.
+        if(type==ValueNormalization.Type.MONEY&&selected.stream().anyMatch(e->
+                e.confidence()<90&&!corroborated(e)&&!SemanticTables.nativeWord(e)))
+            return unresolved(Reason.UNCERTAIN_OBSERVATION,candidate,provenance,selectedRefs);
         var raw=new ArrayList<String>();
         for(int i=0;i<pieces.size();i++){
             var part=pieces.get(i);raw.add(selected.get(i).rawText().substring(part.startInclusive(),part.endExclusive()));

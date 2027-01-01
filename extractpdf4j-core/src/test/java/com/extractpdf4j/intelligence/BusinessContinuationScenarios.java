@@ -96,8 +96,28 @@ final class BusinessContinuationScenarios {
         require(checks.stream().filter(c->c.status()==Status.RECONCILED).count()==1,"Negative insurance reversal retained");
         require(checks.stream().anyMatch(c->c.derived().isPresent()&&c.derived().orElseThrow().value().compareTo(new BigDecimal("-20.00"))==0),"Exact signed result");
     }
+    static void explicitReceiptHeadingAndWeakMoney(){
+        // A generic receipt-type heading must establish a scope even when the
+        // OCR identifier is unresolved; it does not upgrade that identifier.
+        var f=new Fixture(1,OcrDocument.Type.MEDICAL_RECEIPT);f.text("General practitioner receipt",20,4);
+        f.field("receipt_number","Receipt number","RC-102",30,false);
+        int identifier=f.tokens.size()-1;var idToken=f.tokens.get(identifier);
+        f.tokens.set(identifier,new OcrEvidence.Field(idToken.rawText(),idToken.sourceBox(),72,OcrEvidence.Status.SINGLE_PASS,List.of(),"weak identity"));
+        f.field("payment_currency","Currency","NZD",50,false);
+        f.field("amount_paid","Amount paid","43.25",70,false);
+        int last=f.tokens.size()-1;var old=f.tokens.get(last);
+        f.tokens.set(last,new OcrEvidence.Field(old.rawText(),old.sourceBox(),85,OcrEvidence.Status.SINGLE_PASS,List.of(),"weak single pass"));
+        f.grid(new String[][]{{"Description","Amount"},{"Consultation","43.25"}},OcrLayout.Kind.RULED_TABLE,List.of(),true);
+        var r=run(f);
+        require(r.scopes().get(0).kind()==DocumentKind.RECEIPT,"Explicit receipt heading determines receipt, not invoice");
+        require(r.records().size()==1&&r.records().get(0).kind()==RecordKind.RECEIPT_ITEM,"Receipt records retain true type");
+        require(r.scopes().get(0).fields().stream().noneMatch(c->c.role().equals("receipt_number")&&c.assertion() instanceof IntelligenceValue.Observed),"Uncertain identifier remains unasserted");
+        require(r.scopes().get(0).fields().stream().noneMatch(c->c.role().equals("amount_paid")&&c.assertion() instanceof IntelligenceValue.Observed),"Moderate single-pass financial value must abstain");
+        require(r.source().projection().fields().stream().noneMatch(c->c.key().equals("amount_paid")&&c.value() instanceof IntelligenceValue.Observed),"Nested strict projection must also abstain");
+        require(r.records().get(0).roles().get("amount").get(0).assertion() instanceof IntelligenceValue.Observed,"Strong unrelated monetary evidence remains usable");
+    }
     public static void main(String[] args){
-        signedCarry();mismatchAndWrongIdentity();signedWithoutCarry();signedDebitReversal();complexBenefitAndCarry();uncertaintyAndInsuranceReversal();
-        System.out.println("6 continuation scenarios passed");
+        signedCarry();mismatchAndWrongIdentity();signedWithoutCarry();signedDebitReversal();complexBenefitAndCarry();uncertaintyAndInsuranceReversal();explicitReceiptHeadingAndWeakMoney();
+        System.out.println("7 continuation scenarios passed");
     }
 }
