@@ -33,7 +33,8 @@ counts, descriptive Wilson and document-cluster bootstrap 95% intervals
 through the existing metric implementation. Paired differences are
 ExtractPDF4J minus ABBYY, with shared document resampling (2,000 draws,
 fixed seed); absent denominators remain null. Latencies are recorded per
-document and summarized with sample counts, not hardware-normalized claims.
+document and summarized with sample counts and document-bootstrap intervals,
+not hardware-normalized claims.
 
 ## Run development reference (no licensed software)
 
@@ -91,7 +92,13 @@ worst cases. No new core recognition code is introduced in this PR follow-up.
 
 Fields equal the Phase 5 counts above; zero unsupported values in 254
 and 192 audited assertions (Wilson 95% upper limits 1.49% and 1.96%).
-The 3 missed field occurrences remain misses, not guesses. The exact
+The 3 missed field occurrences remain misses, not guesses. Worst cases:
+digital invoice 12/13 field recall; rotated GP receipt 7/8; simulated pen
+receipt 2/3. GP receipts overall have 17/19 = 89.47% field recall, distorted
+scans 7/8 = 87.5%, and the pen simulation 2/3 = 66.67%; these small
+strata do not meet a 95% per-stratum target. See the recorded report for
+denominators and intervals. No tuning on independent/frozen data took place.
+The exact
 CI-built candidate still requires its own full regression and restricted
 container run.
 
@@ -148,8 +155,9 @@ container run.
   "manifest_sha256": "actual 64 hex manifest hash",
   "exclusions_sha256": "actual 64 hex cumulative exclusions hash",
   "core_revision": "actual 40 hex Git commit",
-  "core_command": ["java", "-cp", "absolute-paths", "DocumentIntelligenceBusinessProbe"],
-  "core_artifact_sha256": "actual CLI artifact hash recorded by evaluator",
+  "core_command": ["java", "-cp", "/private/probe:/private/cli.jar", "DocumentIntelligenceBusinessProbe"],
+  "core_artifact_file": "cli.jar",
+  "core_artifact_sha256": "actual CLI artifact hash verified by runner",
   "engine": "ABBYY",
   "engine_version": "exact licensed product and build",
   "mapping_sha256": "actual 64 hex mapping hash",
@@ -161,7 +169,11 @@ container run.
 
 ### Native export ledger and neutral v2 format
 
-All file references must be relative to the ledger directory and hash-verified.
+Keep the verified CLI artifact beneath the lock directory; its resolved path
+must be included in the locked command. The independently reviewed build
+provenance must connect it to the locked Git revision.
+
+All ledger file references must be relative to the ledger directory and hash-verified.
 Exactly one ledger case per manifest ID; status is `ok`, `failed` or
 `timeout`. No successful output may disappear; a failed run cannot supply
 mapped data. Require at least one actual successful native export.

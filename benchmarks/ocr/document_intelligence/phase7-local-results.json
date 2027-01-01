@@ -6,7 +6,7 @@
   "runtime_cli_sha256": "4476b1fa953d087a204296aa71b9cf60e9f1a4de228c2811858b55b7cb21b388",
   "java": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
   "tesseract": "tesseract 5.5.0",
-  "runner_sha256": "2bf22ed73b077217800b06d6e090c187c75057f8255c4c8a13c678087707f499",
+  "runner_sha256": "b2cca6c135ab88f7cf504945daa94b0f1fb6eaf20641967d19f908b54ce99d55",
   "digital": {
     "split": "dev",
     "acceptance_candidate": false,
@@ -133,8 +133,20 @@
           },
           "latency_seconds": {
             "n": 6,
-            "p50": 2.2300798320000013,
-            "p95": 3.8298439149999695
+            "p50": {
+              "estimate": 2.1743527250000625,
+              "bootstrap95_document_cluster": [
+                2.0227520809999078,
+                2.882503908999979
+              ]
+            },
+            "p95": {
+              "estimate": 3.0436000180000065,
+              "bootstrap95_document_cluster": [
+                2.642612985000028,
+                3.0436000180000065
+              ]
+            }
           }
         },
         "per_type": {
@@ -237,8 +249,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 1.976679312999977,
-              "p95": 1.976679312999977
+              "p50": {
+                "estimate": 2.0227520809999078,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.0227520809999078,
+                "bootstrap95_document_cluster": null
+              }
             }
           },
           "BENEFIT_STATEMENT": {
@@ -340,8 +358,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 3.8298439149999695,
-              "p95": 3.8298439149999695
+              "p50": {
+                "estimate": 2.642612985000028,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.642612985000028,
+                "bootstrap95_document_cluster": null
+              }
             }
           },
           "CLAIM": {
@@ -464,8 +488,20 @@
             },
             "latency_seconds": {
               "n": 2,
-              "p50": 2.147666557999969,
-              "p95": 2.734060627999952
+              "p50": {
+                "estimate": 2.043306471000051,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              },
+              "p95": {
+                "estimate": 3.0436000180000065,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              }
             }
           },
           "INVOICE": {
@@ -567,8 +603,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 2.2300798320000013,
-              "p95": 2.2300798320000013
+              "p50": {
+                "estimate": 2.1743527250000625,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.1743527250000625,
+                "bootstrap95_document_cluster": null
+              }
             }
           },
           "RECEIPT": {
@@ -670,8 +712,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 2.626080297000044,
-              "p95": 2.626080297000044
+              "p50": {
+                "estimate": 2.882503908999979,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.882503908999979,
+                "bootstrap95_document_cluster": null
+              }
             }
           }
         },
@@ -796,8 +844,20 @@
             },
             "latency_seconds": {
               "n": 3,
-              "p50": 2.734060627999952,
-              "p95": 3.8298439149999695
+              "p50": {
+                "estimate": 2.642612985000028,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              },
+              "p95": {
+                "estimate": 3.0436000180000065,
+                "bootstrap95_document_cluster": [
+                  2.043306471000051,
+                  3.0436000180000065
+                ]
+              }
             }
           },
           "gp_receipts": {
@@ -1037,7 +1097,7 @@
             "case": "invoice",
             "type": "INVOICE",
             "strata": [],
-            "elapsed_seconds": 2.2300798320000013,
+            "elapsed_seconds": 2.1743527250000625,
             "field_tp": 12,
             "field_fp": 0,
             "field_fn": 1,
@@ -1062,7 +1122,7 @@
             "strata": [
               "insurance_claims"
             ],
-            "elapsed_seconds": 3.8298439149999695,
+            "elapsed_seconds": 2.642612985000028,
             "field_tp": 16,
             "field_fp": 0,
             "field_fn": 0,
@@ -1087,7 +1147,7 @@
             "strata": [
               "insurance_claims"
             ],
-            "elapsed_seconds": 2.147666557999969,
+            "elapsed_seconds": 2.043306471000051,
             "field_tp": 15,
             "field_fp": 0,
             "field_fn": 0,
@@ -1110,7 +1170,7 @@
             "case": "signed-bank",
             "type": "BANK_STATEMENT",
             "strata": [],
-            "elapsed_seconds": 1.976679312999977,
+            "elapsed_seconds": 2.0227520809999078,
             "field_tp": 12,
             "field_fp": 0,
             "field_fn": 0,
@@ -1135,7 +1195,7 @@
             "strata": [
               "insurance_claims"
             ],
-            "elapsed_seconds": 2.734060627999952,
+            "elapsed_seconds": 3.0436000180000065,
             "field_tp": 13,
             "field_fp": 0,
             "field_fn": 0,
@@ -1158,7 +1218,7 @@
             "case": "duplicate-review",
             "type": "RECEIPT",
             "strata": [],
-            "elapsed_seconds": 2.626080297000044,
+            "elapsed_seconds": 2.882503908999979,
             "field_tp": 16,
             "field_fp": 0,
             "field_fn": 0,
@@ -1313,8 +1373,20 @@
           },
           "latency_seconds": {
             "n": 5,
-            "p50": 2.590337380000051,
-            "p95": 4.5916229210000665
+            "p50": {
+              "estimate": 2.7828446910000366,
+              "bootstrap95_document_cluster": [
+                1.8731370790000028,
+                4.206861033999985
+              ]
+            },
+            "p95": {
+              "estimate": 4.206861033999985,
+              "bootstrap95_document_cluster": [
+                2.7828446910000366,
+                4.206861033999985
+              ]
+            }
           }
         },
         "per_type": {
@@ -1417,8 +1489,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 2.590337380000051,
-              "p95": 2.590337380000051
+              "p50": {
+                "estimate": 2.993234038999958,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.993234038999958,
+                "bootstrap95_document_cluster": null
+              }
             }
           },
           "GP_RECEIPT": {
@@ -1541,8 +1619,20 @@
             },
             "latency_seconds": {
               "n": 3,
-              "p50": 2.0348384379999516,
-              "p95": 4.5916229210000665
+              "p50": {
+                "estimate": 2.0963430570000128,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              },
+              "p95": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              }
             }
           },
           "INSURANCE_CLAIM": {
@@ -1644,8 +1734,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 2.8400093169999536,
-              "p95": 2.8400093169999536
+              "p50": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              }
             }
           }
         },
@@ -1749,8 +1845,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 2.8400093169999536,
-              "p95": 2.8400093169999536
+              "p50": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 2.7828446910000366,
+                "bootstrap95_document_cluster": null
+              }
             }
           },
           "gp_receipts": {
@@ -1873,8 +1975,20 @@
             },
             "latency_seconds": {
               "n": 3,
-              "p50": 2.0348384379999516,
-              "p95": 4.5916229210000665
+              "p50": {
+                "estimate": 2.0963430570000128,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              },
+              "p95": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": [
+                  1.8731370790000028,
+                  4.206861033999985
+                ]
+              }
             }
           },
           "distorted_scans": {
@@ -1976,8 +2090,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 4.5916229210000665,
-              "p95": 4.5916229210000665
+              "p50": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 4.206861033999985,
+                "bootstrap95_document_cluster": null
+              }
             }
           },
           "handwriting": {
@@ -2067,8 +2187,14 @@
             },
             "latency_seconds": {
               "n": 1,
-              "p50": 1.7273436000000402,
-              "p95": 1.7273436000000402
+              "p50": {
+                "estimate": 1.8731370790000028,
+                "bootstrap95_document_cluster": null
+              },
+              "p95": {
+                "estimate": 1.8731370790000028,
+                "bootstrap95_document_cluster": null
+              }
             }
           }
         },
@@ -2080,7 +2206,7 @@
               "distorted_scans",
               "gp_receipts"
             ],
-            "elapsed_seconds": 4.5916229210000665,
+            "elapsed_seconds": 4.206861033999985,
             "field_tp": 7,
             "field_fp": 0,
             "field_fn": 1,
@@ -2106,7 +2232,7 @@
               "gp_receipts",
               "handwriting"
             ],
-            "elapsed_seconds": 1.7273436000000402,
+            "elapsed_seconds": 1.8731370790000028,
             "field_tp": 2,
             "field_fp": 0,
             "field_fn": 1,
@@ -2129,7 +2255,7 @@
             "case": "signed-continuation",
             "type": "BANK_STATEMENT",
             "strata": [],
-            "elapsed_seconds": 2.590337380000051,
+            "elapsed_seconds": 2.993234038999958,
             "field_tp": 22,
             "field_fp": 0,
             "field_fn": 0,
@@ -2154,7 +2280,7 @@
             "strata": [
               "insurance_claims"
             ],
-            "elapsed_seconds": 2.8400093169999536,
+            "elapsed_seconds": 2.7828446910000366,
             "field_tp": 25,
             "field_fp": 0,
             "field_fn": 0,
@@ -2179,7 +2305,7 @@
             "strata": [
               "gp_receipts"
             ],
-            "elapsed_seconds": 2.0348384379999516,
+            "elapsed_seconds": 2.0963430570000128,
             "field_tp": 8,
             "field_fp": 0,
             "field_fn": 0,

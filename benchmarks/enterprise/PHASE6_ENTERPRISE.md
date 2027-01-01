@@ -70,3 +70,16 @@ deployments must provision the second mount as in Compose. This is a
 hypothesis-driven remediation, not claimed successful until the exact CI
 image is tested. The cache permits native library execution solely in that
 bounded mount; it is not an OS sandbox or an independent security audit.
+
+Local follow-up on the hash-verified CI 18381002259 service JAR with only the
+two worker classes recompiled (JDK 21, not Docker) confirmed the legacy CSV
+route returns HTTP 200 and contains the synthetic ID and exact total. The
+full enterprise probe then passed: eight admitted/completed, seven successes,
+one expected malformed-input rejection, no retained job directories in either
+scratch root. All 13 isolated security checks passed. An initial sequential
+test encountered a genuine 429 when the next request arrived before the
+previous Servlet filter's finally block released admission; the probe now
+reads authenticated completion metrics and requires quiescence within five
+seconds before each new request. It does not retry any unsuccessful POST,
+accept different codes, or reduce the concurrent-load gate. Container
+verification is still required on the new head.

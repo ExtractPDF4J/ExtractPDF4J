@@ -10,6 +10,7 @@ from collections import defaultdict
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import random
 import re
@@ -76,6 +77,13 @@ def check_lock(path, expected, manifest_sha, revision, split, engine, command=No
         raise ValueError("Validation exclusion catalogue must be locked")
     if command is not None and lock.get("core_command") != command:
         raise ValueError("Core command differs from locked command")
+    if not isinstance(lock.get("engine_version"),str) or not lock["engine_version"].strip():
+        raise ValueError("Exact vendor build required")
+    artifact = bind_file(path.resolve().parent, lock["core_artifact_file"], lock["core_artifact_sha256"])
+    # Bind the verified CLI artifact to the actually invoked command/classpath.
+    if command is not None and not any(Path(piece).resolve() == artifact for arg in command
+                                     for piece in arg.split(os.pathsep) if piece):
+        raise ValueError("Locked core artifact missing from command")
     return lock
 
 
@@ -256,8 +264,15 @@ def summary(rows):
                         "recall":metric(rows,key+"_tp",key+"_truth")}
     times = sorted(r["elapsed_seconds"] for r in rows)
     if times:
-        result["latency_seconds"] = {"n":len(times), "p50":times[math.ceil(.5*len(times))-1],
-                                     "p95":times[math.ceil(.95*len(times))-1]}
+        def percentile(items,p):
+            return sorted(items)[math.ceil(p*len(items))-1]
+        rng=random.Random(41025)
+        samples=[rng.choices(times,k=len(times)) for _ in range(2000)] if len(times)>1 else []
+        def latency(p):
+            boot=sorted(percentile(sample,p) for sample in samples)
+            return {"estimate":percentile(times,p),
+                    "bootstrap95_document_cluster":[boot[int(.025*(len(boot)-1))],boot[int(.975*(len(boot)-1))]] if boot else None}
+        result["latency_seconds"]={"n":len(times),"p50":latency(.5),"p95":latency(.95)}
     return result
 
 

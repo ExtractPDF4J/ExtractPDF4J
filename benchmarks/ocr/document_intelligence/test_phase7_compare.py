@@ -70,13 +70,16 @@ class Phase7Tests(unittest.TestCase):
             native=root/"synthetic-not-abbyy.bin";native.write_bytes(b"UNIT TEST ONLY")
             doc=output();doc.update(nativeSha256=sha(native),mappingSha256=sha(mapping))
             mapped=root/"neutral.json";mapped.write_text(json.dumps(doc))
+            artifact=root/"core.jar";artifact.write_bytes(b"SYNTHETIC JAR TEST")
+            command=["java","-jar",str(artifact)]
             lock={"version":1,"engine":"ABBYY","engine_version":"UNIT TEST ONLY",
                   "manifest_sha256":"b"*64,"core_revision":"c"*40,"split":"dev",
                   "settings":{"language":"eng"},"environment":{"test":True},"timeout_seconds":120,
-                  "mapping_sha256":sha(mapping),"core_command":["java"]}
+                  "mapping_sha256":sha(mapping),"core_command":command,
+                  "core_artifact_file":artifact.name,"core_artifact_sha256":sha(artifact)}
             lockpath=root/"lock.json";lockpath.write_text(json.dumps(lock))
             locksha=sha(lockpath)
-            self.assertEqual(check_lock(lockpath,locksha,"b"*64,"c"*40,"dev","ABBYY",["java"]),lock)
+            self.assertEqual(check_lock(lockpath,locksha,"b"*64,"c"*40,"dev","ABBYY",command),lock)
             with self.assertRaisesRegex(ValueError,"command"):
                 check_lock(lockpath,locksha,"b"*64,"c"*40,"dev","ABBYY",["other"])
             ledger={"version":1,"lock_sha256":locksha,"engine":"ABBYY","engine_version":"UNIT TEST ONLY",
@@ -85,6 +88,9 @@ class Phase7Tests(unittest.TestCase):
                         "mapped_file":mapped.name,"mapped_sha256":sha(mapped)}}}
             lp=root/"ledger.json";lp.write_text(json.dumps(ledger))
             self.assertEqual(load_vendor(lp,sha(lp),[case()],lock,locksha)["fictional"][0],doc)
+            artifact.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError,"altered"):
+                check_lock(lockpath,locksha,"b"*64,"c"*40,"dev","ABBYY",command)
             native.write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError,"altered"):
                 load_vendor(lp,sha(lp),[case()],lock,locksha)
