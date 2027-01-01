@@ -135,7 +135,7 @@ final class IsolatedOcrWorker {
                 try { if (nativeCache != null) cleanup(nativeCache); }
                 finally { cleanup(job); }
             } catch (IOException failure) {
-                org.slf4j.LoggerFactory.getLogger(IsolatedOcrWorker.class).warn("Isolated OCR temporary-directory cleanup failed");
+                org.slf4j.LoggerFactory.getLogger(IsolatedOcrWorker.class).warn("Isolated OCR temporary-directory cleanup failed ({})", failure.getClass().getSimpleName());
                 throw new IOException("Isolated OCR temporary-directory cleanup failed");
             }
         }
@@ -163,9 +163,47 @@ final class IsolatedOcrWorker {
     }
 
     private static void cleanup(Path job) throws IOException {
+        // On Windows, process termination can precede release of the directory
+        // and file handles. Never put document contents in a shared retry queue.
+        retryCleanup(() -> deletePrivateTree(job), Duration.ofSeconds(2));
+    }
+
+    private static void deletePrivateTree(Path job) throws IOException {
+        if (Files.notExists(job, LinkOption.NOFOLLOW_LINKS)) return;
+        List<Path> paths;
         try (var files = Files.walk(job)) {
             // Do not follow symlinks or delete outside the private job directory.
-            for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+            paths = files.sorted(Comparator.reverseOrder()).toList();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
+        }
+        // Close traversal handles before deleting any directory (especially on Windows).
+        for (Path path : paths) Files.deleteIfExists(path);
+    }
+
+    @FunctionalInterface
+    interface CleanupAttempt { void run() throws IOException; }
+
+    // Package-private for deterministic tests of transient and persistent I/O failures.
+    static void retryCleanup(CleanupAttempt attempt, Duration budget) throws IOException {
+        long until = System.nanoTime() + budget.toNanos();
+        long delay = TimeUnit.MILLISECONDS.toNanos(25);
+        boolean interrupted = Thread.interrupted();
+        try {
+            while (true) {
+                try {
+                    attempt.run();
+                    return;
+                } catch (IOException failure) {
+                    long remaining = until - System.nanoTime();
+                    if (remaining <= 0) throw failure; // still fail closed
+                    try { TimeUnit.NANOSECONDS.sleep(Math.min(remaining, delay)); }
+                    catch (InterruptedException e) { interrupted = true; }
+                    delay = Math.min(delay * 2, TimeUnit.MILLISECONDS.toNanos(200));
+                }
+            }
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt();
         }
     }
 }
