@@ -76,14 +76,14 @@ probe per PHASE5_BUSINESS_INTELLIGENCE.md, then run the new scorer:
 
 ```bash
 cd benchmarks/ocr/document_intelligence
-python3 generate_business_dev.py /private/fictional-dev
+python3 generate_business_dev.py /private/fictional-dev --field-metadata
 # Generate one BusinessProbe JSON per manifest case in /private/dev-outputs.
 python3 evaluate_fields.py /private/fictional-dev/manifest.json \
   --manifest-sha "$(sha256sum /private/fictional-dev/manifest.json | cut -d' ' -f1)" \
   --core-dir /private/dev-outputs --output /private/field-report.json
 ```
 
-Six synthetic documents: 84/84 precision (100%, Wilson 95% 95.63–100%),
+Six synthetic documents (original development manifest with explicit digital/rotation metadata): 84/84 precision (100%, Wilson 95% 95.63–100%),
 84/85 recall (98.82%, 93.63–99.79%), 0/254 unsupported (0–1.49%).
 Worst: invoice, 12/13 fields, one abstention. Insurance: 3 docs, 44/44 each,
 0/131 unsupported. GP, distorted and handwriting strata: zero annotated docs,

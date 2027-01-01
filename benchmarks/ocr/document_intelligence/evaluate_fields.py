@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import shlex
 import tempfile
 
 from evaluate import (normalize, box_valid, same_region, maximum_matching,
@@ -240,9 +241,14 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("manifest",type=Path);p.add_argument("--manifest-sha",required=True)
     p.add_argument("--split",choices=("dev","validation"),default="dev")
-    p.add_argument("--exclusions",type=Path);p.add_argument("--core-dir",type=Path,required=True)
+    p.add_argument("--exclusions",type=Path)
+    source=p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--core-dir",type=Path);source.add_argument("--core-command")
+    p.add_argument("--timeout",type=int,default=120)
     p.add_argument("--abbyy-dir",type=Path);p.add_argument("--output",type=Path,required=True)
-    a=p.parse_args();engines=[("ExtractPDF4J","core",a.core_dir,None,120)]
+    a=p.parse_args()
+    if a.timeout<=0:p.error("Positive timeout required")
+    engines=[("ExtractPDF4J","core",a.core_dir,shlex.split(a.core_command) if a.core_command else None,a.timeout)]
     if a.abbyy_dir: p.error("Use compare_abbyy.py for a provenance-bound ABBYY comparison")
     result=paired(a.manifest,a.manifest_sha,a.split,engines,a.exclusions)
     a.output.write_text(json.dumps(result,indent=2)+"\n")

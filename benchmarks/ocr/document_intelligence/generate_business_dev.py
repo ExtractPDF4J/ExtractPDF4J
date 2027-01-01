@@ -5,7 +5,7 @@ from pathlib import Path
 from reportlab.pdfgen import canvas
 from generate_semantic_hybrid_dev import Digital, PW, PH
 
-def create(root):
+def create(root, field_metadata=False):
     root.mkdir(parents=True, exist_ok=True)
     cases=[]
     def doc(name, pages):
@@ -30,7 +30,7 @@ def create(root):
         c.save()
         cases.append({"id":name,"file":path.name,"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
                       "rights":"Original fictional synthetic development PDF","family_id":"phase5-business-"+name,
-                      "document_type":pages[0][0],"content":"digital","rotation":0,"scopes":truth,"records":records,"fields":fields,"tables":tables,"observations":observations})
+                      "document_type":pages[0][0],"scopes":truth,"records":records,"fields":fields,"tables":tables,"observations":observations})
     benefit=(["Service","Claimed","Eligible","Benefit paid","Patient share"],
              ["description","claimed_amount","eligible_amount","benefit_amount","patient_contribution"],
              [["Consultation","100.00","80.00","60.00","40.00"],["Treatment","200.00","150.00","120.00","80.00"]],"CLAIM_EXPENSE")
@@ -51,6 +51,8 @@ def create(root):
       ("RECEIPT","Receipt",[("receipt_number","Receipt number","RC-817"),("claim_number","Claim number","CL-444"),("provider_number","Provider number","PR-765"),("payment_currency","Currency","NZD")],receipt,[("total","Total","100.00")])])
     doc("duplicate-review",[("RECEIPT","Receipt",[("receipt_number","Receipt number","RC-808"),("provider_number","Provider number","PR-321"),("payment_currency","Currency","NZD")],receipt,[("total","Total","100.00")]),
                            ("RECEIPT","Receipt",[("receipt_number","Receipt number","RC-808"),("provider_number","Provider number","PR-321"),("payment_currency","Currency","NZD")],receipt,[("total","Total","100.00")])])
+    if field_metadata:
+        for case in cases:case.update(content="digital",rotation=0)
     (root/"manifest.json").write_text(json.dumps({"version":1,"split":"dev","cases":cases},indent=2)+"\n")
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);create(p.parse_args().output)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--field-metadata",action="store_true");a=p.parse_args();create(a.output,a.field_metadata)

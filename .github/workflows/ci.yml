@@ -162,6 +162,29 @@ jobs:
           assert summary["classification_correct"] == summary["cases"], summary
           assert summary["false_tables"] == 0, summary
           PY
+      - name: Run Phase 5 field scorer on fictional digital development PDFs
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install reportlab
+          d=benchmarks/ocr/document_intelligence
+          folder="$RUNNER_TEMP/phase5-field-dev"
+          mkdir -p "$folder/probe" ocr-quality
+          python "$d/generate_business_dev.py" "$folder/corpus" --field-metadata
+          sha=$(sha256sum "$folder/corpus/manifest.json" | cut -d' ' -f1)
+          cli=$(find extractpdf4j-cli/target -maxdepth 1 -name 'extractpdf4j-cli-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-tests.jar' | head -1)
+          test -n "$cli"
+          javac -cp "$cli" -d "$folder/probe" "$d/DocumentIntelligenceBusinessProbe.java"
+          python "$d/evaluate_fields.py" "$folder/corpus/manifest.json" --manifest-sha "$sha" --core-command "java -Docr=cli -cp '$folder/probe:$cli' DocumentIntelligenceBusinessProbe" --output ocr-quality/phase5-field-dev.json
+          python - <<'PY_EVAL'
+          import json
+          r=json.load(open("ocr-quality/phase5-field-dev.json"))["engines"]["ExtractPDF4J"]["overall"]
+          assert r["documents"] == 6, r
+          assert r["counts"]["failed"] == 0 and r["counts"]["hallucinated"] == 0, r
+          assert r["precision"]["estimate"] >= .95 and r["recall"]["estimate"] >= .95, r
+          PY_EVAL
+
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Linux'
         with:
