@@ -13,7 +13,7 @@ import static com.extractpdf4j.intelligence.DocumentIntelligenceResult.*;
 public final class SemanticFinancialReconciliation {
     private SemanticFinancialReconciliation(){}
     public enum Status { RECONCILED, MISMATCH, INSUFFICIENT_EVIDENCE, NOT_APPLICABLE }
-    public enum Operation { SUM, SUBTRACT, MULTIPLY, ADD_SUBTRACT, IDENTITY }
+    public enum Operation { SUM, SUBTRACT, MULTIPLY, ADD_SUBTRACT, IDENTITY, SUBTRACT_MULTIPLE }
     public record Input(String claimId,String role,IntelligenceValue assertion){}
     public record DerivedAmount(String state,String method,BigDecimal value,String currency,List<Input> inputs,
                                 List<EvidenceCatalog.Ref> evidenceRefs){
@@ -81,7 +81,7 @@ public final class SemanticFinancialReconciliation {
                 }
                 if(single&&closing!=null)checks.add(compare(pid+"/reconcile/closing",page,Operation.IDENTITY,"last observed running balance = closing balance",List.of(operand(bank.get(bank.size()-1),"balance")),closing,currency));
             }
-            var claimed=field(result,page,"claim_amount","claimed_amount");var reimbursement=field(result,page,"benefit_amount","eligible_amount");
+            var claimed=field(result,page,"claim_amount","claimed_amount");var reimbursement=field(result,page,"benefit_amount");
             var contribution=field(result,page,"patient_contribution");
             if(claimed!=null&&(reimbursement!=null||contribution!=null))
                 checks.add(compare(pid+"/reconcile/claim",page,Operation.SUBTRACT,"claim amount − reimbursement = patient contribution",
@@ -140,7 +140,7 @@ public final class SemanticFinancialReconciliation {
         if(inputs.isEmpty()||inputs.size()>100||target==null||!(target.assertion() instanceof IntelligenceValue.Observed)||
                 inputs.stream().anyMatch(i->!(i.assertion() instanceof IntelligenceValue.Observed)))
             return unavailable(id,page,operation,formula,inputs,target,"Required observed inputs or target missing");
-        if((operation==Operation.MULTIPLY||operation==Operation.SUBTRACT)&&inputs.size()!=2||operation==Operation.IDENTITY&&inputs.size()!=1)
+        if((operation==Operation.MULTIPLY||operation==Operation.SUBTRACT)&&inputs.size()!=2||operation==Operation.IDENTITY&&inputs.size()!=1||operation==Operation.SUBTRACT_MULTIPLE&&inputs.size()<3)
             return unavailable(id,page,operation,formula,inputs,target,"Invalid number of operands");
         long quantities=inputs.stream().filter(i->i.role().equals("quantity")).count();
         if(target.role().equals("quantity")||(operation==Operation.MULTIPLY?quantities!=1:quantities!=0))
@@ -176,6 +176,7 @@ public final class SemanticFinancialReconciliation {
         BigDecimal calculated=switch(operation){
             case SUM -> nums.stream().reduce(BigDecimal.ZERO,BigDecimal::add);
             case SUBTRACT -> nums.get(0).subtract(nums.get(1));
+            case SUBTRACT_MULTIPLE -> nums.get(0).subtract(nums.subList(1,nums.size()).stream().reduce(BigDecimal.ZERO,BigDecimal::add));
             case MULTIPLY -> nums.get(0).multiply(nums.get(1));
             case IDENTITY -> nums.get(0);
             case ADD_SUBTRACT -> {

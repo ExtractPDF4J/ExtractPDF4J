@@ -48,6 +48,12 @@ final class SemanticFields {
         return SemanticTables.reliable(e);
     }
     static List<Link> analyze(OcrDocument.Page page,EvidenceCatalog cat,Collection<SemanticTables.Model> models){
+        return analyze(page,cat,models,Map.of(),Set.of());
+    }
+    /** Optional domain vocabulary and exact money types; legacy callers retain
+     * the original vocabulary and type semantics. */
+    static List<Link> analyze(OcrDocument.Page page,EvidenceCatalog cat,Collection<SemanticTables.Model> models,
+                              Map<String,String> domainAliases,Set<String> domainMoney){
         if(SpatialSemanticAssociations.provisional(page)||page.evidence().fields().size()>4000)return List.of();
         var tableTokens=new HashSet<Integer>();
         page.evidence().layout().tables().forEach(t->t.cells().forEach(c->tableTokens.addAll(c.tokenIndices())));
@@ -68,6 +74,7 @@ final class SemanticFields {
         ALIASES.forEach((label,key)->vocabulary.computeIfAbsent(label,k->new LinkedHashSet<>()).add(key));
         for(var f:page.fields())if(f.label()!=null&&known(f.label(),f.key()))
             vocabulary.computeIfAbsent(SemanticTables.norm(f.label()),k->new LinkedHashSet<>()).add(f.key());
+        domainAliases.forEach((label,key)->vocabulary.put(label,new LinkedHashSet<>(Set.of(key))));
         if(vocabulary.size()>256)return List.of();
         var labelKeys=new LinkedHashMap<Span,Set<String>>();
         for(var line:lines)for(int start=0;start<line.size();start++)for(int len=1;len<=5&&start+len<=line.size();len++){
@@ -96,7 +103,7 @@ final class SemanticFields {
         // tokens, exact source text and unambiguous geometry.
         for(var f:page.fields()){
             if(f.value()==null||f.value().isBlank()||("numeric_retry".equals(f.association())||"currency_context".equals(f.association())))continue;
-            var val=literal(cat,page,f.key(),f.tokenIndices(),f.sourceBox(),f.value());
+            var val=literal(cat,page,f.key(),f.tokenIndices(),f.sourceBox(),f.value(),domainMoney);
             if(val==null||!words.containsAll(val.source()))continue;
             for(var s:spans)if(labelKeys.get(s).contains(f.key()))add(candidates,f.key(),s,val,pageWords,spans,page);
         }
@@ -117,7 +124,7 @@ final class SemanticFields {
                     // For same-line label:value, a contiguous run may
                     // contain the label; select the precisely following
                     // observed words instead of dividing any OCR token.
-                    var value=literal(cat,page,key,run.stream().map(e->e.ref().tokenIndex()).toList(),box(run),raw(run));
+                    var value=literal(cat,page,key,run.stream().map(e->e.ref().tokenIndex()).toList(),box(run),raw(run),domainMoney);
                     if(value!=null)add(candidates,key,span,value,pageWords,spans,page);
                 }
             }
@@ -126,7 +133,7 @@ final class SemanticFields {
                 if(end>0&&end<line.size()){
                     var rest=line.subList(end,line.size());
                     var run=runs(rest).get(0);
-                    var value=literal(cat,page,key,run.stream().map(e->e.ref().tokenIndex()).toList(),box(run),raw(run));
+                    var value=literal(cat,page,key,run.stream().map(e->e.ref().tokenIndex()).toList(),box(run),raw(run),domainMoney);
                     if(value!=null)add(candidates,key,span,value,pageWords,spans,page);
                 }
             }
@@ -148,10 +155,10 @@ final class SemanticFields {
         }
         return List.copyOf(result);
     }
-    private static IntelligenceValue.Observed literal(EvidenceCatalog cat,OcrDocument.Page page,String key,List<Integer> ids,Box box,String value){
+    private static IntelligenceValue.Observed literal(EvidenceCatalog cat,OcrDocument.Page page,String key,List<Integer> ids,Box box,String value,Set<String> domainMoney){
         if(key.endsWith("_number")&&(!value.matches(".*[0-9].*")||!value.matches("[\\p{L}\\p{N}][\\p{L}\\p{N}/._-]{1,63}")))return null;
         if((key.equals("date")||key.endsWith("_date"))&&!SemanticTables.dateLiteral(value))return null;
-        var resolved=IntelligenceValue.resolveCorroborated(cat,page.number(),ids,box,value,"semantic_literal_field",type(key,value),false);
+        var resolved=IntelligenceValue.resolveCorroborated(cat,page.number(),ids,box,value,"semantic_literal_field",domainMoney.contains(key)?Type.MONEY:type(key,value),false);
         if(!(resolved instanceof IntelligenceValue.Observed o)||o.source().stream().anyMatch(e->!reliable(e)))return null;
         if(SpatialSemanticAssociations.localOrientation(page,o.source().stream().map(e->e.ref().tokenIndex()).toList()))return null;
         // Incorrectly normalized or corrected values cannot reach this method.
@@ -181,8 +188,8 @@ final class SemanticFields {
             support+=20;reasons.add("Aligned value immediately above label");
             corridor=new Box(Math.max(a.x(),b.x()),b.y()+b.height(),Math.max(xOverlap,.001),Math.max(a.y()-b.y()-b.height(),.001));
         }else return;
-        if(!s.delimiter()&&(!horizontal||dx>2*h||type(key,value.observedText())==Type.TEXT))return;
-        if(type(key,value.observedText())!=Type.TEXT){support+=10;reasons.add("Value satisfies exact semantic datatype");}
+        if(!s.delimiter()&&(!horizontal||dx>2*h||value.normalized().orElseThrow().type()==Type.TEXT))return;
+        if(value.normalized().orElseThrow().type()!=Type.TEXT){support+=10;reasons.add("Value satisfies exact semantic datatype");}
         if(support<80)return;
         // No other observed token, label, grid or region intervenes. Reject
         // a closer competing label even if its datatype happens to match.

@@ -21,7 +21,7 @@ KEYS = ("field_truth field_pred field_match association_truth association_pred a
 
 def validate(case):
     for t in case.get("reconciliation_truth", []):
-        if (t["page"] < 1 or t["operation"] not in {"SUM","SUBTRACT","MULTIPLY","ADD_SUBTRACT","IDENTITY"}
+        if (t["page"] < 1 or t["operation"] not in {"SUM","SUBTRACT","SUBTRACT_MULTIPLE","MULTIPLY","ADD_SUBTRACT","IDENTITY"}
                 or t["status"] not in {"RECONCILED","MISMATCH","INSUFFICIENT_EVIDENCE","NOT_APPLICABLE"}
                 or not isinstance(t["target_role"],str) or not isinstance(t["target_text"],str)
                 or not box_valid(t["target_box"])):
@@ -93,6 +93,7 @@ def valid_derived(case,doc,c,claims):
         op=c["operation"]
         if op=="SUM":amount=sum(nums)
         elif op=="SUBTRACT" and len(nums)==2:amount=nums[0]-nums[1]
+        elif op=="SUBTRACT_MULTIPLE" and len(nums)>=3:amount=nums[0]-sum(nums[1:])
         elif op=="MULTIPLY" and len(nums)==2:amount=nums[0]*nums[1]
         elif op=="IDENTITY" and len(nums)==1:amount=nums[0]
         elif op=="ADD_SUBTRACT":amount=sum(-n if r=="discount" else n for r,n in vals)

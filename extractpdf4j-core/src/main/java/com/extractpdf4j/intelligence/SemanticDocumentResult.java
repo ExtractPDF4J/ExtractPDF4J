@@ -38,6 +38,7 @@ public final class SemanticDocumentResult {
         this.confidenceAssessments=SemanticConfidence.assess(this);
         this.openSchemaAttributes=SemanticOpenSchema.infer(projection);
     }
+    public BusinessDocumentResult businessIntelligence(){return BusinessDocumentResult.from(this);}
     public DocumentIntelligenceResult projection(){return projection;}
     public List<Association> associations(){return associations;}
     public List<Section> sections(){return sections;}

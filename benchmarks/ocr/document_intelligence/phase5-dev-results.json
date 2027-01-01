@@ -1,0 +1,1323 @@
+{
+  "split": "dev",
+  "acceptance_candidate": false,
+  "manifest_sha256": "9c9d1ecb2921538be0bab7f1e3630363e24bfe439bf27368f1aaa1d9d07b979f",
+  "cases": [
+    {
+      "id": "benefit-breakdown",
+      "type": "BENEFIT_STATEMENT",
+      "phase4": {
+        "observed": 6,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 0,
+        "field_pred": 2,
+        "field_truth": 6,
+        "field_exact": 2,
+        "strict_cell_pred": 15,
+        "strict_cell_truth": 15,
+        "strict_cell_exact": 15,
+        "unsupported": 0
+      },
+      "phase5": {
+        "observed": 16,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 2,
+        "field_pred": 6,
+        "field_truth": 6,
+        "field_exact": 6,
+        "strict_cell_pred": 15,
+        "strict_cell_truth": 15,
+        "strict_cell_exact": 15,
+        "derived_checked": 7,
+        "links_invalid": 0,
+        "derived_invalid": 0,
+        "scope_pred": 1,
+        "scope_truth": 1,
+        "scope_exact": 1,
+        "unsupported": 0
+      }
+    },
+    {
+      "id": "claim-mismatch",
+      "type": "CLAIM",
+      "phase4": {
+        "observed": 6,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 0,
+        "field_pred": 2,
+        "field_truth": 5,
+        "field_exact": 2,
+        "strict_cell_pred": 15,
+        "strict_cell_truth": 15,
+        "strict_cell_exact": 15,
+        "unsupported": 0
+      },
+      "phase5": {
+        "observed": 15,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 2,
+        "field_pred": 5,
+        "field_truth": 5,
+        "field_exact": 5,
+        "strict_cell_pred": 15,
+        "strict_cell_truth": 15,
+        "strict_cell_exact": 15,
+        "derived_checked": 6,
+        "links_invalid": 0,
+        "derived_invalid": 0,
+        "scope_pred": 1,
+        "scope_truth": 1,
+        "scope_exact": 1,
+        "unsupported": 0
+      }
+    },
+    {
+      "id": "signed-bank",
+      "type": "BANK_STATEMENT",
+      "phase4": {
+        "observed": 4,
+        "record_pred": 0,
+        "record_truth": 2,
+        "record_exact": 0,
+        "field_pred": 4,
+        "field_truth": 4,
+        "field_exact": 4,
+        "strict_cell_pred": 12,
+        "strict_cell_truth": 12,
+        "strict_cell_exact": 12,
+        "unsupported": 0
+      },
+      "phase5": {
+        "observed": 12,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 2,
+        "field_pred": 4,
+        "field_truth": 4,
+        "field_exact": 4,
+        "strict_cell_pred": 12,
+        "strict_cell_truth": 12,
+        "strict_cell_exact": 12,
+        "derived_checked": 3,
+        "links_invalid": 0,
+        "derived_invalid": 0,
+        "scope_pred": 1,
+        "scope_truth": 1,
+        "scope_exact": 1,
+        "unsupported": 0
+      }
+    },
+    {
+      "id": "invoice",
+      "type": "INVOICE",
+      "phase4": {
+        "observed": 12,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 2,
+        "field_pred": 4,
+        "field_truth": 5,
+        "field_exact": 4,
+        "strict_cell_pred": 12,
+        "strict_cell_truth": 12,
+        "strict_cell_exact": 12,
+        "unsupported": 0
+      },
+      "phase5": {
+        "observed": 12,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 2,
+        "field_pred": 4,
+        "field_truth": 5,
+        "field_exact": 4,
+        "strict_cell_pred": 12,
+        "strict_cell_truth": 12,
+        "strict_cell_exact": 12,
+        "derived_checked": 4,
+        "links_invalid": 0,
+        "derived_invalid": 0,
+        "scope_pred": 1,
+        "scope_truth": 1,
+        "scope_exact": 1,
+        "unsupported": 0
+      }
+    },
+    {
+      "id": "medical-packet",
+      "type": "CLAIM",
+      "phase4": {
+        "observed": 7,
+        "record_pred": 0,
+        "record_truth": 2,
+        "record_exact": 0,
+        "field_pred": 7,
+        "field_truth": 9,
+        "field_exact": 7,
+        "strict_cell_pred": 6,
+        "strict_cell_truth": 6,
+        "strict_cell_exact": 6,
+        "unsupported": 0
+      },
+      "phase5": {
+        "observed": 13,
+        "record_pred": 2,
+        "record_truth": 2,
+        "record_exact": 2,
+        "field_pred": 9,
+        "field_truth": 9,
+        "field_exact": 9,
+        "strict_cell_pred": 6,
+        "strict_cell_truth": 6,
+        "strict_cell_exact": 6,
+        "links_checked": 1,
+        "derived_checked": 1,
+        "links_invalid": 0,
+        "derived_invalid": 0,
+        "scope_pred": 2,
+        "scope_truth": 2,
+        "scope_exact": 2,
+        "unsupported": 0
+      }
+    },
+    {
+      "id": "duplicate-review",
+      "type": "RECEIPT",
+      "phase4": {
+        "observed": 16,
+        "record_pred": 4,
+        "record_truth": 4,
+        "record_exact": 4,
+        "field_pred": 8,
+        "field_truth": 8,
+        "field_exact": 8,
+        "strict_cell_pred": 12,
+        "strict_cell_truth": 12,
+        "strict_cell_exact": 12,
+        "unsupported": 0
+      },
+      "phase5": {
+        "observed": 16,
+        "record_pred": 4,
+        "record_truth": 4,
+        "record_exact": 4,
+        "field_pred": 8,
+        "field_truth": 8,
+        "field_exact": 8,
+        "strict_cell_pred": 12,
+        "strict_cell_truth": 12,
+        "strict_cell_exact": 12,
+        "links_checked": 1,
+        "links_invalid": 0,
+        "derived_invalid": 0,
+        "scope_pred": 2,
+        "scope_truth": 2,
+        "scope_exact": 2,
+        "unsupported": 0
+      }
+    }
+  ],
+  "phase4": {
+    "overall": {
+      "documents": 6,
+      "counts": {
+        "observed": 51,
+        "record_pred": 10,
+        "record_truth": 14,
+        "record_exact": 6,
+        "field_pred": 27,
+        "field_truth": 37,
+        "field_exact": 27,
+        "strict_cell_pred": 72,
+        "strict_cell_truth": 72,
+        "strict_cell_exact": 72,
+        "unsupported": 0
+      },
+      "business_records": {
+        "precision": {
+          "matched": 6,
+          "denominator": 10,
+          "estimate": 0.6,
+          "wilson95_item_level_descriptive": [
+            0.31267376973365824,
+            0.8318196702937638
+          ],
+          "bootstrap95_document_cluster": [
+            0.0,
+            1.0
+          ]
+        },
+        "recall": {
+          "matched": 6,
+          "denominator": 14,
+          "estimate": 0.42857142857142855,
+          "wilson95_item_level_descriptive": [
+            0.21380798904474121,
+            0.6740935542034926
+          ],
+          "bootstrap95_document_cluster": [
+            0.0,
+            0.8
+          ]
+        }
+      },
+      "domain_fields": {
+        "precision": {
+          "matched": 27,
+          "denominator": 27,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.8754449702581328,
+            0.9999999999999998
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        },
+        "recall": {
+          "matched": 27,
+          "denominator": 37,
+          "estimate": 0.7297297297297297,
+          "wilson95_item_level_descriptive": [
+            0.5702183167528573,
+            0.8460253848895091
+          ],
+          "bootstrap95_document_cluster": [
+            0.5135135135135135,
+            0.9130434782608695
+          ]
+        }
+      },
+      "strict_cells": {
+        "precision": {
+          "matched": 72,
+          "denominator": 72,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.9493488274035422,
+            1
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        },
+        "recall": {
+          "matched": 72,
+          "denominator": 72,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.9493488274035422,
+            1
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "per_document_type": {
+      "BANK_STATEMENT": {
+        "documents": 1,
+        "counts": {
+          "observed": 4,
+          "record_pred": 0,
+          "record_truth": 2,
+          "record_exact": 0,
+          "field_pred": 4,
+          "field_truth": 4,
+          "field_exact": 4,
+          "strict_cell_pred": 12,
+          "strict_cell_truth": 12,
+          "strict_cell_exact": 12,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 0,
+            "denominator": 0,
+            "estimate": null,
+            "wilson95_item_level_descriptive": null,
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 0,
+            "denominator": 2,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              0,
+              0.6576197724933469
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      },
+      "BENEFIT_STATEMENT": {
+        "documents": 1,
+        "counts": {
+          "observed": 6,
+          "record_pred": 2,
+          "record_truth": 2,
+          "record_exact": 0,
+          "field_pred": 2,
+          "field_truth": 6,
+          "field_exact": 2,
+          "strict_cell_pred": 15,
+          "strict_cell_truth": 15,
+          "strict_cell_exact": 15,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 0,
+            "denominator": 2,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              0,
+              0.6576197724933469
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 0,
+            "denominator": 2,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              0,
+              0.6576197724933469
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 2,
+            "denominator": 6,
+            "estimate": 0.3333333333333333,
+            "wilson95_item_level_descriptive": [
+              0.09677141110578041,
+              0.700006684861608
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 15,
+            "denominator": 15,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7961166989641515,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 15,
+            "denominator": 15,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7961166989641515,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      },
+      "CLAIM": {
+        "documents": 2,
+        "counts": {
+          "observed": 13,
+          "record_pred": 2,
+          "record_truth": 4,
+          "record_exact": 0,
+          "field_pred": 9,
+          "field_truth": 14,
+          "field_exact": 9,
+          "strict_cell_pred": 21,
+          "strict_cell_truth": 21,
+          "strict_cell_exact": 21,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 0,
+            "denominator": 2,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              0,
+              0.6576197724933469
+            ],
+            "bootstrap95_document_cluster": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "matched": 0,
+            "denominator": 4,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              0,
+              0.4898908364545973
+            ],
+            "bootstrap95_document_cluster": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 9,
+            "denominator": 9,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7008549515804559,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          },
+          "recall": {
+            "matched": 9,
+            "denominator": 14,
+            "estimate": 0.6428571428571429,
+            "wilson95_item_level_descriptive": [
+              0.38764423103907397,
+              0.8365526824644587
+            ],
+            "bootstrap95_document_cluster": [
+              0.4,
+              0.7777777777777778
+            ]
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 21,
+            "denominator": 21,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.8453609810751531,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          },
+          "recall": {
+            "matched": 21,
+            "denominator": 21,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.8453609810751531,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "INVOICE": {
+        "documents": 1,
+        "counts": {
+          "observed": 12,
+          "record_pred": 2,
+          "record_truth": 2,
+          "record_exact": 2,
+          "field_pred": 4,
+          "field_truth": 5,
+          "field_exact": 4,
+          "strict_cell_pred": 12,
+          "strict_cell_truth": 12,
+          "strict_cell_exact": 12,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 4,
+            "denominator": 5,
+            "estimate": 0.8,
+            "wilson95_item_level_descriptive": [
+              0.37553462976252533,
+              0.9637758913675698
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      },
+      "RECEIPT": {
+        "documents": 1,
+        "counts": {
+          "observed": 16,
+          "record_pred": 4,
+          "record_truth": 4,
+          "record_exact": 4,
+          "field_pred": 8,
+          "field_truth": 8,
+          "field_exact": 8,
+          "strict_cell_pred": 12,
+          "strict_cell_truth": 12,
+          "strict_cell_exact": 12,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 8,
+            "denominator": 8,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.6755924351161198,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 8,
+            "denominator": 8,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.6755924351161198,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      }
+    }
+  },
+  "phase5": {
+    "overall": {
+      "documents": 6,
+      "counts": {
+        "observed": 84,
+        "record_pred": 14,
+        "record_truth": 14,
+        "record_exact": 14,
+        "field_pred": 36,
+        "field_truth": 37,
+        "field_exact": 36,
+        "strict_cell_pred": 72,
+        "strict_cell_truth": 72,
+        "strict_cell_exact": 72,
+        "derived_checked": 21,
+        "links_invalid": 0,
+        "derived_invalid": 0,
+        "scope_pred": 8,
+        "scope_truth": 8,
+        "scope_exact": 8,
+        "unsupported": 0,
+        "links_checked": 2
+      },
+      "business_records": {
+        "precision": {
+          "matched": 14,
+          "denominator": 14,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.7846891972623643,
+            1
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        },
+        "recall": {
+          "matched": 14,
+          "denominator": 14,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.7846891972623643,
+            1
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "domain_fields": {
+        "precision": {
+          "matched": 36,
+          "denominator": 36,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.9035813714055363,
+            1
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        },
+        "recall": {
+          "matched": 36,
+          "denominator": 37,
+          "estimate": 0.972972972972973,
+          "wilson95_item_level_descriptive": [
+            0.861759301362695,
+            0.9952130255480596
+          ],
+          "bootstrap95_document_cluster": [
+            0.90625,
+            1.0
+          ]
+        }
+      },
+      "strict_cells": {
+        "precision": {
+          "matched": 72,
+          "denominator": 72,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.9493488274035422,
+            1
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        },
+        "recall": {
+          "matched": 72,
+          "denominator": 72,
+          "estimate": 1.0,
+          "wilson95_item_level_descriptive": [
+            0.9493488274035422,
+            1
+          ],
+          "bootstrap95_document_cluster": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "per_document_type": {
+      "BANK_STATEMENT": {
+        "documents": 1,
+        "counts": {
+          "observed": 12,
+          "record_pred": 2,
+          "record_truth": 2,
+          "record_exact": 2,
+          "field_pred": 4,
+          "field_truth": 4,
+          "field_exact": 4,
+          "strict_cell_pred": 12,
+          "strict_cell_truth": 12,
+          "strict_cell_exact": 12,
+          "derived_checked": 3,
+          "links_invalid": 0,
+          "derived_invalid": 0,
+          "scope_pred": 1,
+          "scope_truth": 1,
+          "scope_exact": 1,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      },
+      "BENEFIT_STATEMENT": {
+        "documents": 1,
+        "counts": {
+          "observed": 16,
+          "record_pred": 2,
+          "record_truth": 2,
+          "record_exact": 2,
+          "field_pred": 6,
+          "field_truth": 6,
+          "field_exact": 6,
+          "strict_cell_pred": 15,
+          "strict_cell_truth": 15,
+          "strict_cell_exact": 15,
+          "derived_checked": 7,
+          "links_invalid": 0,
+          "derived_invalid": 0,
+          "scope_pred": 1,
+          "scope_truth": 1,
+          "scope_exact": 1,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 6,
+            "denominator": 6,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.6096657120978346,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 6,
+            "denominator": 6,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.6096657120978346,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 15,
+            "denominator": 15,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7961166989641515,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 15,
+            "denominator": 15,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7961166989641515,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      },
+      "CLAIM": {
+        "documents": 2,
+        "counts": {
+          "observed": 28,
+          "record_pred": 4,
+          "record_truth": 4,
+          "record_exact": 4,
+          "field_pred": 14,
+          "field_truth": 14,
+          "field_exact": 14,
+          "strict_cell_pred": 21,
+          "strict_cell_truth": 21,
+          "strict_cell_exact": 21,
+          "derived_checked": 7,
+          "links_invalid": 0,
+          "derived_invalid": 0,
+          "scope_pred": 3,
+          "scope_truth": 3,
+          "scope_exact": 3,
+          "unsupported": 0,
+          "links_checked": 1
+        },
+        "business_records": {
+          "precision": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          },
+          "recall": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 14,
+            "denominator": 14,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7846891972623643,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          },
+          "recall": {
+            "matched": 14,
+            "denominator": 14,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7846891972623643,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 21,
+            "denominator": 21,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.8453609810751531,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          },
+          "recall": {
+            "matched": 21,
+            "denominator": 21,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.8453609810751531,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "INVOICE": {
+        "documents": 1,
+        "counts": {
+          "observed": 12,
+          "record_pred": 2,
+          "record_truth": 2,
+          "record_exact": 2,
+          "field_pred": 4,
+          "field_truth": 5,
+          "field_exact": 4,
+          "strict_cell_pred": 12,
+          "strict_cell_truth": 12,
+          "strict_cell_exact": 12,
+          "derived_checked": 4,
+          "links_invalid": 0,
+          "derived_invalid": 0,
+          "scope_pred": 1,
+          "scope_truth": 1,
+          "scope_exact": 1,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 2,
+            "denominator": 2,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.34238022750665303,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 4,
+            "denominator": 5,
+            "estimate": 0.8,
+            "wilson95_item_level_descriptive": [
+              0.37553462976252533,
+              0.9637758913675698
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      },
+      "RECEIPT": {
+        "documents": 1,
+        "counts": {
+          "observed": 16,
+          "record_pred": 4,
+          "record_truth": 4,
+          "record_exact": 4,
+          "field_pred": 8,
+          "field_truth": 8,
+          "field_exact": 8,
+          "strict_cell_pred": 12,
+          "strict_cell_truth": 12,
+          "strict_cell_exact": 12,
+          "links_checked": 1,
+          "links_invalid": 0,
+          "derived_invalid": 0,
+          "scope_pred": 2,
+          "scope_truth": 2,
+          "scope_exact": 2,
+          "unsupported": 0
+        },
+        "business_records": {
+          "precision": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 4,
+            "denominator": 4,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.5101091635454027,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "domain_fields": {
+          "precision": {
+            "matched": 8,
+            "denominator": 8,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.6755924351161198,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 8,
+            "denominator": 8,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.6755924351161198,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        },
+        "strict_cells": {
+          "precision": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          },
+          "recall": {
+            "matched": 12,
+            "denominator": 12,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.7575059933447592,
+              1
+            ],
+            "bootstrap95_document_cluster": null
+          }
+        }
+      }
+    }
+  }
+}

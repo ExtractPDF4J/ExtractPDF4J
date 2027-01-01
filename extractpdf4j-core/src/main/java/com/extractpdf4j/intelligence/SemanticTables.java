@@ -197,7 +197,7 @@ final class SemanticTables {
                 row.values().stream().anyMatch(c->!(observeCell(page,cat,grid,c,false) instanceof IntelligenceValue.Observed)))return null;
         return m;
     }
-    private static boolean allowedWarnings(OcrLayout.Grid grid){
+    static boolean allowedWarnings(OcrLayout.Grid grid){
         // A topology hypothesis can be independently verified; warnings
         // describing missing geometry, partial rules, uncertain merges or
         // line-level OCR never authorize the Phase 4 override.
@@ -332,7 +332,7 @@ final class SemanticTables {
                 .map(e->analysis?e.analysisBox():e.sourceBox()).filter(Objects::nonNull).toList();
         return boxes.isEmpty()?null:union(boxes);
     }
-    private static boolean aligned(OcrDocument.Page p,EvidenceCatalog cat,OcrLayout.Grid grid){
+    static boolean aligned(OcrDocument.Page p,EvidenceCatalog cat,OcrLayout.Grid grid){
         boolean analysis=grid.cells().stream().flatMap(c->c.tokenIndices().stream()).allMatch(i->cat.get(p.number(),i).map(e->e.analysisBox()!=null).orElse(false));
         var columns=new ArrayList<Box>();var rows=new ArrayList<Box>();
         for(int col=0;col<grid.columns();col++){

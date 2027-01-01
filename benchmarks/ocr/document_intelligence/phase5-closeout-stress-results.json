@@ -1,0 +1,1016 @@
+{
+  "label": "Synthetic development only, not independent or acceptance",
+  "baseline_revision": "76547c66f27ba50adacc8bec5bfc3910dae00a80",
+  "runtime_artifact_id": 18359760282,
+  "runtime_artifact_sha256": "988b9680b4c1b98ea4ad8447088775b7b409aa865925b685a91c351d5e053e92",
+  "runtime_cli_jar_sha256": "b977bfa744a795e52858c2d7e40d7e5ea9218a6e552101790355e57fc3e26d49",
+  "java": "OpenJDK 21.0.13.1 (changed classes compiled source/target 17)",
+  "ocr": "Tesseract CLI 5.5.0, 150 dpi, advanced layout enabled",
+  "comparison": "Original exact runtime artifact vs same runtime with recompiled changed core classes first on classpath; identical PDFs, truth, and scorer.",
+  "candidate_source_sha256": {
+    "extractpdf4j-core/src/main/java/com/extractpdf4j/ocr/OcrNativeWordConsensus.java": "b477be46b6f170027fe16a77db14f9947ef885d590a6efd87d932b41c11f0bda",
+    "extractpdf4j-core/src/main/java/com/extractpdf4j/intelligence/BusinessDomainTables.java": "db806e01b721bef6e9e7a06a37196edeaae18436f774ba2c0541892dfcc83e71",
+    "extractpdf4j-core/src/main/java/com/extractpdf4j/intelligence/IntelligenceValue.java": "0ab998822c4bae4176b77787553370f7963239365efa772d9122f890bb0f5727",
+    "extractpdf4j-core/src/main/java/com/extractpdf4j/intelligence/BusinessReconciliation.java": "c5a5a2f7ece08a6580c2e0008719e2b4de6a7d64911de51a9fefac5eb8bf003e",
+    "extractpdf4j-core/src/main/java/com/extractpdf4j/intelligence/BusinessDocumentResult.java": "79e03c82c51794d45538c8a55e7aa4353b56a751bd018460fe6dea20aa93021c",
+    "extractpdf4j-core/src/main/java/com/extractpdf4j/intelligence/BusinessDomainFields.java": "91bf559a852d8effdac7ca525f759b45079be48dff877e9a8c905991b137ceda",
+    "extractpdf4j-core/src/main/java/com/extractpdf4j/intelligence/SemanticFinancialReconciliation.java": "895be2de661b339d09b10e99fd0d228a0413db2e9835f3b031f6e917e5a5f437"
+  },
+  "before": {
+    "split": "dev",
+    "acceptance_candidate": false,
+    "manifest_sha256": "1b69b0024d67fce0e12ebc8f0793e70c9c09782dd1afa823711c9ff309c309f3",
+    "engines": {
+      "ExtractPDF4J": {
+        "overall": {
+          "documents": 5,
+          "counts": {
+            "field_tp": 40,
+            "field_fp": 11,
+            "field_fn": 26,
+            "field_pred": 51,
+            "field_truth": 66,
+            "value_pred": 167,
+            "hallucinated": 2,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 4
+          },
+          "precision": {
+            "matched": 40,
+            "denominator": 51,
+            "estimate": 0.7843137254901961,
+            "wilson95_item_level_descriptive": [
+              0.6537364041400255,
+              0.8750606159176724
+            ],
+            "bootstrap95_document_cluster": [
+              0.5263157894736842,
+              0.9696969696969697
+            ]
+          },
+          "recall": {
+            "matched": 40,
+            "denominator": 66,
+            "estimate": 0.6060606060606061,
+            "wilson95_item_level_descriptive": [
+              0.4854840080039292,
+              0.7149699950538045
+            ],
+            "bootstrap95_document_cluster": [
+              0.26666666666666666,
+              0.8275862068965517
+            ]
+          },
+          "hallucination_rate": {
+            "matched": 2,
+            "denominator": 167,
+            "estimate": 0.011976047904191617,
+            "wilson95_item_level_descriptive": [
+              0.003290431921319656,
+              0.04260860730969097
+            ],
+            "bootstrap95_document_cluster": [
+              0.0,
+              0.07058823529411765
+            ]
+          }
+        },
+        "per_type": {
+          "BANK_STATEMENT": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 20,
+              "field_fp": 0,
+              "field_fn": 2,
+              "field_pred": 20,
+              "field_truth": 22,
+              "value_pred": 54,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 2
+            },
+            "precision": {
+              "matched": 20,
+              "denominator": 20,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8388748419471806,
+                1
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 20,
+              "denominator": 22,
+              "estimate": 0.9090909090909091,
+              "wilson95_item_level_descriptive": [
+                0.7218505315839417,
+                0.9747045710090046
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 54,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.0664135880908964
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          },
+          "GP_RECEIPT": {
+            "documents": 3,
+            "counts": {
+              "field_tp": 6,
+              "field_fp": 5,
+              "field_fn": 13,
+              "field_pred": 11,
+              "field_truth": 19,
+              "value_pred": 41,
+              "hallucinated": 2,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 6,
+              "denominator": 11,
+              "estimate": 0.5454545454545454,
+              "wilson95_item_level_descriptive": [
+                0.280091537409322,
+                0.7872872837754024
+              ],
+              "bootstrap95_document_cluster": [
+                0.5,
+                0.6666666666666666
+              ]
+            },
+            "recall": {
+              "matched": 6,
+              "denominator": 19,
+              "estimate": 0.3157894736842105,
+              "wilson95_item_level_descriptive": [
+                0.1536437908779228,
+                0.5398959232467253
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.6666666666666666
+              ]
+            },
+            "hallucination_rate": {
+              "matched": 2,
+              "denominator": 41,
+              "estimate": 0.04878048780487805,
+              "wilson95_item_level_descriptive": [
+                0.013480945365169042,
+                0.16138978870370846
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.3333333333333333
+              ]
+            }
+          },
+          "INSURANCE_CLAIM": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 14,
+              "field_fp": 6,
+              "field_fn": 11,
+              "field_pred": 20,
+              "field_truth": 25,
+              "value_pred": 72,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 2
+            },
+            "precision": {
+              "matched": 14,
+              "denominator": 20,
+              "estimate": 0.7,
+              "wilson95_item_level_descriptive": [
+                0.4810271816464765,
+                0.8545227551323956
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 14,
+              "denominator": 25,
+              "estimate": 0.56,
+              "wilson95_item_level_descriptive": [
+                0.3706733186979878,
+                0.7333436111893266
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 72,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.05065117259645781
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          }
+        },
+        "strata": {
+          "insurance_claims": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 14,
+              "field_fp": 6,
+              "field_fn": 11,
+              "field_pred": 20,
+              "field_truth": 25,
+              "value_pred": 72,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 2
+            },
+            "precision": {
+              "matched": 14,
+              "denominator": 20,
+              "estimate": 0.7,
+              "wilson95_item_level_descriptive": [
+                0.4810271816464765,
+                0.8545227551323956
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 14,
+              "denominator": 25,
+              "estimate": 0.56,
+              "wilson95_item_level_descriptive": [
+                0.3706733186979878,
+                0.7333436111893266
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 72,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.05065117259645781
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          },
+          "gp_receipts": {
+            "documents": 3,
+            "counts": {
+              "field_tp": 6,
+              "field_fp": 5,
+              "field_fn": 13,
+              "field_pred": 11,
+              "field_truth": 19,
+              "value_pred": 41,
+              "hallucinated": 2,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 6,
+              "denominator": 11,
+              "estimate": 0.5454545454545454,
+              "wilson95_item_level_descriptive": [
+                0.280091537409322,
+                0.7872872837754024
+              ],
+              "bootstrap95_document_cluster": [
+                0.5,
+                0.6666666666666666
+              ]
+            },
+            "recall": {
+              "matched": 6,
+              "denominator": 19,
+              "estimate": 0.3157894736842105,
+              "wilson95_item_level_descriptive": [
+                0.1536437908779228,
+                0.5398959232467253
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.6666666666666666
+              ]
+            },
+            "hallucination_rate": {
+              "matched": 2,
+              "denominator": 41,
+              "estimate": 0.04878048780487805,
+              "wilson95_item_level_descriptive": [
+                0.013480945365169042,
+                0.16138978870370846
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.3333333333333333
+              ]
+            }
+          },
+          "distorted_scans": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 0,
+              "field_fp": 0,
+              "field_fn": 8,
+              "field_pred": 0,
+              "field_truth": 8,
+              "value_pred": 13,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 0,
+              "denominator": 0,
+              "estimate": null,
+              "wilson95_item_level_descriptive": null,
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 0,
+              "denominator": 8,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.32440756488388023
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 13,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.22809537235419838
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          },
+          "handwriting": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 2,
+              "field_fp": 1,
+              "field_fn": 1,
+              "field_pred": 3,
+              "field_truth": 3,
+              "value_pred": 6,
+              "hallucinated": 2,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 2,
+              "denominator": 3,
+              "estimate": 0.6666666666666666,
+              "wilson95_item_level_descriptive": [
+                0.2076596008020477,
+                0.9385080552796037
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 2,
+              "denominator": 3,
+              "estimate": 0.6666666666666666,
+              "wilson95_item_level_descriptive": [
+                0.2076596008020477,
+                0.9385080552796037
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 2,
+              "denominator": 6,
+              "estimate": 0.3333333333333333,
+              "wilson95_item_level_descriptive": [
+                0.09677141110578041,
+                0.700006684861608
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          }
+        },
+        "worst_cases": [
+          {
+            "case": "gp-pen-simulation",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "gp_receipts",
+              "handwriting"
+            ],
+            "field_tp": 2,
+            "field_fp": 1,
+            "field_fn": 1,
+            "field_pred": 3,
+            "field_truth": 3,
+            "value_pred": 6,
+            "hallucinated": 2,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0
+          },
+          {
+            "case": "insurance-continuation",
+            "type": "INSURANCE_CLAIM",
+            "strata": [
+              "insurance_claims"
+            ],
+            "field_tp": 14,
+            "field_fp": 6,
+            "field_fn": 11,
+            "field_pred": 20,
+            "field_truth": 25,
+            "value_pred": 72,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 2
+          },
+          {
+            "case": "gp-rotated",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "distorted_scans",
+              "gp_receipts"
+            ],
+            "field_tp": 0,
+            "field_fp": 0,
+            "field_fn": 8,
+            "field_pred": 0,
+            "field_truth": 8,
+            "value_pred": 13,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0
+          },
+          {
+            "case": "gp-receipt",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "gp_receipts"
+            ],
+            "field_tp": 4,
+            "field_fp": 4,
+            "field_fn": 4,
+            "field_pred": 8,
+            "field_truth": 8,
+            "value_pred": 22,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0
+          },
+          {
+            "case": "signed-continuation",
+            "type": "BANK_STATEMENT",
+            "strata": [],
+            "field_tp": 20,
+            "field_fp": 0,
+            "field_fn": 2,
+            "field_pred": 20,
+            "field_truth": 22,
+            "value_pred": 54,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 2
+          }
+        ]
+      }
+    }
+  },
+  "after": {
+    "split": "dev",
+    "acceptance_candidate": false,
+    "manifest_sha256": "1b69b0024d67fce0e12ebc8f0793e70c9c09782dd1afa823711c9ff309c309f3",
+    "engines": {
+      "ExtractPDF4J": {
+        "overall": {
+          "documents": 5,
+          "counts": {
+            "field_tp": 64,
+            "field_fp": 0,
+            "field_fn": 2,
+            "field_pred": 64,
+            "field_truth": 66,
+            "value_pred": 192,
+            "hallucinated": 0,
+            "abstentions": 2,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 17
+          },
+          "precision": {
+            "matched": 64,
+            "denominator": 64,
+            "estimate": 1.0,
+            "wilson95_item_level_descriptive": [
+              0.9433759402071946,
+              1
+            ],
+            "bootstrap95_document_cluster": [
+              1.0,
+              1.0
+            ]
+          },
+          "recall": {
+            "matched": 64,
+            "denominator": 66,
+            "estimate": 0.9696969696969697,
+            "wilson95_item_level_descriptive": [
+              0.8960747808829028,
+              0.9916500898013463
+            ],
+            "bootstrap95_document_cluster": [
+              0.8666666666666667,
+              1.0
+            ]
+          },
+          "hallucination_rate": {
+            "matched": 0,
+            "denominator": 192,
+            "estimate": 0.0,
+            "wilson95_item_level_descriptive": [
+              1.734723475976807e-18,
+              0.01961514606675411
+            ],
+            "bootstrap95_document_cluster": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "per_type": {
+          "BANK_STATEMENT": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 22,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 22,
+              "field_truth": 22,
+              "value_pred": 60,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 6
+            },
+            "precision": {
+              "matched": 22,
+              "denominator": 22,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8513451253913791,
+                1
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 22,
+              "denominator": 22,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8513451253913791,
+                1
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 60,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.06017185214208986
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          },
+          "GP_RECEIPT": {
+            "documents": 3,
+            "counts": {
+              "field_tp": 17,
+              "field_fp": 0,
+              "field_fn": 2,
+              "field_pred": 17,
+              "field_truth": 19,
+              "value_pred": 46,
+              "hallucinated": 0,
+              "abstentions": 2,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 17,
+              "denominator": 17,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8156818649911483,
+                1
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 17,
+              "denominator": 19,
+              "estimate": 0.8947368421052632,
+              "wilson95_item_level_descriptive": [
+                0.6860591728889099,
+                0.9706414397011299
+              ],
+              "bootstrap95_document_cluster": [
+                0.6666666666666666,
+                1.0
+              ]
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 46,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.07707356308558039
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "INSURANCE_CLAIM": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 25,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 25,
+              "field_truth": 25,
+              "value_pred": 86,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 11
+            },
+            "precision": {
+              "matched": 25,
+              "denominator": 25,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8668077490609515,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 25,
+              "denominator": 25,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8668077490609515,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 86,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.042758197285742226
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          }
+        },
+        "strata": {
+          "insurance_claims": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 25,
+              "field_fp": 0,
+              "field_fn": 0,
+              "field_pred": 25,
+              "field_truth": 25,
+              "value_pred": 86,
+              "hallucinated": 0,
+              "abstentions": 0,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 11
+            },
+            "precision": {
+              "matched": 25,
+              "denominator": 25,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8668077490609515,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 25,
+              "denominator": 25,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8668077490609515,
+                0.9999999999999999
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 86,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.042758197285742226
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          },
+          "gp_receipts": {
+            "documents": 3,
+            "counts": {
+              "field_tp": 17,
+              "field_fp": 0,
+              "field_fn": 2,
+              "field_pred": 17,
+              "field_truth": 19,
+              "value_pred": 46,
+              "hallucinated": 0,
+              "abstentions": 2,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 17,
+              "denominator": 17,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.8156818649911483,
+                1
+              ],
+              "bootstrap95_document_cluster": [
+                1.0,
+                1.0
+              ]
+            },
+            "recall": {
+              "matched": 17,
+              "denominator": 19,
+              "estimate": 0.8947368421052632,
+              "wilson95_item_level_descriptive": [
+                0.6860591728889099,
+                0.9706414397011299
+              ],
+              "bootstrap95_document_cluster": [
+                0.6666666666666666,
+                1.0
+              ]
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 46,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.07707356308558039
+              ],
+              "bootstrap95_document_cluster": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "distorted_scans": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 7,
+              "field_fp": 0,
+              "field_fn": 1,
+              "field_pred": 7,
+              "field_truth": 8,
+              "value_pred": 20,
+              "hallucinated": 0,
+              "abstentions": 1,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 7,
+              "denominator": 7,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.6456695649333126,
+                1
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 7,
+              "denominator": 8,
+              "estimate": 0.875,
+              "wilson95_item_level_descriptive": [
+                0.5291118177871464,
+                0.9775825085499433
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 20,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.16112515805281938
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          },
+          "handwriting": {
+            "documents": 1,
+            "counts": {
+              "field_tp": 2,
+              "field_fp": 0,
+              "field_fn": 1,
+              "field_pred": 2,
+              "field_truth": 3,
+              "value_pred": 4,
+              "hallucinated": 0,
+              "abstentions": 1,
+              "failed": 0,
+              "invalid_derivations": 0,
+              "derived_checked": 0
+            },
+            "precision": {
+              "matched": 2,
+              "denominator": 2,
+              "estimate": 1.0,
+              "wilson95_item_level_descriptive": [
+                0.34238022750665303,
+                1
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "recall": {
+              "matched": 2,
+              "denominator": 3,
+              "estimate": 0.6666666666666666,
+              "wilson95_item_level_descriptive": [
+                0.2076596008020477,
+                0.9385080552796037
+              ],
+              "bootstrap95_document_cluster": null
+            },
+            "hallucination_rate": {
+              "matched": 0,
+              "denominator": 4,
+              "estimate": 0.0,
+              "wilson95_item_level_descriptive": [
+                0,
+                0.4898908364545973
+              ],
+              "bootstrap95_document_cluster": null
+            }
+          }
+        },
+        "worst_cases": [
+          {
+            "case": "gp-rotated",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "distorted_scans",
+              "gp_receipts"
+            ],
+            "field_tp": 7,
+            "field_fp": 0,
+            "field_fn": 1,
+            "field_pred": 7,
+            "field_truth": 8,
+            "value_pred": 20,
+            "hallucinated": 0,
+            "abstentions": 1,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0
+          },
+          {
+            "case": "gp-pen-simulation",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "gp_receipts",
+              "handwriting"
+            ],
+            "field_tp": 2,
+            "field_fp": 0,
+            "field_fn": 1,
+            "field_pred": 2,
+            "field_truth": 3,
+            "value_pred": 4,
+            "hallucinated": 0,
+            "abstentions": 1,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0
+          },
+          {
+            "case": "signed-continuation",
+            "type": "BANK_STATEMENT",
+            "strata": [],
+            "field_tp": 22,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 22,
+            "field_truth": 22,
+            "value_pred": 60,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 6
+          },
+          {
+            "case": "insurance-continuation",
+            "type": "INSURANCE_CLAIM",
+            "strata": [
+              "insurance_claims"
+            ],
+            "field_tp": 25,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 25,
+            "field_truth": 25,
+            "value_pred": 86,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 11
+          },
+          {
+            "case": "gp-receipt",
+            "type": "GP_RECEIPT",
+            "strata": [
+              "gp_receipts"
+            ],
+            "field_tp": 8,
+            "field_fp": 0,
+            "field_fn": 0,
+            "field_pred": 8,
+            "field_truth": 8,
+            "value_pred": 22,
+            "hallucinated": 0,
+            "abstentions": 0,
+            "failed": 0,
+            "invalid_derivations": 0,
+            "derived_checked": 0
+          }
+        ]
+      }
+    }
+  }
+}
