@@ -23,6 +23,10 @@ de-identified documents. AU/NZ tax, claim and medical rules require independent
 domain ground truth; the library compares observed data, rather than deciding
 eligibility, treating patients or verifying authenticity.
 
+## Evidence-first business intelligence
+
+Use the [strict business projection](business-intelligence.md) for claims, expenses, invoices, receipts and signed bank transactions. It retains original record fragments, source-linked values and reconciliation checks; ambiguous values remain unresolved. Automatic reimbursement, eligibility and fraud decisions are not provided.
+
 ## Local document extraction
 
 For privacy-sensitive workflows, build the source candidate in a trusted

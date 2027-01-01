@@ -12,6 +12,7 @@ import static com.extractpdf4j.intelligence.DocumentIntelligenceResult.*;
  */
 public final class SemanticFinancialReconciliation {
     private SemanticFinancialReconciliation(){}
+    /** Comparison outcome, not a correction of the document or a payment decision. */
     public enum Status { RECONCILED, MISMATCH, INSUFFICIENT_EVIDENCE, NOT_APPLICABLE }
     public enum Operation { SUM, SUBTRACT, MULTIPLY, ADD_SUBTRACT, IDENTITY, SUBTRACT_MULTIPLE }
     public record Input(String claimId,String role,IntelligenceValue assertion){}

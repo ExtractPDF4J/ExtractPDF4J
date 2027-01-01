@@ -12,7 +12,7 @@ Many PDF extraction tools work for ideal documents, but real-world files are mes
 - mixed structured and unstructured sections
 - partial tables across multiple pages
 
-ExtractPDF4J targets these scenarios using multiple parsing strategies. The 2.4.0 candidate adds [unified document OCR](advanced-usage/unified-ocr.md) for recognised text, layout and semantic candidates. Try [the live demo](live-demo.md) or [build the candidate from source](release-status.md); Maven installations use published 2.3.2.
+ExtractPDF4J targets these scenarios using multiple parsing strategies. The 2.4.0 candidate adds [unified document OCR](advanced-usage/unified-ocr.md) for recognised text, layout and semantic candidates. Build the [candidate from source](release-status.md) to try strict business intelligence; the [live demo](live-demo.md) has a separate deployed version. Published Maven installations use 2.3.2 until the new artifact is available.
 
 ## Supported document types
 

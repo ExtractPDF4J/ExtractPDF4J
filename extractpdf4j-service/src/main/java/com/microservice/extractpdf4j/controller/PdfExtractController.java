@@ -23,7 +23,13 @@ public class PdfExtractController {
         this.pdfExtractService = pdfExtractService;
     }
 
-    /** Opt-in complete OCR endpoint. Existing CSV endpoint is unchanged. */
+    /**
+     * Multipart document OCR endpoint. The default JSON remains the legacy
+     * OCR document; selecting business returns the separate versioned
+     * evidence-first financial and insurance projection. The existing legacy
+     * table CSV endpoint is unchanged. The enterprise profile enforces a
+     * parent-side isolated worker deadline and returns HTTP 504 on timeout.
+     */
     @PostMapping(value="/document", consumes=MediaType.MULTIPART_FORM_DATA_VALUE, produces={MediaType.APPLICATION_JSON_VALUE,"text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",MediaType.APPLICATION_PDF_VALUE})
     public ResponseEntity<?> extractDocument(@RequestParam("file") MultipartFile file,
             @RequestParam(value="language", defaultValue="eng") String language,

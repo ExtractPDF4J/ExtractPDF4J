@@ -178,3 +178,6 @@ Validate:
 - [Parsers](parsers.md)
 - [Models](models.md)
 - [Quickstart](../quickstart.md)
+
+
+For the additive strict evidence, semantic and financial projections, see the [business intelligence API](../advanced-usage/business-intelligence.md). Legacy parser methods remain unchanged.

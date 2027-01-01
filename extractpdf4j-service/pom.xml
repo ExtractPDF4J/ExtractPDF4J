@@ -13,7 +13,7 @@
 
     <artifactId>extractpdf4j-service</artifactId>
     <name>ExtractPDF4J Service</name>
-    <description>Spring Boot microservice for ExtractPDF4J.</description>
+    <description>Spring Boot document extraction and optional isolated enterprise OCR service.</description>
 
     <dependencies>
         <dependency>

@@ -2,8 +2,8 @@
 
 Open-source Java document intelligence, OCR and PDF table extraction. Extract structured tables from digital and scanned PDFs, and use the 2.4.0 source candidate for document text, layout, semantic field candidates and source-linked review evidence from PDFs and images.
 
-!!! info "Try 2.4.0 before Maven publication"
-    Maven Central currently publishes **2.3.2**. The **2.4.0** live preview is available without installation. New neural-model adapters are opt-in source features, not enabled on the small public demo. [Release status and source build](release-status.md).
+!!! info "Refreshed 2.4.0 release candidate"
+    Maven Central currently publishes **2.3.2**. The refreshed **2.4.0** candidate can be built locally; the public demo remains a separate deployment. New neural-model adapters are opt-in source features, not enabled on the small public demo. [Release status and source build](release-status.md).
 
 <div class="extract-home">
   <div class="extract-hero">
@@ -28,7 +28,8 @@ The [live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) send
 |---|---|
 | Unified OCR: recognised text, layout, tables, fields and validation evidence | [Unified OCR](advanced-usage/unified-ocr.md) |
 | Optional handwriting, region routing, neural layout and multimodal adapters | [OCR engines and review](advanced-usage/ocr-engines.md) |
-| GP receipts, insurance claims, medical and financial records | [Document use cases](advanced-usage/document-intelligence.md) |
+| GP receipts, insurance claims, medical and financial records | [Business intelligence](advanced-usage/business-intelligence.md) · [Document use cases](advanced-usage/document-intelligence.md) |
+| Isolated processing, deadlines and authenticated operation | [Enterprise service](advanced-usage/enterprise-service.md) |
 | Java, CLI and bounded service workflows | [Quickstart](quickstart.md) · [CLI](cli.md) |
 | Benchmarks and ABBYY comparison: measured results and open gates | [Benchmark evidence](benchmarks.md) |
 
@@ -36,7 +37,7 @@ The candidate is experimental where noted. Review extracted data against origina
 
 ## Watch the four parsing demos
 
-These existing videos demonstrate table extraction, including legacy OCRSTREAM; use unified OCR for document JSON. Each demo shows the source PDF, the CLI command, and rows from the generated CSV. [Get the sample PDFs, expected CSVs, and commands on GitHub](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/examples/parsing-modes).
+These earlier videos demonstrate table extraction, including legacy OCRSTREAM; they are not recordings of the refreshed 2.4.0 build. See the [new recording plan](demo-recordings.md). Use unified OCR for document JSON. Each demo shows the source PDF, the CLI command, and rows from the generated CSV. [Get the sample PDFs, expected CSVs, and commands on GitHub](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/examples/parsing-modes).
 
 <div class="extract-home">
   <div class="extract-gallery">

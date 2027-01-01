@@ -25,6 +25,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Temurin JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
@@ -35,6 +42,14 @@ jobs:
 
       - name: Build MkDocs site
         run: mkdocs build --strict
+
+
+      - name: Generate and verify aggregated Javadocs
+        run: |
+          mvn -B -DskipTests=true -Dmaven.javadoc.failOnError=true javadoc:aggregate
+          for page in index.html com/extractpdf4j/intelligence/package-summary.html com/extractpdf4j/intelligence/BusinessDocumentResult.html com/extractpdf4j/intelligence/DocumentIntelligenceJson.html com/extractpdf4j/ocr/OcrDocument.html; do
+            test -s "target/site/apidocs/$page"
+          done
 
   build-and-deploy:
     if: github.event_name != 'pull_request'

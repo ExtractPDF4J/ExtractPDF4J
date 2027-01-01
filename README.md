@@ -69,13 +69,13 @@
 
 # ExtractPDF4J
 
-**ExtractPDF4J** is an open-source, Java-first document intelligence library. Extract tables from digital and scanned PDFs; the 2.4.0 source candidate also recognises document text, reconstructs layout, extracts source-linked semantic field candidates and exports review evidence from PDFs, PNG and JPEG documents.
+**ExtractPDF4J** is an open-source, Java-first document intelligence library for digital PDFs, scans and images. It combines stable table-extraction APIs with unified OCR, spatial reconstruction, source-grounded semantic and financial records, and an opt-in enterprise processing service.
 
 **[Try unified OCR in the live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo)** · [Java quickstart](#java-quickstart) · [Document intelligence use cases](docs/advanced-usage/document-intelligence.md) · [Four table-extraction video demos](#try-it-pdf-to-csv-in-four-parsing-modes)
 
 If ExtractPDF4J saves you time, [give it a star](https://github.com/ExtractPDF4J/ExtractPDF4J) to help other Java developers find it. Found a bug or have an idea? [Open an issue](https://github.com/ExtractPDF4J/ExtractPDF4J/issues/new/choose). Want to contribute? [Fork the repo](https://github.com/ExtractPDF4J/ExtractPDF4J/fork) and follow the [contributing guide](CONTRIBUTING.md).
 
-## Unified OCR and document intelligence (2.4.0 preview)
+## Unified OCR and document intelligence (2.4.0 candidate)
 
 `OCR` now returns complete document JSON (raw text, semantic field candidates,
 detected tables, source coordinates and validation evidence). `OCRSTREAM`
@@ -84,27 +84,24 @@ remains available for existing scanned-table integrations. See the
 [ABBYY scope and remaining gaps](benchmarks/ocr/ABBYY_GAP_REGISTER.md).
 The new semantic and layout heuristics are experimental; no ABBYY parity is claimed.
 
-**Release status (29 December 2026):** Maven Central's latest published version is
-**2.3.2**. The **2.4.0** source candidate is deployed in the [public demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo), with its library version and exact core revision confirmed by the live API health response. 2.4.0 is not yet published to Maven Central. See [release status and source installation](docs/release-status.md).
+**Release status (2 January 2027):** The refreshed 2.4.0 candidate will replace the earlier GitHub-only build; the two builds have different commit SHAs and checksums. Maven Central metadata still lists **2.3.2**. The separate public demo was deployed from the original 2.4.0 commit; check health for its actual source revision. See [release status and source installation](docs/release-status.md).
 
 | Capability in the 2.4.0 source candidate | Status and scope |
 |---|---|
 | Unified OCR for PDF/PNG/JPEG | Implemented; text, actual detected tables, source-linked fields, review flags and explicit empty results. |
 | Intelligent routing and handwriting | PaddleOCR and region consensus are experimental and off by default. Handwriting requires review. |
-| Advanced layout and tables | Geometric reconstruction, optional neural layout/table adapters, nested-table and cross-page candidates; complex reading order and merged-cell accuracy remain open. |
-| Semantic intelligence | Domain rules, review-only learned classifiers and optional multimodal adapters. No production model or calibrated correctness guarantee distributed. |
-| Medical, insurance and financial documents | Supported field/record patterns, validation and source evidence; realistic AU/NZ corpus and independent accuracy gates remain open. |
-| Enterprise processing | Bounded inputs, deadlines, batch processing and restricted-runtime tests; real-model sustained throughput and independent security review remain open. |
+| Advanced layout and tables | Opt-in rotated/irregular regions, verified label/header associations, nested grids, merged-cell spans and guarded cross-page records. Real-world accuracy remains unverified. |
+| Semantic intelligence | Immutable evidence, observed/derived/unresolved values, section and unfamiliar-label associations, scientific notation, distinct confidence dimensions. Optional learned classifiers remain review-only. |
+| Medical, insurance and financial documents | Business projection for claims, receipts, invoices and signed bank transactions, cross-page reconciliation and explicit mismatches. No claims, coverage or payment decisions are automated. |
+| Enterprise processing | Optional authenticated isolated JVM, hard worker deadline, bounded scratch, readiness and private metrics. Restricted-container soak and security gates; not an OS sandbox or independent audit. |
 
 See [OCR engines and review](docs/advanced-usage/ocr-engines.md) for optional model setup, and [benchmark evidence](docs/benchmarks.md) for measured results, failed gates and ABBYY comparison status. Neural weights are not bundled or enabled in the small public demo.
 
 ## Lightweight deployment packages
 
 Use the thin Maven artifacts for Java applications: Maven or Gradle resolves
-the existing libraries and native dependencies transitively. From 2.4.0,
-download standalone CLI and service JARs (portable or platform-specific)
-from [GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases),
-or build them from source. The Central CLI and service JARs are no longer
+the existing libraries and native dependencies transitively. Build the 2.4.0 candidate from source until its standalone CLI and service JARs (portable or platform-specific) are published on [GitHub Releases](https://github.com/ExtractPDF4J/ExtractPDF4J/releases),
+or build them from source. The planned thin Central CLI and service JARs are not
 standalone `java -jar` distributions.
 See [platform-specific packaging](docs/installation.md#smaller-platform-specific-builds).
 The demonstration videos and animations are hosted by the existing web
@@ -113,13 +110,13 @@ demo rather than stored with the Java release source.
 ## Web interface and documentation
 
 - [Official ExtractPDF4J documentation](https://extractpdf4j.github.io/ExtractPDF4J/)
-- [Web interface](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) — live Java extraction using the 2.4.0 source candidate. Try a synthetic document or a non-sensitive upload; no installation required.
+- [Web interface](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) — live Java extraction; check health for the deployed version. Try a synthetic document or a non-sensitive upload; no installation required.
 - [React app and local demo project](https://github.com/ExtractPDF4J/ExtractPDF4J-WebReact) — browser interface and local development examples.
 - [Live demo API source](https://github.com/ExtractPDF4J/ExtractPDF4J-Web) — separate restricted public API; distinct from the library's embeddable service module.
 
 ## Try it: PDF to CSV in four parsing modes
 
-These four existing videos demonstrate the table-extraction modes, including legacy OCRSTREAM. For complete document JSON use unified OCR; the [live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) exposes the new OCR mode. [STREAM](#stream) · [LATTICE](#lattice) · [OCRSTREAM](#ocrstream) · [HYBRID](#hybrid)
+These four existing recordings demonstrate the earlier table-extraction modes, including legacy OCRSTREAM; they are not verification of the refreshed 2.4.0 build. See the [new recording plan](docs/demo-recordings.md). For complete document JSON use unified OCR; the [live demo](https://extractpdf4j.github.io/ExtractPDF4J-WebReact/#demo) exposes the new OCR mode. [STREAM](#stream) · [LATTICE](#lattice) · [OCRSTREAM](#ocrstream) · [HYBRID](#hybrid)
 
 Build the CLI from the repository root with Java 17 and Maven. Install Tesseract with English language data for OCRSTREAM and HYBRID.
 
@@ -239,6 +236,33 @@ Inspect the observed text, geometry, fields, validations and review flags before
 downstream use. A page with no recognised text is not necessarily blank.
 For PNG/JPEG, choose OCR; legacy table workflows remain compatible.
 
+
+### Evidence-based business intelligence
+
+For strict financial and insurance records, opt in to the evidence-first
+layout and business projection on the same OCR observation set:
+
+```java
+import com.extractpdf4j.parsers.IntelligentOcrParser;
+import com.extractpdf4j.intelligence.DocumentIntelligenceJson;
+
+var document = new IntelligentOcrParser("claim.pdf")
+        .advancedLayoutReconstruction(true)
+        .dpi(150).language("eng").parseDocument();
+var business = document.businessIntelligence();
+System.out.println(DocumentIntelligenceJson.export(business));
+```
+
+The strict projections distinguish observed, derived and unresolved values;
+they preserve source references and flag discrepancies rather than balancing
+the source numbers. The standalone REST service supports
+`POST /api/extract/document` with `format=business`; ordinary OCR and all
+legacy table modes keep their output contracts. Start with the
+[business API guide](docs/advanced-usage/business-intelligence.md) and the
+[enterprise service guide](docs/advanced-usage/enterprise-service.md).
+Development-only results and independent acceptance requirements are documented
+in [benchmarks](docs/benchmarks.md).
+
 ---
 
 ## What problem it solves
@@ -280,7 +304,7 @@ The copy/paste quick start is at the top of this README under the project descri
 
 ## Install (Maven + Gradle)
 
-The Maven and Gradle examples below target ExtractPDF4J 2.4.0. See the [changelog](CHANGELOG.md) for the unified OCR release. Use the published artifact version available in Maven Central. The 2.4.0 release profile publishes thin JARs; native and Java dependencies are still resolved through the POMs.
+The Maven and Gradle examples below target the refreshed 2.4.0 **after local installation** (or once Central publication is verified); rebuild or remove any stale local 2.4.0 artifacts first. The latest independently checked Maven Central version is 2.3.2; use it for published legacy table extraction. The 2.4.0 release profile stages thin JARs with normal transitive dependencies. See [release status](docs/release-status.md).
 
 ### **Maven**
 
@@ -292,7 +316,7 @@ The Maven and Gradle examples below target ExtractPDF4J 2.4.0. See the [changelo
     <dependency>
       <groupId>io.github.extractpdf4j</groupId>
       <artifactId>extractpdf4j-bom</artifactId>
-      <version>2.3.2</version>
+      <version>2.4.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -315,7 +339,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -323,7 +347,7 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-cli</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -331,22 +355,22 @@ If you prefer not to use the BOM:
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-service</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
 ### **Gradle**
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.4.0")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-cli:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-cli:2.4.0")
 ```
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-service:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-service:2.4.0")
 ```
 
 ---
@@ -573,7 +597,7 @@ See also the changelog entry for this documentation pass: [CHANGELOG](CHANGELOG.
 See [release status](docs/release-status.md) for the published version, candidate build and public preview.
 
 - Build tool: **Maven**
-- Published coordinates: `io.github.extractpdf4j:extractpdf4j-core:2.3.2`; 2.4.0 source candidate/live preview (Maven publication pending)
+- Published coordinates: `io.github.extractpdf4j:extractpdf4j-core:2.3.2`; locally installed candidate: `io.github.extractpdf4j:extractpdf4j-core:2.4.0` (publication pending)
 - Java: **17+** (recommended 17+ runtime)
 
 ---
@@ -599,14 +623,14 @@ See [release status](docs/release-status.md) for the published version, candidat
 <dependency>
   <groupId>io.github.extractpdf4j</groupId>
   <artifactId>extractpdf4j-core</artifactId>
-  <version>2.3.2</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```kotlin
-implementation("io.github.extractpdf4j:extractpdf4j-core:2.3.2")
+implementation("io.github.extractpdf4j:extractpdf4j-core:2.4.0")
 ```
 
 ### Native Notes

@@ -1,5 +1,18 @@
 # Release packaging validation (29 December 2026)
 
+> **Historical report and updated release decision (2 January 2027).** The commands
+> below describe the earlier 2.4.0 recovery strategy, not instructions to run
+> today. The owner has selected a one-time replacement of the GitHub-only
+> 2.4.0 release, whose initial tag pointed to
+> `0e6d2495b09a8e647174dc2ad7263c3579410fc3`. All six 2.4.0 module POMs
+> returned HTTP 404 from Central; the original publication failed. Follow the
+> [current release status and gates](../../docs/release-status.md) instead.
+> Do not run the historical Central-specific tag commands or publish already
+> existing Maven coordinates. Existing measurements refer to their recorded
+> revisions, not the refreshed candidate. Keep the replacement tag immutable
+> once created.
+
+
 The original media/native distribution change did not modify Java extraction code, trained weights, OCR
 acceptance thresholds or Maven coordinates. Portable executable source builds remain the
 default; compact distributions are additional, explicitly target-specific

@@ -6,7 +6,31 @@ The project follows **Semantic Versioning** and this changelog format is inspire
 
 ---
 
-## [2.4.0] — release candidate
+## [2.4.0] — refreshed release candidate (first Maven Central publication planned)
+
+### Added
+- Immutable evidence catalog and document graph; separate observed, derived and unresolved values, source-linked fields, cells and records with versioned JSON.
+- Opt-in advanced spatial layout: orientation, multi-column and nested reconstruction, row/column spans and verified cross-page associations.
+- Semantic document projection with section context, unfamiliar labelled attributes, scientific notation, logical records and separate confidence dimensions.
+- Evidence-first business projection for insurance and financial documents, signed transactions, record origins, claim/receipt links and exact reconciliation with abstention.
+- Standalone service `format=business` and an opt-in authenticated, isolated JVM processing profile with hard worker deadlines, readiness and private fixed-cardinality metrics.
+- Paired field/record/exact-cell evaluator for independently supplied licensed ABBYY exports, with locked unseen-corpus protocol and reproducible developer reports.
+
+### Fixed
+- Recover signed cross-page totals and insurance allocation without changing source values.
+- Close temporary-directory traversal handles and retry bounded transient cleanup failures after Windows worker termination, preserving fail-closed behavior and timeout semantics.
+
+### Compatibility and release evidence
+- Legacy Java APIs, table extraction and JSON schemas retained; advanced capabilities are additive.
+- Release candidate requires full CI on its exact revision, including API snapshots, container tests, scan/SBOM, Javadocs and thin Maven bundle audit.
+- First-party synthetic development results are not independent accuracy, ABBYY parity or security certification. Natural handwriting, difficult scans, independently reviewed corpus acceptance and separate web rollout remain outstanding.
+
+### Documentation
+- Update source and local Maven instructions, Java and service contracts, release status, benchmark interpretation, and the demo recording plan.
+
+### Foundation from the earlier GitHub-only 2.4.0 build
+
+The 29 December 2026 GitHub release pointed at commit `0e6d2495b09a8e647174dc2ad7263c3579410fc3`; its Maven publication failed. The repository owner has selected a one-time replacement of the GitHub-only release under the same version. This entry covers both the original unified OCR foundation and the subsequent engineering phases. The earlier build and refreshed candidate are different artifacts; distinguish them by full commit SHA and checksum.
 
 ### Release packaging
 - Publish thin core, CLI and service libraries with sources, Javadoc and POMs to Maven Central; retain all Java/native dependency declarations and extraction code.

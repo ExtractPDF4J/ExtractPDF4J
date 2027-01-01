@@ -143,3 +143,6 @@ Prefer the CLI when you need:
 - debugging outside code
 - batch jobs and scripting
 - simple CSV generation without embedding the library
+
+
+For the additive strict evidence, semantic and financial projections, see the [business intelligence API](../advanced-usage/business-intelligence.md). Legacy parser methods remain unchanged.

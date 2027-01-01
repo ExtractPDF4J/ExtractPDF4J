@@ -54,6 +54,7 @@ nav:
   - Installation: installation.md
   - Quickstart: quickstart.md
   - Live Demo: live-demo.md
+  - Parsing Demo Recordings: demo-recordings.md
   - CLI: cli.md
 
   - How It Works:
@@ -70,6 +71,8 @@ nav:
       - OCR Tuning: advanced-usage/ocr-tuning.md
       - Unified OCR: advanced-usage/unified-ocr.md
       - Document Use Cases: advanced-usage/document-intelligence.md
+      - Business Intelligence: advanced-usage/business-intelligence.md
+      - Enterprise Service: advanced-usage/enterprise-service.md
       - OCR Engines and Review: advanced-usage/ocr-engines.md
       - Experimental ML Fallback: advanced-usage/ml-fallback.md
       - Debug Images: advanced-usage/debug-images.md

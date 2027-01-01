@@ -187,3 +187,6 @@ For exact type details and method signatures, use:
 - [Extractor](extractor.md)
 - [Parsers](parsers.md)
 - [Quickstart](../quickstart.md)
+
+
+For the additive strict evidence, semantic and financial projections, see the [business intelligence API](../advanced-usage/business-intelligence.md). Legacy parser methods remain unchanged.

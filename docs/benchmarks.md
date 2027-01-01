@@ -32,6 +32,32 @@ Read the underlying [TrOCR validation](https://github.com/ExtractPDF4J/ExtractPD
 [learned-model and OmniDocBench validation](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/LEARNED_MODELS_VALIDATION.md)
 and [enterprise acceptance](https://github.com/ExtractPDF4J/ExtractPDF4J/tree/main/benchmarks/enterprise).
 
+## Latest document-intelligence developer evidence
+
+The Phase 7 evaluation used 11 fictional development PDFs (six digital and
+five stress cases), not an unseen or independently annotated corpus. Combined
+item-level results (Wilson 95% confidence intervals):
+
+| Metric | Count and result | 95% interval |
+|---|---|---|
+| Grounded field precision | 148/148 (100%) | 97.47–100% |
+| Grounded field recall | 148/151 (98.01%) | 94.32–99.32% |
+| Whole-record precision and recall | 24/24 (100%) | 86.20–100% |
+| Exact grounded cell precision and recall | 158/158 (100%) | 97.63–100% |
+| Unsupported audited assertions | 0/446 (0%) | 0–0.85% |
+
+Worst field recall: invoice identifier 12/13, rotated GP receipt 7/8 and a
+simulated pen-stroke receipt 2/3. GP and distorted-scan strata fall short of
+95% recall, and simulated pen strokes are **not natural handwriting**.
+Do not interpret these combined metrics as exact acceptance on the frozen
+corpus; small samples and within-document correlations limit inference. The
+[Phase 7 report](https://github.com/ExtractPDF4J/ExtractPDF4J/blob/main/benchmarks/ocr/document_intelligence/PHASE7_COMPARATIVE_BENCHMARK.md)
+contains per-cohort interval, stratum and reproduction instructions. For
+first-party runtime verification of the build fix, see the
+[Windows/Linux/macOS regression](https://github.com/ExtractPDF4J/ExtractPDF4J/actions/runs/53134934458)
+and [enterprise acceptance](https://github.com/ExtractPDF4J/ExtractPDF4J/actions/runs/53134934450)
+on PR #170. The release preparation revision still requires its own CI.
+
 ## Remaining acceptance gates
 
 | Area | Current implementation evidence | Required acceptance before a broad quality claim |
