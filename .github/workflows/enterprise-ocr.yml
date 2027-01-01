@@ -6,6 +6,7 @@ on:
       - 'Dockerfile'
       - '.dockerignore'
       - 'docker-compose.yml'
+      - 'docker-compose.enterprise.yml'
       - 'pom.xml'
       - 'extractpdf4j-*/**'
       - 'benchmarks/enterprise/**'
@@ -55,6 +56,8 @@ jobs:
         run: |
           python -m pip install Pillow pypdf psutil
           sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+      - name: Validate enterprise benchmark harness
+        run: python -m unittest discover -s benchmarks/enterprise -p 'test_*.py'
       - name: Validate non-root execution and installed OCR
         run: |
           test "$(docker exec extractpdf4j-acceptance id -u)" = 10001
@@ -79,6 +82,61 @@ jobs:
       - name: Verify temporary OCR files are removed
         run: |
           docker exec extractpdf4j-acceptance sh -c 'test -z "$(find /tmp -type d -name "ocr-adapter-*" -print -quit)"'
+      - name: Verify isolated enterprise profile on the exact image
+        run: |
+          set -euo pipefail
+          docker run -d --name extractpdf4j-isolated \
+            -p 127.0.0.1:18881:8080 --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --memory 1g --cpus 2 --pids-limit 128 \
+            -e SPRING_PROFILES_ACTIVE=enterprise \
+            -e EXTRACTPDF4J_SERVICE_API_KEY="$EXTRACTPDF4J_TEST_API_KEY" \
+            -e 'JAVA_TOOL_OPTIONS=-Xmx192m -XX:ActiveProcessorCount=2 -Djava.awt.headless=true -Djava.io.tmpdir=/tmp' \
+            extractpdf4j:acceptance
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:18881/readyz; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:18881/readyz
+          python benchmarks/enterprise/security_probe.py http://127.0.0.1:18881 --expect-api-key | tee acceptance/isolated-security.txt
+          python benchmarks/enterprise/enterprise_probe.py http://127.0.0.1:18881 | tee acceptance/isolated-probe.json
+          docker stats --format '{{json .}}' extractpdf4j-isolated > acceptance/isolated-container-stats.jsonl &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          python benchmarks/enterprise/load_profile.py http://127.0.0.1:18881 --seconds 120 --clients 1 --extended --min-per-case 1 --output acceptance/isolated-load.json
+          test "$(docker inspect --format '{{.State.OOMKilled}}' extractpdf4j-isolated)" = false
+          docker exec extractpdf4j-isolated sh -c 'test -z "$(find /tmp -type d \( -name "ocr-job-*" -o -name "ocr-adapter-*" \) -print -quit)"'
+      - name: Verify fail-closed enterprise configuration and hard deadline
+        run: |
+          set -euo pipefail
+          if timeout 30 docker run --rm --name extractpdf4j-no-key --memory 1g --cpus 2 -e SPRING_PROFILES_ACTIVE=enterprise extractpdf4j:acceptance > acceptance/no-key-startup.txt 2>&1; then
+            echo 'Enterprise service unexpectedly started without a key' >&2; exit 1
+          fi
+          grep -q 'Invalid upload admission or authentication setting' acceptance/no-key-startup.txt
+          chmod 755 benchmarks/enterprise/slow_ocr_fixture.sh
+          docker run -d --name extractpdf4j-deadline \
+            -p 127.0.0.1:18882:8080 --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --memory 1g --cpus 2 --pids-limit 128 \
+            -e SPRING_PROFILES_ACTIVE=enterprise \
+            -e EXTRACTPDF4J_SERVICE_API_KEY="$EXTRACTPDF4J_TEST_API_KEY" \
+            -e EXTRACTPDF4J_SERVICE_HARD_TIMEOUT_SECONDS=8 \
+            -e 'JAVA_TOOL_OPTIONS=-Xmx192m -XX:ActiveProcessorCount=2 -Djava.awt.headless=true -Djava.io.tmpdir=/tmp -Dtesseract.bin=/opt/slow-ocr' \
+            -v "$PWD/benchmarks/enterprise/slow_ocr_fixture.sh:/opt/slow-ocr:ro" \
+            extractpdf4j:acceptance
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:18882/readyz; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:18882/readyz
+          python benchmarks/enterprise/enterprise_probe.py http://127.0.0.1:18882 --expect-timeout | tee acceptance/deadline-probe.json
+          docker exec extractpdf4j-deadline sh -c 'test -f /tmp/extractpdf4j-slow-fixture-invoked && test -z "$(find /tmp -type d -name "ocr-job-*" -print -quit)"'
+          if docker top extractpdf4j-deadline -eo args | grep -E '^[[:space:]]*sleep 60$'; then
+            echo 'Timed-out OCR descendant remains alive' >&2; exit 1
+          fi
+          curl --fail --silent http://127.0.0.1:18882/healthz
       - name: Save image without exposing Docker socket to scanner
         run: docker save extractpdf4j:acceptance -o "$RUNNER_TEMP/extractpdf4j-image.tar"
       - name: Scan image and generate SBOM
@@ -109,6 +167,9 @@ jobs:
           mkdir -p acceptance
           docker logs extractpdf4j-acceptance > acceptance/container.log 2>&1 || true
           docker rm -f extractpdf4j-acceptance || true
+          docker logs extractpdf4j-isolated > acceptance/isolated-container.log 2>&1 || true
+          docker logs extractpdf4j-deadline > acceptance/deadline-container.log 2>&1 || true
+          docker rm -f extractpdf4j-isolated extractpdf4j-deadline extractpdf4j-no-key || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -29,13 +29,19 @@ import java.util.concurrent.CompletableFuture;
 public class PdfExtractService {
 
     private final java.util.concurrent.Semaphore documentSlots;
+    private final IsolatedOcrWorker isolatedWorker;
     private static final long PAGE_PIXELS=12_000_000L, DOCUMENT_PIXELS=72_000_000L;
     private static final int MAX_PAGES=20, MAX_OUTPUT_BYTES=16*1024*1024;
     public PdfExtractService(){this(2);}
+    public PdfExtractService(int slots){this(slots,false,120,384);}
     @org.springframework.beans.factory.annotation.Autowired
-    public PdfExtractService(@org.springframework.beans.factory.annotation.Value("${extractpdf4j.service.max-concurrent-uploads:2}") int slots){
+    public PdfExtractService(@org.springframework.beans.factory.annotation.Value("${extractpdf4j.service.max-concurrent-uploads:2}") int slots,
+            @org.springframework.beans.factory.annotation.Value("${extractpdf4j.service.isolated-worker:false}") boolean isolated,
+            @org.springframework.beans.factory.annotation.Value("${extractpdf4j.service.hard-timeout-seconds:120}") int timeout,
+            @org.springframework.beans.factory.annotation.Value("${extractpdf4j.service.worker-heap-mib:384}") int workerHeap){
         if(slots<1||slots>8)throw new IllegalArgumentException("Invalid service concurrency");
         documentSlots=new java.util.concurrent.Semaphore(slots);
+        isolatedWorker=isolated?new IsolatedOcrWorker(timeout,workerHeap):null;
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PdfExtractService.class);
@@ -79,7 +85,7 @@ public class PdfExtractService {
         return extractDocument(file,DocumentOcrRequest.defaults(language));
     }
     public String extractDocument(MultipartFile file,DocumentOcrRequest request)throws IOException{
-        if(!request.format().equals("json")&&!request.format().equals("csv"))throw new IllegalArgumentException("Binary format requires exportDocument");
+        if(!java.util.Set.of("json","csv","business").contains(request.format()))throw new IllegalArgumentException("Binary format requires exportDocument");
         return new String(processDocument(file,request),java.nio.charset.StandardCharsets.UTF_8);
     }
     public byte[] exportDocument(MultipartFile file,DocumentOcrRequest request)throws IOException{
@@ -89,12 +95,19 @@ public class PdfExtractService {
     private byte[] processDocument(MultipartFile file,DocumentOcrRequest request)throws IOException {
         if(file==null||file.isEmpty()||file.getSize()>20*1024*1024L)throw new IOException("Invalid document size");
         if(!documentSlots.tryAcquire())throw new java.util.concurrent.RejectedExecutionException("OCR capacity reached");
+        try {
+            if(isolatedWorker!=null)return isolatedWorker.run(file,request,false);
+            return processDocumentInProcess(file,request);
+        }finally{documentSlots.release();}
+    }
+    private byte[] processDocumentInProcess(MultipartFile file,DocumentOcrRequest request)throws IOException {
         try(var input=new java.io.BufferedInputStream(file.getInputStream())){
             input.mark(16);byte[] magic=input.readNBytes(8);input.reset();
             var parser=new com.extractpdf4j.parsers.IntelligentOcrParser().language(request.language()).dpi(request.dpi()).pages(request.pages())
                     .maxPages(MAX_PAGES).maxDocumentPixels(DOCUMENT_PIXELS).maxDocumentTokens(40_000).timeBudget(java.time.Duration.ofMinutes(2))
                     .adaptivePreparation(request.adaptive(),request.autoOrientation()).dedicatedMrzRetry(request.mrzRetry())
                     .pageRecovery(request.pageRecovery()).visualArtifacts(request.visualArtifacts()).fieldSchema(request.schema()).curvedPageDewarp(request.dewarp());
+            if(request.format().equals("business"))parser.advancedLayoutReconstruction(true);
             var content=OcrEngine.Content.valueOf(request.content());
             parser.ocrOptions(new OcrOptions(true,false,true,75,4,7,PAGE_PIXELS,content));
             if(content==OcrEngine.Content.PRINTED)parser.ocrEngine(new TesseractOcrEngine());
@@ -140,14 +153,20 @@ public class PdfExtractService {
             if(request.format().equals("xlsx")){
                 var out=new LimitedOutput();OcrDocumentXlsx.write(result,out);return out.bytes();
             }
-            String value=request.format().equals("csv")?OcrDocumentExports.spreadsheetSafeTable(result).toCSV(','):OcrDocumentJson.export(result);
+            String value=request.format().equals("csv")?OcrDocumentExports.spreadsheetSafeTable(result).toCSV(','):
+                    request.format().equals("business")?com.extractpdf4j.intelligence.DocumentIntelligenceJson.export(result.businessIntelligence()):OcrDocumentJson.export(result);
             byte[] bytes=value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             if(bytes.length>MAX_OUTPUT_BYTES)throw new IOException("Output exceeds size budget");
             return bytes;
-        }finally{documentSlots.release();}
+        }
     }
     private static void validatePdf(PDDocument doc)throws IOException{
         if(doc.isEncrypted()||doc.getNumberOfPages()<1||doc.getNumberOfPages()>MAX_PAGES)throw new IOException("Unsupported PDF encryption or page count");
+        for(var page:doc.getPages()){
+            var crop=page.getCropBox();
+            if(!Float.isFinite(crop.getWidth())||!Float.isFinite(crop.getHeight())||crop.getWidth()<=0||crop.getHeight()<=0)
+                throw new IOException("Invalid PDF page geometry");
+        }
     }
     /** Rebuild a PDF using only pixels and the verified OCR text layer. Never copy untrusted actions,
      * attachments, form scripts, annotations, metadata or original document objects to a download.
@@ -201,6 +220,12 @@ public class PdfExtractService {
     private String processFile(MultipartFile file) throws IOException {
         if(file==null||file.isEmpty()||file.getSize()>20*1024*1024L)throw new IOException("Invalid document size");
         if(!documentSlots.tryAcquire())throw new java.util.concurrent.RejectedExecutionException("OCR capacity reached");
+        try {
+            if(isolatedWorker!=null)return new String(isolatedWorker.run(file,null,true),java.nio.charset.StandardCharsets.UTF_8);
+            return processFileInProcess(file);
+        }finally{documentSlots.release();}
+    }
+    private String processFileInProcess(MultipartFile file)throws IOException {
         try(var input=new BufferedInputStream(file.getInputStream())){
             input.mark(8);
             if(!new String(input.readNBytes(5),java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-"))throw new IOException("Unsupported document");
@@ -217,7 +242,7 @@ public class PdfExtractService {
                 var tables=parser.parse(document);
                 return tables.isEmpty()?"No tables were found in the document.":formatTablesToCsv(tables);
             }
-        }finally{documentSlots.release();}
+        }
     }
 
     /**
@@ -228,12 +253,15 @@ public class PdfExtractService {
      */
     private String formatTablesToCsv(List<Table> tables) {
         StringBuilder csvOutput = new StringBuilder();
+        long outputBytes=0;
         
         for (int i = 0; i < tables.size(); i++) {
-            csvOutput.append("--- Table ").append(i + 1).append(" ---\n");
+            String prefix="--- Table "+(i+1)+" ---\n";
             var safe=tables.get(i).asList().stream().map(row->row.stream().map(PdfExtractService::safeSpreadsheetCell).toList()).toList();
-            csvOutput.append(new Table(safe,List.of(),List.of()).toCSV(','));
-            csvOutput.append("\n\n");
+            String csv=new Table(safe,List.of(),List.of()).toCSV(',');
+            outputBytes+=(long)prefix.length()+csv.getBytes(java.nio.charset.StandardCharsets.UTF_8).length+2;
+            if(outputBytes>MAX_OUTPUT_BYTES)throw new IllegalArgumentException("CSV output too large");
+            csvOutput.append(prefix).append(csv).append("\n\n");
         }
         
         if(csvOutput.length()>MAX_OUTPUT_BYTES)throw new IllegalArgumentException("CSV output too large");

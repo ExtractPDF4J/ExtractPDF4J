@@ -1,0 +1,10 @@
+# docker compose -f docker-compose.yml -f docker-compose.enterprise.yml up --build
+# Configure the API key out of band. Never commit or pass it as a URL parameter.
+services:
+  extractpdf4j:
+    environment:
+      SPRING_PROFILES_ACTIVE: enterprise
+      EXTRACTPDF4J_SERVICE_API_KEY: ${EXTRACTPDF4J_SERVICE_API_KEY:?Set an operator-provisioned API key of at least 16 characters}
+      EXTRACTPDF4J_SERVICE_MAX_CONCURRENT_UPLOADS: "1"
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:ActiveProcessorCount=2 -Djava.awt.headless=true -Djava.io.tmpdir=/tmp"
+    stop_grace_period: 140s

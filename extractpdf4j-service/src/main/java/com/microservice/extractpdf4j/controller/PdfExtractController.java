@@ -54,6 +54,8 @@ public class PdfExtractController {
             return ResponseEntity.ok().header("Cache-Control","no-store").contentType(format.equals("csv")?MediaType.parseMediaType("text/csv; charset=UTF-8"):MediaType.APPLICATION_JSON).body(result);
         } catch (IllegalArgumentException invalid) {
             return ResponseEntity.badRequest().header("Cache-Control","no-store").contentType(MediaType.APPLICATION_JSON).body("{\"error\":\"Invalid document OCR settings\"}");
+        } catch (com.microservice.extractpdf4j.service.OcrDeadlineExceededException deadline) {
+            return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).header("Cache-Control","no-store").contentType(MediaType.APPLICATION_JSON).body("{\"error\":\"Document processing deadline exceeded\"}");
         } catch (java.util.concurrent.RejectedExecutionException busy) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Cache-Control","no-store").header("Retry-After","3")
                     .body("{\"error\":\"OCR capacity reached; retry later\"}");
@@ -92,6 +94,7 @@ public class PdfExtractController {
 
         } catch (Exception e) {
             Throwable cause=e instanceof java.util.concurrent.CompletionException&&e.getCause()!=null?e.getCause():e;
+            if(cause instanceof com.microservice.extractpdf4j.service.OcrDeadlineExceededException)return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).header("Cache-Control","no-store").body("Document processing deadline exceeded.");
             if(cause instanceof java.util.concurrent.RejectedExecutionException)return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After","3").header("Cache-Control","no-store").body("OCR capacity reached; retry later.");
             LOGGER.warn("PDF extraction failed");
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
